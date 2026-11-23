@@ -3,22 +3,37 @@
 use std::time::Duration;
 
 use kaori_core::ids::new_id;
-use kaori_infra::contract::{job_queue_contract, object_store_contract, secret_store_contract};
+use kaori_infra::contract::{
+    job_queue_contract, job_queue_lease_contract, object_store_contract, secret_store_contract,
+};
 use kaori_infra::{EnvSecrets, FsStore, JobQueue, MemoryQueue, MemorySecrets, MemoryStore, NewJob, SecretStore};
 
 #[tokio::test]
 async fn memory_queue_meets_the_job_queue_contract() {
-    job_queue_contract(&MemoryQueue::new(2)).await;
+    job_queue_contract(&MemoryQueue::new(2).with_backoff(Duration::ZERO)).await;
+}
+
+#[tokio::test]
+async fn memory_queue_meets_the_lease_contract() {
+    job_queue_lease_contract(&MemoryQueue::new(2), Duration::from_millis(200)).await;
+}
+
+#[tokio::test]
+async fn memory_queue_caps_attempts() {
+    let q = MemoryQueue::new(1000);
+    let Ok(_) = q.enqueue(NewJob::new("t-a", "x.y", serde_json::Value::Null)).await else {
+        panic!("không xếp được việc")
+    };
+    let Ok(Some(j)) = q.receive(Duration::from_secs(30)).await else {
+        panic!("phải nhận được việc")
+    };
+    assert_eq!(j.max_attempts, kaori_infra::MAX_ATTEMPTS_CAP);
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_job_whose_worker_died_is_redelivered_after_the_visibility_timeout() {
-    let q = MemoryQueue::new(3);
-    let job = NewJob {
-        tenant_id: "t-a".into(),
-        kind: "pipeline.clean".into(),
-        payload: serde_json::Value::Null,
-    };
+    let q = MemoryQueue::new(3).with_backoff(Duration::ZERO);
+    let job = NewJob::new("t-a", "pipeline.clean", serde_json::Value::Null);
     let Ok(id) = q.enqueue(job).await else {
         panic!("không xếp được việc")
     };

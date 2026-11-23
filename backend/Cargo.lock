@@ -871,6 +871,7 @@ dependencies = [
  "async-trait",
  "kaori-core",
  "kaori-infra",
+ "serde",
  "serde_json",
  "sqlx",
  "tokio",
@@ -899,7 +900,9 @@ name = "kaori-infra"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "chrono",
  "kaori-core",
+ "serde",
  "serde_json",
  "tokio",
  "tracing",

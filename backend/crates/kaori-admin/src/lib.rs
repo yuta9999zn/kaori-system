@@ -12,6 +12,7 @@
 pub mod invite;
 pub mod org;
 pub mod platform;
+pub mod queue;
 
 use axum::extract::FromRef;
 use axum::Router;
@@ -71,7 +72,7 @@ pub fn router(state: AdminState) -> Router {
         auth: state.auth.clone(),
     };
     let idem = Idempotency::new(state.db.clone(), state.grant.clone(), state.auth.verifier());
-    let (platform, _) = platform::api().split_for_parts();
+    let (platform, _) = platform::api().merge(queue::api()).split_for_parts();
     let (org_routes, _) = org::api().split_for_parts();
     platform
         .with_state(state)
@@ -87,7 +88,7 @@ pub fn router(state: AdminState) -> Router {
 /// Đặc tả OpenAPI của `/platform/*` và `/org/*`, kể cả header
 /// `Idempotency-Key` mà lớp chống gửi trùng ở [`router`] đòi.
 pub fn openapi() -> utoipa::openapi::OpenApi {
-    let mut api = platform::api().into_openapi();
+    let mut api = platform::api().merge(queue::api()).into_openapi();
     api.merge(org::api().into_openapi());
     kaori_auth::idempotency::document(&mut api);
     api

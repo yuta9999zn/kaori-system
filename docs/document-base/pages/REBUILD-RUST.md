@@ -2,11 +2,11 @@
 code: REBUILD-RUST
 title: "Kế hoạch xây lại: backend Rust, frontend Next.js"
 doc_type: plan
-version: 0.10.0
+version: 0.11.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-11-24
 source: docs/source/pages/architecture/REBUILD-RUST.md
-hash: sha256:853ae806d71a4b96477c55c6329d5ff8717ecaf1f690e95db29cd6afa0812abc
+hash: sha256:86138851e3e640cc0b6e91b0dc58f4d365c29b4b95899ba13f2900ad916ec056
 ---
 
 # Kế hoạch xây lại: backend Rust, frontend Next.js
@@ -159,7 +159,7 @@ Frontend giữ nguyên công nghệ, nhưng cần dọn trong lúc backend đư�
 | ADR-0010 | Gateway viết bằng Java | Thay bằng ADR-0044: lớp cửa vào nằm trong `kaori-server` |
 | ADR-0016 | Hạ tầng tại FPT Cloud | Thay bằng ADR-0043: AWS Tokyo, dự phòng Osaka |
 | ADR-0038 | Không đổi sang Rust | Thay bằng ADR-0044 |
-| ADR-0017 | Kafka cùng Redis Streams | Xem lại ở quyết định R3 |
+| ADR-0017 | Kafka cùng Redis Streams | Bị thay bởi quyết định R3; phần thay đã làm ở [BASE](BASE.md) mục 9.3 |
 | ADR-0027, ADR-0028 | Phiên bản Java và thư viện Python | Hết hiệu lực |
 
 Mỗi thay đổi ở bảng này cần một ADR mới trước khi viết mã của lát cắt liên quan.
@@ -182,6 +182,6 @@ Product Owner chốt theo đề xuất:
 |---|---|---|
 | R1 | Mã Rust đặt ở đâu? | Cùng repo, thư mục `backend/`; `services/` bị xoá dần theo lát cắt |
 | R2 | Một tiến trình hay nhiều service? | Một chương trình (modular monolith), ranh giới giữ bằng crate. Khi triển khai, cùng một image chạy ở hai vai `api` và `worker`; xem [DEPLOY-AWS](DEPLOY-AWS.md) |
-| R3 | Có giữ Kafka không? | Bỏ. Sự kiện đi qua bảng hàng đợi trong Postgres, Redis Streams, và SQS khi lên AWS. Kafka, ZooKeeper, kafka-ui đã gỡ khỏi `docker-compose` ngày 23/11/2026 ([BASE](BASE.md) D11) |
+| R3 | Có giữ Kafka không? | Bỏ. Sự kiện đi qua bảng hàng đợi trong Postgres, Redis Streams, và SQS khi lên AWS. Kafka, ZooKeeper, kafka-ui đã gỡ khỏi `docker-compose` ngày 23/11/2026 ([BASE](BASE.md) D11). Hàng đợi sự kiện trong Postgres đã làm ngày 24/11/2026 ([BASE](BASE.md) mục 9.3) |
 | R4 | Schema: giữ 148 tệp migration hay gộp? | Gộp thành một bản gốc tại MIG-151 cho hệ thống mới; tệp cũ đưa vào lưu trữ. **Đã thay bởi [BASE](BASE.md) D2 (23/11/2026): schema mới từ cơ sở dữ liệu trống, không gộp** |
 | R5 | Phần phân tích xây sau bằng gì? | Rust với polars; xác nhận lại khi tới lát đó |

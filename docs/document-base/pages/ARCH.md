@@ -2,11 +2,11 @@
 code: ARCH
 title: "Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud"
 doc_type: architecture
-version: 0.5.0
+version: 0.6.0
 status: in_review
 updated: 2026-11-24
 source: docs/source/pages/architecture/ARCH.md
-hash: sha256:d95c05c7364548e76f78a3001b1a53f78637782d01b9c9b2fc69a9b050398e40
+hash: sha256:7024d63b8703f6c30930287b7e6b8faaa8f5ec7e6640793e492d04cb3fb05d8b
 ---
 
 # Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud
@@ -140,7 +140,8 @@ Mục 3 là phần mã duy nhất. Các mục còn lại không chạm vào mã 
 | Mô hình lỗi, ghi log, lớp cửa vào | Đã viết (lát S0, PR #461 chưa gộp), xem [ERR-LOG](ERR-LOG.md) |
 | Cấu hình có kiểu, vai `api` và `worker` | Đã viết (lát S0, PR #461 chưa gộp) |
 | Cổng `JobQueue`, `ObjectStore`, `SecretStore`, bộ nối trong bộ nhớ và trên đĩa, bộ kiểm thử hợp đồng, vòng chạy `worker` | Đã viết (lát S0, PR #461 chưa gộp) |
-| Cổng `Database`, `Cache`, `LlmProvider`, `Mailer`; bộ nối hàng đợi bằng bảng Postgres | Chưa; hai vai chưa chạy tách tiến trình được cho tới khi có bộ nối hàng đợi bền vững |
+| Bộ nối hàng đợi bằng bảng Postgres, sự kiện có kiểu, phát cùng giao dịch | Đã viết ([BASE](BASE.md) mục 9.3); hai vai `api` và `worker` chạy tách tiến trình được với `KAORI_QUEUE=postgres` |
+| Cổng `Database`, `Cache`, `LlmProvider`, `Mailer` | Chưa |
 | `TenantTx` có phạm vi pháp nhân | Chưa; lát S0 và S1 |
 | Dockerfile | Đã viết, chưa dựng thử |
 | Docker Compose cho máy chủ đơn | Chưa |

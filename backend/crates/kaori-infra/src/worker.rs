@@ -14,14 +14,15 @@
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
 use kaori_core::Problem;
 use tokio::sync::watch;
-use tokio::time::Instant;
 use tracing::Instrument;
 
+use crate::events::{Envelope, Event};
 use crate::queue::{Job, JobQueue};
 
 type HandlerFuture = Pin<Box<dyn Future<Output = Result<(), Problem>> + Send>>;
@@ -31,7 +32,8 @@ type Handler = Arc<dyn Fn(Job) -> HandlerFuture + Send + Sync>;
 pub struct WorkerConfig {
     /// Thời gian chờ khi hàng đợi rỗng.
     pub idle_wait: Duration,
-    /// Thời hạn xử lý một việc; cũng là thời gian việc bị ẩn với worker khác.
+    /// Thời hạn xử lý một việc. Việc bị ẩn với worker khác lâu hơn hạn này một phần tư
+    /// ([`lease_for`]), để hết hạn xử lý luôn tới trước hết hạn giữ việc.
     pub job_timeout: Duration,
     /// Khoảng cách giữa hai nhịp tim.
     pub heartbeat_every: Duration,
@@ -64,29 +66,60 @@ impl Handlers {
         F: Fn(Job) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<(), Problem>> + Send + 'static,
     {
+        // Đăng ký trùng là lỗi lắp ráp: giữ người xử lý đầu, ghi log lỗi thay vì ghi đè lặng lẽ.
+        if self.by_kind.contains_key(kind) {
+            tracing::error!(job_kind = kind, "worker.handler.duplicate");
+            return self;
+        }
         self.by_kind
             .insert(kind.to_string(), Arc::new(move |job| Box::pin(f(job))));
         self
     }
+
+    /// Đăng ký người nhận sự kiện `E` cho loại việc `job_kind` (loại việc đã
+    /// khai trong `Subscriptions::on::<E>(job_kind)`). Nội dung việc được đọc
+    /// thành `Envelope<E>`; sai hình dạng thì việc thất bại với
+    /// `EVENT.INVALID_PAYLOAD` và đi theo đường thử lại, rồi hàng đợi lỗi.
+    pub fn on_event<E, F, Fut>(self, job_kind: &str, f: F) -> Self
+    where
+        E: Event,
+        F: Fn(Envelope<E>, Job) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<(), Problem>> + Send + 'static,
+    {
+        let f = Arc::new(f);
+        self.on(job_kind, move |job: Job| {
+            let f = f.clone();
+            async move {
+                let env = crate::events::decode::<E>(&job.payload)?;
+                f(env, job).await
+            }
+        })
+    }
 }
 
 /// Chạy cho tới khi `stop` chuyển thành `true`. Việc đang làm dở được làm xong rồi mới dừng.
+///
+/// Chỉ nhận loại việc có trong `handlers`. Lý do ghi vào hàng đợi lỗi chỉ gồm
+/// mã lỗi và `error_id`; nguyên nhân gốc (có thể mang dữ liệu khách) chỉ vào
+/// log, tra bằng `error_id`.
 pub async fn run(queue: Arc<dyn JobQueue>, handlers: Handlers, cfg: WorkerConfig, mut stop: watch::Receiver<bool>) {
-    let mut last_beat: Option<Instant> = None;
-    let mut done: u64 = 0;
-    let mut failed: u64 = 0;
-    tracing::info!(kinds = handlers.by_kind.len(), "worker.start");
+    let counters = Arc::new(Counters::default());
+    let mut kinds: Vec<String> = handlers.by_kind.keys().cloned().collect();
+    kinds.sort();
+    tracing::info!(kinds = ?kinds, "worker.start");
+    // Nhịp tim chạy riêng: một việc dài không làm nhịp tim vắng mặt và gây báo động giả.
+    let beat = tokio::spawn(heartbeat(
+        queue.clone(),
+        counters.clone(),
+        cfg.heartbeat_every,
+        stop.clone(),
+    ));
 
     loop {
         if *stop.borrow() {
             break;
         }
-        if last_beat.is_none_or(|t| t.elapsed() >= cfg.heartbeat_every) {
-            tracing::info!(done, failed, "worker.heartbeat");
-            last_beat = Some(Instant::now());
-        }
-
-        let job = match queue.receive(cfg.job_timeout).await {
+        let job = match queue.receive_for(lease_for(cfg.job_timeout), &kinds).await {
             Ok(Some(job)) => job,
             Ok(None) => {
                 idle(cfg.idle_wait, &mut stop).await;
@@ -106,24 +139,83 @@ pub async fn run(queue: Arc<dyn JobQueue>, handlers: Handlers, cfg: WorkerConfig
         let _in_span = span.enter();
         match outcome {
             Ok(()) => {
-                done += 1;
-                if let Err(p) = queue.ack(&job.id).await {
+                counters.done.fetch_add(1, Ordering::Relaxed);
+                if let Err(p) = queue.ack(&job).await {
                     tracing::error!(error_code = %p.code, cause = p.source_chain().as_deref(), "worker.ack.failed");
                 } else {
                     tracing::info!("job.done");
                 }
             }
             Err(p) => {
-                failed += 1;
-                let reason = format!("{}: {}", p.code, p.source_chain().unwrap_or_else(|| p.detail.clone()));
-                tracing::warn!(error_code = %p.code, error_id = %p.error_id, cause = %reason, "job.failed");
-                if let Err(e) = queue.nack(&job.id, &reason).await {
+                counters.failed.fetch_add(1, Ordering::Relaxed);
+                let reason = format!("{}: {}", p.code, p.error_id);
+                let cause = p.source_chain().unwrap_or_else(|| p.detail.clone());
+                if job.is_last_attempt() {
+                    tracing::error!(error_code = %p.code, error_id = %p.error_id, cause = %cause, "job.dead");
+                } else {
+                    tracing::warn!(error_code = %p.code, error_id = %p.error_id, cause = %cause, "job.failed");
+                }
+                if let Err(e) = queue.nack(&job, &reason).await {
                     tracing::error!(error_code = %e.code, cause = e.source_chain().as_deref(), "worker.nack.failed");
                 }
             }
         }
     }
-    tracing::info!(done, failed, "worker.stop");
+    let _ = beat.await;
+    tracing::info!(
+        done = counters.done.load(Ordering::Relaxed),
+        failed = counters.failed.load(Ordering::Relaxed),
+        "worker.stop"
+    );
+}
+
+#[derive(Default)]
+struct Counters {
+    done: AtomicU64,
+    failed: AtomicU64,
+}
+
+/// Ghi `worker.heartbeat` kèm số liệu hàng đợi (thay độ trễ consumer của Kafka)
+/// mỗi `every`, tới khi `stop`.
+async fn heartbeat(
+    queue: Arc<dyn JobQueue>,
+    counters: Arc<Counters>,
+    every: Duration,
+    mut stop: watch::Receiver<bool>,
+) {
+    loop {
+        let done = counters.done.load(Ordering::Relaxed);
+        let failed = counters.failed.load(Ordering::Relaxed);
+        match queue.stats().await {
+            Ok(q) => tracing::info!(
+                done,
+                failed,
+                ready = q.ready,
+                delayed = q.delayed,
+                running = q.running,
+                dead = q.dead,
+                oldest_ready_s = q.oldest_ready_s,
+                "worker.heartbeat"
+            ),
+            Err(p) => {
+                tracing::info!(done, failed, "worker.heartbeat");
+                tracing::warn!(error_code = %p.code, cause = p.source_chain().as_deref(), "worker.stats.failed");
+            }
+        }
+        if *stop.borrow() {
+            return;
+        }
+        idle(every, &mut stop).await;
+        if *stop.borrow() {
+            return;
+        }
+    }
+}
+
+/// Thời gian giữ việc cho một hạn xử lý: dài hơn một phần tư. Nếu bằng nhau, việc
+/// có thể được giao cho worker khác đúng lúc worker này vừa xong mà chưa kịp báo.
+pub fn lease_for(job_timeout: Duration) -> Duration {
+    job_timeout + job_timeout / 4
 }
 
 async fn idle(wait: Duration, stop: &mut watch::Receiver<bool>) {

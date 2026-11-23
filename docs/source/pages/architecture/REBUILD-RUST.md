@@ -153,7 +153,7 @@ Frontend giữ nguyên công nghệ, nhưng cần dọn trong lúc backend đư�
 | ADR-0010 | Gateway viết bằng Java | Thay bằng ADR-0044: lớp cửa vào nằm trong `kaori-server` |
 | ADR-0016 | Hạ tầng tại FPT Cloud | Thay bằng ADR-0043: AWS Tokyo, dự phòng Osaka |
 | ADR-0038 | Không đổi sang Rust | Thay bằng ADR-0044 |
-| ADR-0017 | Kafka cùng Redis Streams | Xem lại ở quyết định R3 |
+| ADR-0017 | Kafka cùng Redis Streams | Bị thay bởi quyết định R3; phần thay đã làm ở [[page:BASE]] mục 9.3 |
 | ADR-0027, ADR-0028 | Phiên bản Java và thư viện Python | Hết hiệu lực |
 
 Mỗi thay đổi ở bảng này cần một ADR mới trước khi viết mã của lát cắt liên quan.
@@ -176,6 +176,6 @@ Product Owner chốt theo đề xuất:
 |---|---|---|
 | R1 | Mã Rust đặt ở đâu? | Cùng repo, thư mục `backend/`; `services/` bị xoá dần theo lát cắt |
 | R2 | Một tiến trình hay nhiều service? | Một chương trình (modular monolith), ranh giới giữ bằng crate. Khi triển khai, cùng một image chạy ở hai vai `api` và `worker`; xem [[page:DEPLOY-AWS]] |
-| R3 | Có giữ Kafka không? | Bỏ. Sự kiện đi qua bảng hàng đợi trong Postgres, Redis Streams, và SQS khi lên AWS. Kafka, ZooKeeper, kafka-ui đã gỡ khỏi `docker-compose` ngày 23/11/2026 ([[page:BASE]] D11) |
+| R3 | Có giữ Kafka không? | Bỏ. Sự kiện đi qua bảng hàng đợi trong Postgres, Redis Streams, và SQS khi lên AWS. Kafka, ZooKeeper, kafka-ui đã gỡ khỏi `docker-compose` ngày 23/11/2026 ([[page:BASE]] D11). Hàng đợi sự kiện trong Postgres đã làm ngày 24/11/2026 ([[page:BASE]] mục 9.3) |
 | R4 | Schema: giữ 148 tệp migration hay gộp? | Gộp thành một bản gốc tại MIG-151 cho hệ thống mới; tệp cũ đưa vào lưu trữ. **Đã thay bởi [[page:BASE]] D2 (23/11/2026): schema mới từ cơ sở dữ liệu trống, không gộp** |
 | R5 | Phần phân tích xây sau bằng gì? | Rust với polars; xác nhận lại khi tới lát đó |

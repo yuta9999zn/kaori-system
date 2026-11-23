@@ -413,6 +413,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Số liệu hàng đợi và danh sách việc lỗi (SUPER_ADMIN). */
+        get: operations["queue_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/queue/dead/{job}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Bỏ hẳn một việc lỗi (SUPER_ADMIN). */
+        delete: operations["discard_dead"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/queue/dead/{job}/requeue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Giao lại một việc lỗi với số lần thử mới (SUPER_ADMIN). */
+        post: operations["requeue_dead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/users/{user}/invitation": {
         parameters: {
             query?: never;
@@ -584,6 +635,16 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /** @description Một việc trong hàng đợi lỗi. */
+        DeadJobView: {
+            /** Format: int32 */
+            attempt: number;
+            id: string;
+            kind: string;
+            /** @description Mã lỗi và `error_id` của lần thất bại cuối; nguyên nhân gốc tra trong log. */
+            reason: string;
+            tenant_id: string;
+        };
         Enterprise: {
             base_currency: string;
             country_code: string;
@@ -741,6 +802,16 @@ export interface components {
         Envelope_Published: {
             data: {
                 ids: string[];
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_QueueOverview: {
+            /** @description Tình trạng hàng đợi. */
+            data: {
+                /** @description Việc lỗi, cũ nhất trước (tối đa 200). */
+                dead: components["schemas"]["DeadJobView"][];
+                stats: components["schemas"]["QueueStatsView"];
             };
             meta: components["schemas"]["Meta"];
         };
@@ -1101,6 +1172,40 @@ export interface components {
         };
         Published: {
             ids: string[];
+        };
+        /** @description Tình trạng hàng đợi. */
+        QueueOverview: {
+            /** @description Việc lỗi, cũ nhất trước (tối đa 200). */
+            dead: components["schemas"]["DeadJobView"][];
+            stats: components["schemas"]["QueueStatsView"];
+        };
+        /** @description Số liệu hàng đợi; thay cho độ trễ consumer của Kafka. */
+        QueueStatsView: {
+            /**
+             * Format: int64
+             * @description Việc trong hàng đợi lỗi (danh sách `dead` chỉ trả 200 việc cũ nhất).
+             */
+            dead: number;
+            /**
+             * Format: int64
+             * @description Việc hẹn giờ hoặc đang chờ giãn cách trước lần thử lại.
+             */
+            delayed: number;
+            /**
+             * Format: double
+             * @description Tuổi (giây) của việc chờ lâu nhất; null khi không có việc chờ.
+             */
+            oldest_ready_s?: number | null;
+            /**
+             * Format: int64
+             * @description Việc chờ giao, đã tới giờ.
+             */
+            ready: number;
+            /**
+             * Format: int64
+             * @description Việc đang có worker giữ, còn hạn.
+             */
+            running: number;
         };
         RefreshBody: {
             refresh_token: string;
@@ -1954,6 +2059,101 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Envelope_Published"];
                 };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    queue_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_QueueOverview"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    discard_dead: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Mã việc */
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xong */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    requeue_dead: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Mã việc */
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xong */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
             default: {

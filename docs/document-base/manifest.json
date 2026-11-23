@@ -331,11 +331,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.5.0",
+   "version": "0.6.0",
    "status": "in_review",
    "path": "pages/ARCH.md",
    "source": "docs/source/pages/architecture/ARCH.md",
-   "hash": "d95c05c7364548e76f78a3001b1a53f78637782d01b9c9b2fc69a9b050398e40"
+   "hash": "7024d63b8703f6c30930287b7e6b8faaa8f5ec7e6640793e492d04cb3fb05d8b"
   },
   {
    "code": "REBUILD-RUST",
@@ -343,11 +343,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.10.0",
+   "version": "0.11.0",
    "status": "in_review",
    "path": "pages/REBUILD-RUST.md",
    "source": "docs/source/pages/architecture/REBUILD-RUST.md",
-   "hash": "853ae806d71a4b96477c55c6329d5ff8717ecaf1f690e95db29cd6afa0812abc"
+   "hash": "86138851e3e640cc0b6e91b0dc58f4d365c29b4b95899ba13f2900ad916ec056"
   },
   {
    "code": "BASE",
@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.14.0",
+   "version": "0.16.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "ed99ff37b481ba1aa9f854ae8e45ef2fd0d9cf2da9a15319a6c3b78132a9a521"
+   "hash": "9eb422675575dd387357ad8d1c7a410430fea4e479c1d58524017595fa0058c4"
   },
   {
    "code": "DEPLOY-AWS",
@@ -379,11 +379,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.11.0",
+   "version": "0.13.0",
    "status": "in_review",
    "path": "pages/ERR-LOG.md",
    "source": "docs/source/pages/architecture/ERR-LOG.md",
-   "hash": "140b9df40eaf3a921f19d4a8e9428d40ee0cdea9cc622e961374cee0f194447e"
+   "hash": "e9275d12c0dbc3b9ae0dd7c7d91b57c6b671f73c8d8d2e97a5c73e1e531005b3"
   },
   {
    "code": "INV",
@@ -607,11 +607,11 @@
    "doc_type": "adr",
    "section": "3",
    "parent": "ADR",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/ADR-0017.md",
    "source": "docs/source/pages/adr/ADR-0017.md",
-   "hash": "2e67bebbe573f61d0f751a397682d0c87f75ee9eeb06cb90584f9690deb85864"
+   "hash": "ed909cb439a3cdd1bedc1c4c4a734e4f8698cdbdf7c359fc6763c4f72fadbc26"
   },
   {
    "code": "ADR-0018",

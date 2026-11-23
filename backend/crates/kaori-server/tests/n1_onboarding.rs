@@ -1626,3 +1626,174 @@ async fn every_public_auth_route_is_limited_by_its_own_group() {
     }
     f.drop_schema().await;
 }
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn only_a_super_admin_sees_the_queue_and_handles_dead_jobs_with_an_audit_trail() {
+    use kaori_infra::{JobQueue, NewJob};
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // Hai việc hết lượt thử (tối đa 1 lần) nằm trong hàng đợi lỗi.
+    let q = kaori_db::PgQueue::new(f.db.clone(), 1);
+    let mut dead = Vec::new();
+    for _ in 0..2 {
+        let id = ok(q
+            .enqueue(NewJob::new(
+                o.p.clone(),
+                "test.dead",
+                json!({ "bi_mat": "khong-tra-ra" }),
+            ))
+            .await);
+        let job = ok(ok(q.receive(Duration::from_secs(30)).await).ok_or("không nhận được việc"));
+        assert_eq!(job.id, id);
+        ok(q.nack(&job, "lỗi thử").await);
+        dead.push(id);
+    }
+
+    // Không đăng nhập: 401. Người dùng doanh nghiệp, nhân viên không phải SUPER_ADMIN: 403.
+    let (s, _) = f.call(Method::GET, "/api/v1/platform/queue", None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    let (s, _) = f.get("/api/v1/platform/queue", &o.lan).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "người dùng doanh nghiệp");
+    let (s, v) = f
+        .post(
+            "/api/v1/platform/admins/invitations",
+            Some(&o.root),
+            json!({ "email": "csm@kaori.vn", "display_name": "CSM", "role": "CSM", "workspace_ids": [o.ws] }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let platform_policies = f.current_policies("platform").await;
+    let (a, r) = f
+        .accept(&str_of(&v["invitation"]["token"]), &o.pw, &platform_policies)
+        .await;
+    let csm = f.enable_mfa(&a, &r, &o.pw).await;
+    let (s, _) = f.get("/api/v1/platform/queue", &csm).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "CSM không xem hàng đợi của mọi tenant");
+    let (s, _) = f
+        .post(
+            &format!("/api/v1/platform/queue/dead/{}/requeue", dead[0]),
+            Some(&csm),
+            Value::Null,
+        )
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = f
+        .call(
+            Method::DELETE,
+            &format!("/api/v1/platform/queue/dead/{}", dead[1]),
+            Some(&csm),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
+    // SUPER_ADMIN thấy số liệu và việc lỗi, không thấy nội dung việc.
+    let (s, v) = f.get("/api/v1/platform/queue", &o.root).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["stats"]["dead"], json!(2), "{v}");
+    let ids: Vec<String> = v["dead"]
+        .as_array()
+        .map(|a| a.iter().map(|d| str_of(&d["id"])).collect())
+        .unwrap_or_default();
+    assert_eq!(ids, dead, "cũ nhất trước");
+    assert_eq!(v["dead"][0]["reason"], json!("lỗi thử"));
+    assert!(!v.to_string().contains("khong-tra-ra"), "không lộ nội dung việc: {v}");
+
+    // Giao lại việc thứ nhất, bỏ việc thứ hai; lần sau là 404. Mỗi việc một dòng kiểm toán.
+    let (s, v) = f
+        .post(
+            &format!("/api/v1/platform/queue/dead/{}/requeue", dead[0]),
+            Some(&o.root),
+            Value::Null,
+        )
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    let (s, v) = f
+        .call(
+            Method::DELETE,
+            &format!("/api/v1/platform/queue/dead/{}", dead[1]),
+            Some(&o.root),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    for (method, path) in [
+        (Method::POST, format!("/api/v1/platform/queue/dead/{}/requeue", dead[0])),
+        (Method::DELETE, format!("/api/v1/platform/queue/dead/{}", dead[1])),
+        (
+            Method::POST,
+            format!("/api/v1/platform/queue/dead/{}/requeue", Uuid::now_v7()),
+        ),
+    ] {
+        let (s, v) = f.call(method, &path, Some(&o.root), None).await;
+        assert_eq!(
+            (s, code(&v)),
+            (StatusCode::NOT_FOUND, "QUEUE.DEAD_JOB_NOT_FOUND"),
+            "{path}"
+        );
+    }
+    let (s, v) = f.get("/api/v1/platform/queue", &o.root).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(
+        (v["stats"]["dead"].clone(), v["stats"]["ready"].clone()),
+        (json!(0), json!(1)),
+        "{v}"
+    );
+    let job = ok(ok(q.receive(Duration::from_secs(30)).await).ok_or("việc giao lại phải chạy được"));
+    assert_eq!(
+        (job.id.as_str(), job.attempt),
+        (dead[0].as_str(), 1),
+        "giao lại với lượt thử mới"
+    );
+    for (action, job) in [
+        ("platform.queue_requeue", &dead[0]),
+        ("platform.queue_discard", &dead[1]),
+    ] {
+        let n = f
+            .count(&format!(
+                "SELECT count(*) FROM audit_log WHERE action = '{action}' AND details->>'job_id' = '{job}' \
+                 AND details->>'tenant_id' = '{}' AND details->>'kind' = 'test.dead'",
+                o.p
+            ))
+            .await;
+        assert_eq!(n, 1, "{action}");
+    }
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn k6_concurrent_queue_actions_do_not_exhaust_the_admin_pool() {
+    // Kho quản trị của fixture chỉ có 2 kết nối. Mỗi thao tác giao lại phải chạy
+    // trên MỘT kết nối (kiểm toán và thao tác cùng giao dịch); giữ một kết nối
+    // rồi xin thêm kết nối thứ hai thì bốn lệnh song song kẹt nhau tới hết hạn chờ.
+    use kaori_infra::{JobQueue, NewJob};
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let q = kaori_db::PgQueue::new(f.db.clone(), 1);
+    let mut dead = Vec::new();
+    for _ in 0..4 {
+        let id = ok(q.enqueue(NewJob::new(o.p.clone(), "test.dead", json!({}))).await);
+        let job = ok(ok(q.receive(Duration::from_secs(30)).await).ok_or("không nhận được việc"));
+        ok(q.nack(&job, "lỗi thử").await);
+        dead.push(id);
+    }
+    let started = Instant::now();
+    let path = |i: usize| format!("/api/v1/platform/queue/dead/{}/requeue", dead[i]);
+    let (p0, p1, p2, p3) = (path(0), path(1), path(2), path(3));
+    let (a, b, c, d) = tokio::join!(
+        f.post(&p0, Some(&o.root), Value::Null),
+        f.post(&p1, Some(&o.root), Value::Null),
+        f.post(&p2, Some(&o.root), Value::Null),
+        f.post(&p3, Some(&o.root), Value::Null),
+    );
+    let statuses = [a.0, b.0, c.0, d.0];
+    assert!(statuses.iter().all(|s| *s == StatusCode::NO_CONTENT), "{statuses:?}");
+    assert!(
+        started.elapsed() < Duration::from_secs(3),
+        "không kẹt kho kết nối: {:?}",
+        started.elapsed()
+    );
+    f.drop_schema().await;
+}

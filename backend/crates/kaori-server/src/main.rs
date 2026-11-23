@@ -26,6 +26,15 @@ async fn main() -> ExitCode {
         return gen_secrets();
     }
 
+    // `kaori-server openapi [--out <tệp>]`: in đặc tả OpenAPI ra stdout, hoặc ghi
+    // UTF-8 vào tệp (trên Windows dùng `--out`: `>` của PowerShell 5 ghi UTF-16).
+    // Không cần cấu hình nào. Sinh lại `docs/api-specs/kaori.openapi.json`, rồi
+    // `npm run gen:api` ở frontend.
+    if std::env::args().nth(1).as_deref() == Some("openapi") {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        return write_openapi(&args);
+    }
+
     // Cấu hình sai thì dừng ngay và nói rõ sai ở đâu, thay vì chạy với giá trị đoán mò.
     let cfg = match Config::from_env() {
         Ok(cfg) => cfg,
@@ -309,6 +318,28 @@ async fn build_auth(
     let mfa_box = kaori_auth::crypto::SecretBox::from_base64(mfa_key.expose())?;
     tracing::info!(kid = keys.kid(), access_ttl_s = cfg.access_ttl.as_secs(), "auth.ready");
     Ok(AuthService::new(db, grant, keys, mfa_box, cfg))
+}
+
+fn write_openapi(args: &[String]) -> ExitCode {
+    use std::io::Write;
+    let fail = |event: &'static str, cause: String| {
+        telemetry::init(LogContext::from_env(env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION")));
+        tracing::error!(%cause, "{event}");
+        ExitCode::FAILURE
+    };
+    let spec = match kaori_server::openapi_json() {
+        Ok(s) => s,
+        Err(e) => return fail("openapi.build_failed", e.to_string()),
+    };
+    let written = match args {
+        [] => std::io::stdout().write_all(spec.as_bytes()),
+        [flag, path] if flag == "--out" => std::fs::write(path, spec.as_bytes()),
+        _ => return fail("openapi.usage_invalid", "kaori-server openapi [--out <tệp>]".into()),
+    };
+    match written {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => fail("openapi.write_failed", e.to_string()),
+    }
 }
 
 fn gen_secrets() -> ExitCode {

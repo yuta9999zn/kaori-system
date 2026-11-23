@@ -1,13 +1,14 @@
 name: backend
 
-# Backend Rust (backend/). Chạy khi có thay đổi trong backend/ hoặc chính tệp này.
+# Backend Rust (backend/). Chạy khi có thay đổi trong backend/, đặc tả OpenAPI của nó
+# (kiểm thử `openapi.rs` so tệp với mã) hoặc chính tệp này.
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "docs/api-specs/kaori.openapi.json", ".github/workflows/backend.yml"]
   pull_request:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "docs/api-specs/kaori.openapi.json", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read

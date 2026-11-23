@@ -343,11 +343,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.7.0",
+   "version": "0.9.0",
    "status": "in_review",
    "path": "pages/REBUILD-RUST.md",
    "source": "docs/source/pages/architecture/REBUILD-RUST.md",
-   "hash": "439e042e7468c6ca1371d9b9ceb6bca82605f2618aa8e842af7dd177aafa6466"
+   "hash": "ab03afebde3c4338cab6383ce28f614f6f31f76365e79dd07709c15486eead05"
   },
   {
    "code": "BASE",
@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.12.0",
+   "version": "0.13.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "f0e38be12c9901f54642007fe004f31504223bf9e98b5f83ae0e9b688560c7e5"
+   "hash": "28164cb0b66e7a7be00ab989799686e587a35f68f0f1488ff00e6d8c41fe5c9f"
   },
   {
    "code": "DEPLOY-AWS",
@@ -1879,11 +1879,11 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.5.0",
+   "version": "0.1.0",
    "status": "in_review",
    "path": "pages/VERSIONS.md",
    "source": "docs/source/pages/ops/VERSIONS.md",
-   "hash": "142edf217e2a5e9f441196222ddbbb5524d39b1a50592ac72b8dbd6684c6fd96"
+   "hash": "8cf6b21bc4c381b6995e18a65ce6741cc5b3ea3641dd2d0a0836aa4525f162b5"
   },
   {
    "code": "VULN",

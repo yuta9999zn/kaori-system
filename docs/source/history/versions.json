@@ -269,5 +269,7 @@
  "rust|backend/Cargo.toml|tower-http": "0.6.11",
  "rust|backend/Cargo.toml|tracing": "0.1.44",
  "rust|backend/Cargo.toml|tracing-subscriber": "0.3.23",
+ "rust|backend/Cargo.toml|utoipa": "5.5.0",
+ "rust|backend/Cargo.toml|utoipa-axum": "0.2.0",
  "rust|backend/Cargo.toml|uuid": "1.29.3"
 }

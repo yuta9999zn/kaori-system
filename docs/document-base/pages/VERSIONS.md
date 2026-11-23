@@ -2,11 +2,11 @@
 code: VERSIONS
 title: "Phiên bản ngôn ngữ, công cụ và thư viện"
 doc_type: security
-version: 0.5.0
+version: 0.1.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/ops/VERSIONS.md
-hash: sha256:142edf217e2a5e9f441196222ddbbb5524d39b1a50592ac72b8dbd6684c6fd96
+hash: sha256:8cf6b21bc4c381b6995e18a65ce6741cc5b3ea3641dd2d0a0836aa4525f162b5
 ---
 
 # Phiên bản ngôn ngữ, công cụ và thư viện
@@ -31,13 +31,13 @@ Mức ghim của mỗi mục:
 
 | Hệ | Mục khai trực tiếp | Gói trong tệp khoá (cả gián tiếp) | Ghim đúng bản | Tệp khoá giữ | Ghim một phần | Không ghim |
 |---|---|---|---|---|---|---|
-| Rust (Cargo) | ngôn ngữ, nền chạy 1, thư viện 18 | 234 | 1 | 18 | 0 | 0 |
+| Rust (Cargo) | ngôn ngữ, nền chạy 1, thư viện 20 | 238 | 1 | 20 | 0 | 0 |
 | JavaScript/TypeScript (npm) | thư viện 35 | 372 | 3 | 32 | 0 | 0 |
 | Python (pip) | thư viện 117 | — | 117 | 0 | 0 | 0 |
 | Java (Maven) | thư viện 41, ngôn ngữ, nền chạy 2 | — | 17 | 24 | 2 | 0 |
 | Docker | ảnh container 31 | — | 7 | 0 | 18 | 6 |
 | GitHub Actions | github actions 18, ngôn ngữ, nền chạy 8 | — | 0 | 0 | 25 | 1 |
-| **Tổng** | 271 mục | 606 | **145** | **74** | **45** | **7** |
+| **Tổng** | 273 mục | 610 | **145** | **76** | **45** | **7** |
 
 
 ## 2. Ngôn ngữ
@@ -184,7 +184,7 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 
 ### 6.1 Backend Rust
 
-#### `backend/Cargo.toml` (18)
+#### `backend/Cargo.toml` (20)
 
 | Thư viện | Khai báo | Bản đang dùng | Ghim | Dùng khi | Ghi chú |
 |---|---|---|---|---|---|
@@ -205,6 +205,8 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 | `tower-http` | `0.6` | `0.6.11` | Tệp khoá giữ | chạy |  |
 | `tracing` | `0.1` | `0.1.44` | Tệp khoá giữ | chạy |  |
 | `tracing-subscriber` | `0.3` | `0.3.23` | Tệp khoá giữ | chạy |  |
+| `utoipa` | `5.5` | `5.5.0` | Tệp khoá giữ | chạy |  |
+| `utoipa-axum` | `0.2` | `0.2.0` | Tệp khoá giữ | chạy |  |
 | `uuid` | `1` | `1.29.3` | Tệp khoá giữ | chạy |  |
 
 
@@ -539,7 +541,7 @@ Mỗi dòng là một lần `kdocs sync` có phiên bản đổi. "Bản ghi tà
 
 | Lúc | Người thực hiện | Lý do | Bản ghi tài liệu | Thay đổi |
 |---|---|---|---|---|
-| 2026-11-23 22:43 | Kaori | VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quy trình vá lỗ hổng; mốc đầu tiên | CHG-0021 | mốc đầu tiên: 271 mục |
+| 2026-11-23 23:02 | Kaori | VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án | CHG-0023 | mốc đầu tiên: 273 mục |
 
 
 Cập nhật định kỳ, ngoài vá lỗ hổng:

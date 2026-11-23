@@ -1,0 +1,70 @@
+name: security-audit
+
+# Quét lỗ hổng đã công bố trong thư viện (cả thư viện gián tiếp trong tệp khoá).
+# Quy trình xử lý và thời hạn: docs/site/VERSIONS.html mục 7–8.
+#
+# Chạy mỗi thứ Hai, khi một PR đổi tệp khai báo thư viện, và chạy tay
+# (Actions → security-audit → Run workflow) khi có tin một lỗ hổng mới.
+# Không chạy trên mọi PR: một bản tin mới không được làm đỏ PR không liên quan.
+on:
+  schedule:
+    - cron: "0 1 * * 1" # 08:00 thứ Hai giờ Việt Nam
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/Cargo.toml"
+      - "backend/Cargo.lock"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "**/requirements*.txt"
+      - ".github/workflows/security-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: rust / cargo audit (RustSec)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked --version 0.23.0
+      - name: cargo audit
+        working-directory: backend
+        run: cargo audit
+
+  npm:
+    name: npm / npm audit (frontend, gói chạy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      # Chỉ gói chạy ở production; mức cao và nghiêm trọng làm đỏ.
+      - name: npm audit
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+
+  pip:
+    name: pip / pip-audit (mọi requirements.txt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install pip-audit
+        run: python -m pip install pip-audit==2.10.1
+      # --no-deps: kiểm đúng các bản đã ghim (==) mà không cài thư viện của service.
+      - name: pip-audit
+        run: |
+          status=0
+          for f in $(git ls-files '*requirements*.txt'); do
+            echo "::group::$f"
+            pip-audit --no-deps --disable-pip --progress-spinner off -r "$f" || status=1
+            echo "::endgroup::"
+          done
+          exit $status

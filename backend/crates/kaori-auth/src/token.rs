@@ -31,7 +31,7 @@ pub const AUD_MFA: &str = "kaori-mfa";
 const LEEWAY_S: u64 = 30;
 
 /// Chủ thể đăng nhập.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum SubjectKind {
     /// Người dùng doanh nghiệp (`users`).

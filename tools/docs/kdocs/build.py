@@ -8,6 +8,7 @@ from .registry import Model
 from .macros import expand
 from .mdhtml import REF
 from . import versions as V
+from . import inventory as INV
 
 
 
@@ -26,6 +27,9 @@ class Ctx:
         self.m = Model()
         self.versions = V.load()
         self.journal = V.journal()
+        self.version_log = INV.load_log()
+        self.version_now = INV.snapshot(self.m.inventory)
+        self.version_changes = INV.diff(INV.load_snapshot(), self.version_now)
         self.registry = self.m.registry()
         for c in self.journal:
             self.registry[f"chg:{c['id']}"] = {"kind": "chg", "title": c["message"], "href": f"HISTORY.html#{c['id']}"}
@@ -41,7 +45,8 @@ class Ctx:
     def source_state(self):
         return sha({"tool": tool_state(), "pages": self.hashes, "versions": self.versions,
                     "journal": self.journal[-1]["hash"] if self.journal else "",
-                    "glossary": self.m.glossary, "invariants": self.m.invariants})
+                    "glossary": self.m.glossary, "invariants": self.m.invariants,
+                    "version_log": self.version_log[-1] if self.version_log else ""})
 
     def data_errors(self):
         from .ba import data_errors
@@ -99,13 +104,13 @@ def write_base(ctx):
     for p in m.pages:
         write_text(BASE / "pages" / f"{p['code']}.md", _agent_md(ctx, p))
     for name, data in (("glossary", m.glossary), ("invariants", m.invariants), ("migrations", m.migrations),
-                       ("apis", m.apis), ("knobs", m.knobs)):
+                       ("apis", m.apis), ("knobs", m.knobs), ("versions", m.inventory)):
         write_json(BASE / "data" / f"{name}.json", data)
     manifest = {"project": "Kaori", "pages": [
         {"code": p["code"], "title": p["title"], "doc_type": p["doc_type"], "section": p["section"], "parent": p["parent"],
          "version": ctx.ver(p["code"])["version"], "status": ctx.ver(p["code"])["status"],
          "path": f"pages/{p['code']}.md", "source": p["source"], "hash": ctx.hashes[p["code"]]} for p in m.pages],
-        "data": {n: f"data/{n}.json" for n in ("glossary", "invariants", "migrations", "apis", "knobs")}}
+        "data": {n: f"data/{n}.json" for n in ("glossary", "invariants", "migrations", "apis", "knobs", "versions")}}
     write_json(BASE / "manifest.json", manifest)
     approved = [p for p in m.pages if ctx.ver(p["code"])["status"] == "approved"]
     write_text(BASE / "AGENT.md", f"""# AGENT.md — bộ tài liệu Kaori (bản cho agent)
@@ -124,7 +129,8 @@ Thư mục này SINH TỰ ĐỘNG từ `docs/source/` bằng `python tools/docs/
 - Chỉ tài liệu `status: approved` là căn cứ viết mã (hiện có {len(approved)}/{len(m.pages)}). `in_review` và `draft` còn có thể đổi.
 - Muốn đổi nội dung: sửa ở `docs/source/`, rồi chạy `sync -m "<lý do>" --by "<tên>"`. Kết thúc phiên khi `check` báo khớp.
 - Việc duyệt (`approve`) là của con người.
-- `data/migrations.json`, `data/apis.json`, `data/knobs.json` sinh từ code: tin chúng hơn mọi con số chép tay.
+- `data/migrations.json`, `data/apis.json`, `data/knobs.json`, `data/versions.json` sinh từ code: tin chúng hơn mọi con số chép tay.
+- `data/versions.json`: phiên bản của mọi ngôn ngữ, thư viện, ảnh container, GitHub Actions; trường `file` là nơi sửa khi cần nâng bản.
 - Thuật ngữ tiếng Anh và nghĩa tiếng Việt: `data/glossary.json`.
 """)
     write_text(BASE / "llms.txt", "# Kaori — bộ tài liệu\n\n" + "\n".join(

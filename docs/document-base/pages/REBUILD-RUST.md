@@ -2,11 +2,11 @@
 code: REBUILD-RUST
 title: "Kế hoạch xây lại: backend Rust, frontend Next.js"
 doc_type: plan
-version: 0.8.0
+version: 0.10.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/architecture/REBUILD-RUST.md
-hash: sha256:61a5cc246bd9909d61718c9943d94992a6f367658cbbfa41861929ebc052b4f2
+hash: sha256:853ae806d71a4b96477c55c6329d5ff8717ecaf1f690e95db29cd6afa0812abc
 ---
 
 # Kế hoạch xây lại: backend Rust, frontend Next.js
@@ -111,7 +111,7 @@ Mỗi bất biến còn có một kiểm thử mang đúng mã của nó trong `
 |---|---|---|
 | Web | axum, tower, tower-http | Chạy trên tokio |
 | Cơ sở dữ liệu | sqlx | Kiểm câu SQL lúc biên dịch |
-| OpenAPI | utoipa | Sinh đặc tả từ mã; frontend sinh kiểu TypeScript như hiện nay |
+| OpenAPI | utoipa 5, utoipa-axum | Sinh đặc tả từ mã; frontend sinh kiểu TypeScript như hiện nay. Đã dựng ở [BASE](BASE.md) B4b. Bản 6 đòi Rust 1.88, workspace đang ở 1.85. `kaori-core` phụ thuộc `utoipa` (chỉ macro, không có web) để lược đồ `Problem` sinh thẳng từ `ProblemBody` |
 | JWT, mật khẩu, TOTP | jsonwebtoken (EdDSA), argon2, ring | Băm argon2id; TOTP ghép trên `ring` để chỉ có một thư viện mật mã. Đọc băm bcrypt cũ chỉ cần nếu chuyển tài khoản cũ sang; [BASE](BASE.md) D2 đề xuất không chuyển |
 | Gọi LLM và vendor | reqwest | Có circuit breaker |
 | Dữ liệu bảng | polars, calamine, csv | Thay pandas ở khâu làm sạch |

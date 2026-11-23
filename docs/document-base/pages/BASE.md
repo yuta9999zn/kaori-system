@@ -2,11 +2,11 @@
 code: BASE
 title: "Nền dựng module: vào doanh nghiệp là xây được ngay"
 doc_type: plan
-version: 0.10.0
+version: 0.13.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/architecture/BASE.md
-hash: sha256:aeb2d65a9a59bf40aeee197ffd0d60c56448d4bdb9544f1becdc3f022cb8b9f0
+hash: sha256:28164cb0b66e7a7be00ab989799686e587a35f68f0f1488ff00e6d8c41fe5c9f
 ---
 
 # Nền dựng module: vào doanh nghiệp là xây được ngay
@@ -41,10 +41,10 @@ Hướng mới:
 | B1 | Bộ chạy migration trong `kaori-server` và **schema lõi** (mục 4): workspace, pháp nhân, chi nhánh, phòng ban, người dùng, vai trò, phạm vi pháp nhân, chính sách và sự đồng ý, phiên, nhật ký kiểm toán, khoá chống gửi trùng. `TenantTx` nhận **phạm vi pháp nhân** (danh sách), đúng [DEPLOY-AWS](DEPLOY-AWS.md) mục 5.2 | Migration chạy từ DB trống; kiểm thử RLS theo phạm vi trên Postgres thật. **Xong 23/11/2026**: migration 0153, lệnh `kaori-server migrate`, 6 kiểm thử schema lõi (đã thử đột biến) |
 | B2 | `kaori-auth`: băm mật khẩu argon2id, đăng nhập, refresh xoay vòng, đăng xuất, MFA TOTP, chặn token chưa đồng ý chính sách ([SRS-CONSENT](SRS-CONSENT.md)). Bộ trích `Auth` trong handler dựng `TenantContext` từ token đã kiểm, không có cách nào khác (GAP-039 mục 1). Quyền kiểm bằng `require(Permission::…)` | Kiểm thử luồng đăng nhập, refresh, token bị thu hồi, token chưa đồng ý. **Xong 23/11/2026**: crate `kaori-auth`, migration 0154 (cổng phiên kiểm ở mỗi request), crate `kaori-http` tách lớp HTTP cho module dùng chung; 17 kiểm thử luồng trên Postgres (thử đột biến 13 chốt, đều đỏ) và 22 kiểm thử đơn vị; đã qua hai lượt rà soát độc lập (kiến trúc Rust, bất biến bảo mật). Chi tiết ở mục 7 |
 | B3 | Quản trị nền tảng tối thiểu: lệnh tạo admin đầu tiên, tạo workspace và pháp nhân, mời người quản lý đầu tiên, phát hành phiên bản chính sách | Kịch bản N1 chạy bằng API. **Xong 23/11/2026**: crate `kaori-admin` (`/platform`, `/org`), lời mời và đặt lại mật khẩu, D9, migration 0156; kiểm thử N1 trọn luồng từ cơ sở dữ liệu trống (phần API khoảng 1,5 giây). Chi tiết ở mục 8 |
-| B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết. **B4a xong 23/11/2026**: phong bì, phân trang theo con trỏ, chống gửi trùng (migration 0157), tiện ích nhật ký; chi tiết ở mục 9. B4b (OpenAPI, kiểu TypeScript) làm tiếp |
+| B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết. **B4a xong 23/11/2026**: phong bì, phân trang theo con trỏ, chống gửi trùng (migration 0157), tiện ích nhật ký; chi tiết ở mục 9. **B4b xong 23/11/2026**: đặc tả OpenAPI tại `/openapi.json`, kiểu TypeScript, kiểm hợp đồng trong kiểm thử; mục 9.1. Còn giới hạn tần suất theo IP (B4c) |
 | B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3 |
 | B6 | Frontend nối với nền Rust: đăng nhập, màn hình đồng ý, giữ phiên, menu theo quyền, trang của module mẫu | Kịch bản N1 chạy trên giao diện |
-| B7 | Môi trường: `docker compose` cho Postgres, Redis, `kaori-server` hai vai, frontend; dữ liệu khởi tạo chỉ gồm chính sách và admin đầu tiên, không có doanh nghiệp ảo | Tiêu chí N4 |
+| B7 | Môi trường: `docker compose` cho Postgres, Redis, `kaori-server` hai vai, frontend; dữ liệu khởi tạo chỉ gồm chính sách và admin đầu tiên, không có doanh nghiệp ảo. Stack không có thành phần Java (D11) | Tiêu chí N4; `kaori-server` thay cổng 8080 mà hệ cũ mất khi gỡ Java |
 
 Ngoài nền, chưa làm: thanh toán và gói cước, SSO, khoá kích hoạt, các module nghiệp vụ. Mỗi thứ là một module khi có khách cần.
 
@@ -96,6 +96,7 @@ Quy tắc của module: chỉ chạm cơ sở dữ liệu qua `TenantTx`; không
 | D7 | Bí mật xác thực (TOTP) mã hoá bằng **một khoá nền tảng** trong kho bí mật (KMS trên AWS); bản mã mang mã khoá để đổi khoá. Khoá riêng từng tenant dành cho dữ liệu nghiệp vụ nhạy cảm, nơi cần huỷ khoá để xoá dữ liệu khi khách rời đi. Bí mật TOTP gắn với người dùng và bị xoá cùng họ, nên không cần khoá riêng | Ghi chú "khoá của tenant" ở migration 0153 | Product Owner chọn theo đề xuất ngày 23/11/2026 |
 | D8 | Việc xuyên tenant chạy trên **tài khoản cơ sở dữ liệu riêng** (thuộc vai `kaori_admin`) và kho kết nối riêng. RLS chỉ coi là quản trị khi cờ `app.is_admin` bật VÀ tài khoản đăng nhập thuộc `kaori_admin` (migration 0155) | Ranh giới chỉ là biến phiên mà mã ứng dụng tự đặt | Product Owner chọn theo đề xuất ngày 23/11/2026 |
 | D10 | Khi chưa có kênh gửi thư, nhân viên Kaori chỉ đặt lại mật khẩu được cho tài khoản **đã bật MFA**: người cầm token vẫn cần mã trên điện thoại của chủ tài khoản. Tài khoản chưa bật MFA chờ kênh gửi thư | Nhân viên đặt lại mật khẩu cho mọi tài khoản đang hoạt động | Product Owner chọn ngày 23/11/2026 |
+| D11 | **Gỡ Java khỏi dự án** vì lý do bảo mật. Ngày 23/11/2026 đã xoá `auth-service`, `api-gateway` và các thành phần chạy trên JVM (Kafka, ZooKeeper, kafka-ui), cùng job Java trong CI, mục `docker-compose` và mục Maven/Docker trong Dependabot. Hệ cũ (giao diện Next.js, service Python) không còn đăng nhập và cổng 8080 cho tới khi giao diện chạy với `kaori-server` (B6, B7). Bản xây lại không dùng Java. Không gỡ JDK trên máy lập trình: đó là việc của từng người | Giữ Spring Boot tới giai đoạn 3 ([ADR-0027](ADR-0027.md)); thay dần sau khi bản Rust xong | Product Owner ngày 23/11/2026 |
 | D9 | **Mọi vai nhân viên Kaori** phải qua MFA mới dùng cổng quản trị (Product Owner yêu cầu cho `ADMIN`; `SUPPORT`, `CSM` cũng xem dữ liệu khách nên áp chung). Nhân viên được **gán vào một số workspace**; chỉ `SUPER_ADMIN` thấy mọi workspace | Chỉ `SUPER_ADMIN` bắt MFA; mọi nhân viên thấy mọi tenant | Product Owner ngày 23/11/2026; làm ở B3 |
 
 D2 và D3 hợp lý vì lý do của R4 và CR-009 là không làm gián đoạn khách đang dùng hệ thống cũ; lý do đó không còn. Product Owner đã xác nhận cả hai.
@@ -128,7 +129,7 @@ Chưa làm, có chủ:
 
 | Việc | Ở đâu |
 |---|---|
-| Giới hạn tần suất theo địa chỉ IP cho đăng nhập, MFA, làm mới token. Hiện có trần băm và khoá theo tài khoản; kẻ biết email vẫn khoá tạm được tài khoản người khác 15 phút một lần | B4 |
+| Giới hạn tần suất theo địa chỉ IP cho đăng nhập, MFA, làm mới token. Hiện có trần băm và khoá theo tài khoản; kẻ biết email vẫn khoá tạm được tài khoản người khác 15 phút một lần | B4c |
 | Chốt nơi giữ refresh token ở trình duyệt: cookie HttpOnly hay bộ nhớ trang. Không để trong `localStorage` | B6 |
 | Giao diện làm mới token một luồng giữa các tab (khoảng ân hạn 30 giây giảm rủi ro nhưng không thay được) | B6 |
 | Nhận lời mời, đặt mật khẩu lần đầu, tạo tài khoản quản trị đầu tiên, đặt lại MFA | B3 |
@@ -191,4 +192,31 @@ Ba thứ mọi route nghiệp vụ có sẵn, người viết module không tự
 
 Khoá chống gửi trùng nằm trong Postgres, không trong Redis như [ARCH](ARCH.md) mục 3 dự kiến lúc đầu: mất cache thì có thể chạy lại một thao tác ghi, còn Postgres giữ khoá cùng độ bền với dữ liệu. Vì lớp này coi một lần chạy quá 120 giây là không rõ kết quả, `KAORI_REQUEST_TIMEOUT_S` tối đa 60.
 
-Còn lại của B4: đặc tả OpenAPI tại `/openapi.json` và kiểu TypeScript sinh từ đó (B4b). Phản hồi khi trả lại chưa giữ header (ví dụ `Location`): chưa route nào đặt header đó.
+Phản hồi khi trả lại chưa giữ header (ví dụ `Location`): chưa route nào đặt header đó.
+
+### 9.1 Đặc tả OpenAPI và kiểu TypeScript (B4b)
+
+Đặc tả sinh từ mã bằng utoipa, không viết tay. Giao diện sinh kiểu TypeScript từ đặc tả, nên đổi hình dạng một route thành lỗi biên dịch ở giao diện, không thành lỗi lúc chạy.
+
+| Việc | Cách làm | Ghi chú |
+|---|---|---|
+| Mô tả một route | `#[utoipa::path(…)]` trên handler: phương thức, đường dẫn, tag, thân request, `responses((status = 201, body = Envelope<Kiểu>))` hoặc `Paged<Kiểu>`; route sau phiên thêm `security(("bearer" = []))` | Kiểu dữ liệu thêm `derive(utoipa::ToSchema)`; tham số truy vấn `derive(utoipa::IntoParams)`, kiểu enum trong tham số thì `#[param(inline, …)]`. **Cả đoạn `///` đầu tiên** của handler và của trường thành mô tả công khai: ghi chú nội bộ (mã quyết định, mã yêu cầu, chi tiết vận hành) viết bằng `//` |
+| Đăng ký route | `OpenApiRouter::new().routes(routes!(handler))` (crate `utoipa-axum`) | `routes!` đòi `#[utoipa::path]`: route thiếu mô tả không biên dịch được. Một `routes!(a, b)` chỉ gộp các handler cùng đường dẫn. Ngoại lệ có chủ ý duy nhất: `/openapi.json` đăng ký thẳng |
+| Phần chung | Không làm gì | Lỗi `default` kiểu `Problem` (RFC 7807) gắn cho mọi thao tác; header `Idempotency-Key` gắn đúng cho các route dưới lớp chống gửi trùng |
+| Phục vụ | `GET /openapi.json`, công khai | Đặc tả là hợp đồng, có cả route mà tiến trình chưa bật |
+| Tệp đã commit | `docs/api-specs/kaori.openapi.json`, sinh bằng `kaori-server openapi --out <tệp>` | Kiểm thử `openapi.rs` đỏ khi tệp lệch mã, khi một `$ref` trỏ vào lược đồ chưa định nghĩa, hoặc khi hai crate có lược đồ trùng tên khác nội dung |
+| Kiểu TypeScript | `frontend/lib/api/types/kaori.d.ts`, sinh bằng `npm run gen:api` | CI `openapi-codegen` đỏ khi kiểu lệch đặc tả |
+
+**Kiểm hợp đồng.** Khai báo trong `#[utoipa::path]` vẫn có thể nói sai về handler: khai 200 mà trả 201, quên một trường, khai không null mà trả null. Vì thế bộ trợ giúp gọi API của kiểm thử tích hợp chuyển mọi request và phản hồi qua `kaori_http::contract`:
+
+- Phản hồi phải đúng lược đồ và `Content-Type` đã khai cho mã trạng thái đó. Trường thừa cũng là lỗi: đó là trường giao diện không biết tới. Lỗi phải là `application/problem+json`.
+- Request mà máy chủ đã nhận (2xx) phải đúng thân và tham số truy vấn đã khai.
+- Route khai cần đăng nhập phải trả 401 khi không có token, route khai công khai thì không (kiểm thử chạy qua mọi thao tác của đặc tả).
+
+Bộ kiểm nằm sau feature `contract` của `kaori-http`, chỉ bật ở `dev-dependencies`, nên không vào bản build production. Nó chưa kiểm `pattern` của chuỗi; enum không nhãn chỉ cần khớp ít nhất một nhánh.
+
+Thử đột biến năm kiểu lệch (bỏ một trường khỏi đặc tả, sai mã trạng thái, sai kiểu thân, khai không null, bỏ khai tham số truy vấn) đều làm kiểm thử đỏ. Bộ kiểm còn bắt được kiểm thử gửi thân `{}` tới hai route không nhận thân, và một `$ref` chết do chính lần sửa của B4b.
+
+Còn lỏng, để B6 quyết: trường `Option<T>` sinh kiểu TypeScript `field?: T | null` dù máy chủ luôn gửi trường đó; header phản hồi (`Idempotency-Replayed`, `Retry-After`) chưa khai trong đặc tả. Đặc tả công khai gồm cả bề mặt `/platform/*`; tách phần quản trị khỏi `/openapi.json` công khai là việc chờ Product Owner quyết.
+
+Module mới (B5) dùng cùng bộ trợ giúp, nên có kiểm hợp đồng mà không phải viết thêm gì.

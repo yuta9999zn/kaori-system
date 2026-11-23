@@ -1,0 +1,13 @@
+# Ngoại lệ của `cargo audit` (workflow security-audit). Mỗi dòng phải có lý do và
+# ngày xem lại; quy trình ở docs/site/VERSIONS.html mục 8.
+
+[advisories]
+ignore = [
+    # rsa 0.9 (Marvin Attack). Chỉ nằm trong Cargo.lock vì sqlx khai driver MySQL;
+    # workspace tắt driver này, `cargo tree -i rsa` trống: không được biên dịch.
+    # Xem lại: 24/02/2027 hoặc khi nâng sqlx.
+    "RUSTSEC-2023-0071",
+    # libsqlite3-sys 0.30 (SQLite CVE-2026-119375). Cùng lý do: driver SQLite của
+    # sqlx không bật, `cargo tree -i libsqlite3-sys` trống. Xem lại: 24/02/2027.
+    "RUSTSEC-2026-0459",
+]

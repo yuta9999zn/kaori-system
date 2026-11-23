@@ -782,8 +782,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.3.0",
@@ -1160,12 +1160,36 @@
     "by": "Kaori",
     "note": "B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres",
     "change": "CHG-0020"
+   },
+   {
+    "version": "0.11.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B4b: đặc tả OpenAPI tại /openapi.json, kiểu TypeScript, kiểm hợp đồng trong kiểm thử",
+    "change": "CHG-0021"
+   },
+   {
+    "version": "0.12.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B4b sửa theo hai lượt rà soát: kiểm hợp đồng thêm tham số truy vấn, Content-Type, 401; ghi chú nội bộ không lên đặc tả",
+    "change": "CHG-0022"
+   },
+   {
+    "version": "0.13.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án",
+    "change": "CHG-0023"
    }
   ],
-  "version": "0.10.0",
+  "version": "0.13.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "aeb2d65a9a59bf40aeee197ffd0d60c56448d4bdb9544f1becdc3f022cb8b9f0"
+  "hash": "28164cb0b66e7a7be00ab989799686e587a35f68f0f1488ff00e6d8c41fe5c9f"
  },
  "BRD": {
   "history": [
@@ -1222,8 +1246,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.6.0",
@@ -1878,8 +1902,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.3.0",
@@ -1966,8 +1990,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.4.0",
@@ -2006,8 +2030,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.3.0",
@@ -2054,8 +2078,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.4.0",
@@ -2422,8 +2446,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.4.0",
@@ -2630,8 +2654,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.2.0",
@@ -2678,8 +2702,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.3.0",
@@ -2702,8 +2726,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.2.0",
@@ -2734,8 +2758,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.3.0",
@@ -2886,14 +2910,30 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
+    "note": "BASE B4b: đặc tả OpenAPI tại /openapi.json, kiểu TypeScript, kiểm hợp đồng trong kiểm thử",
     "change": "CHG-0021"
+   },
+   {
+    "version": "0.9.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B4b sửa theo hai lượt rà soát: kiểm hợp đồng thêm tham số truy vấn, Content-Type, 401; ghi chú nội bộ không lên đặc tả",
+    "change": "CHG-0022"
+   },
+   {
+    "version": "0.10.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.8.0",
+  "version": "0.10.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "61a5cc246bd9909d61718c9943d94992a6f367658cbbfa41861929ebc052b4f2"
+  "hash": "853ae806d71a4b96477c55c6329d5ff8717ecaf1f690e95db29cd6afa0812abc"
  },
  "RELEASES": {
   "history": [
@@ -2958,8 +2998,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.4.0",
@@ -2992,12 +3032,20 @@
     "by": "Kaori",
     "note": "B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres",
     "change": "CHG-0020"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án",
+    "change": "CHG-0023"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "a37d69a15622a7884c07a26cdc98cc21f447c4852905075c9d6ab69861ae51f2"
+  "hash": "dd1328d7d83031b5242d211ef962d9fd27bd8f5a19269e31c50ca545ad3c2190"
  },
  "SRD-AI": {
   "history": [
@@ -3230,8 +3278,8 @@
     "status": "in_review",
     "date": "2026-11-23",
     "by": "Kaori",
-    "note": "Gỡ Java khỏi dự án (BASE D11): nguồn của yêu cầu BA trỏ sang mã Rust hoặc lịch sử git; hiện trạng cập nhật",
-    "change": "CHG-0021"
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
   "version": "0.3.0",
@@ -3686,6 +3734,46 @@
   "status": "in_review",
   "updated": "2026-11-22",
   "hash": "6ab9354a6edbbae04c7806503d089714d7dcc07a8d40aeb7fc2ed2f66e54b182"
+ },
+ "VERSIONS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án",
+    "change": "CHG-0023"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: Product Owner duyệt thời hạn xử lý lỗ hổng",
+    "change": "CHG-0024"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: bỏ mục Java và Maven sau khi gỡ Java",
+    "change": "CHG-0026"
+   }
+  ],
+  "version": "0.4.0",
+  "status": "in_review",
+  "updated": "2026-11-23",
+  "hash": "b09049ca64dbca6cedebce1eb9f7cb6dfe75f3f24983ac3c8e25efa133fe243b"
  },
  "VR": {
   "history": [

@@ -13,7 +13,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 /// Người được mời và quyền sẽ có.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct InviteUser {
     pub email: String,
@@ -28,12 +28,12 @@ pub struct InviteUser {
     pub department_id: Option<Uuid>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct Invited {
     pub user_id: Uuid,
     pub enterprise_id: Uuid,
-    /// Có khi người này cần đặt mật khẩu (tài khoản mới hoặc chưa nhận lời mời
-    /// trước). Người mời chuyển token cho người nhận; chưa có dịch vụ gửi thư.
+    // Chưa có dịch vụ gửi thư: người mời chuyển token cho người nhận.
+    /// Có khi người này cần đặt mật khẩu (tài khoản mới hoặc chưa nhận lời mời trước).
     pub invitation: Option<IssuedToken>,
 }
 

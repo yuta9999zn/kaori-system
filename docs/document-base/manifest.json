@@ -343,11 +343,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.8.0",
+   "version": "0.10.0",
    "status": "in_review",
    "path": "pages/REBUILD-RUST.md",
    "source": "docs/source/pages/architecture/REBUILD-RUST.md",
-   "hash": "61a5cc246bd9909d61718c9943d94992a6f367658cbbfa41861929ebc052b4f2"
+   "hash": "853ae806d71a4b96477c55c6329d5ff8717ecaf1f690e95db29cd6afa0812abc"
   },
   {
    "code": "BASE",
@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.10.0",
+   "version": "0.13.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "aeb2d65a9a59bf40aeee197ffd0d60c56448d4bdb9544f1becdc3f022cb8b9f0"
+   "hash": "28164cb0b66e7a7be00ab989799686e587a35f68f0f1488ff00e6d8c41fe5c9f"
   },
   {
    "code": "DEPLOY-AWS",
@@ -1867,11 +1867,23 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/SEC.md",
    "source": "docs/source/pages/ops/SEC.md",
-   "hash": "a37d69a15622a7884c07a26cdc98cc21f447c4852905075c9d6ab69861ae51f2"
+   "hash": "dd1328d7d83031b5242d211ef962d9fd27bd8f5a19269e31c50ca545ad3c2190"
+  },
+  {
+   "code": "VERSIONS",
+   "title": "Phiên bản ngôn ngữ, công cụ và thư viện",
+   "doc_type": "security",
+   "section": "7",
+   "parent": "",
+   "version": "0.4.0",
+   "status": "in_review",
+   "path": "pages/VERSIONS.md",
+   "source": "docs/source/pages/ops/VERSIONS.md",
+   "hash": "b09049ca64dbca6cedebce1eb9f7cb6dfe75f3f24983ac3c8e25efa133fe243b"
   },
   {
    "code": "VULN",
@@ -1975,6 +1987,7 @@
   "invariants": "data/invariants.json",
   "migrations": "data/migrations.json",
   "apis": "data/apis.json",
-  "knobs": "data/knobs.json"
+  "knobs": "data/knobs.json",
+  "versions": "data/versions.json"
  }
 }

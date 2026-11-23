@@ -5,7 +5,7 @@ doc_type: security
 section: 7
 order: 10
 ---
-Cấu hình và quy tắc an ninh của hệ thống. Danh mục lỗ hổng theo lớp tấn công ở [[page:VULN]]; kiểm thử an ninh ở [[page:TEST-SEC]].
+Cấu hình và quy tắc an ninh của hệ thống. Danh mục lỗ hổng theo lớp tấn công ở [[page:VULN]]; kiểm thử an ninh ở [[page:TEST-SEC]]; phiên bản thư viện và quy trình vá lỗ hổng đã công bố ở [[page:VERSIONS]].
 
 ## 1. Mô hình tin cậy
 

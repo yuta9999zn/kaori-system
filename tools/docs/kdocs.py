@@ -30,7 +30,7 @@ for _s in ("stdout", "stderr"):
     if hasattr(getattr(sys, _s), "buffer"):
         setattr(sys, _s, io.TextIOWrapper(getattr(sys, _s).buffer, encoding="utf-8"))
 
-from kdocs import build as B, versions as V  # noqa: E402
+from kdocs import build as B, versions as V, inventory as INV  # noqa: E402
 from kdocs.core import ROOT, SRC, SITE, STATUS_VI, read_text, write_text, front_matter  # noqa: E402
 
 SYNC_HINT = 'python tools/docs/kdocs.py sync -m "<lý do thay đổi>" --by "<tên>"'
@@ -43,6 +43,7 @@ def problems(ctx):
                                    else f"nội dung đã đổi so với phiên bản {ctx.ver(code)['version']} đang ghi"))
     gone = [c for c in ctx.versions if c not in ctx.m.page_by]
     errs += [f"{c}: còn trong doc_versions.json nhưng không còn tài liệu nguồn" for c in gone]
+    errs += [f"sổ phiên bản: {INV.describe(c)} — chưa ghi nhật ký cập nhật" for c in ctx.version_changes]
     return errs
 
 
@@ -93,7 +94,11 @@ def cmd_sync(a):
         V.save(ctx.versions)
         print(f"{e['id']}: {len(plan)} tài liệu đổi phiên bản" + (f", {len(removed)} tài liệu gỡ" if removed else "") + ".")
     else:
+        e = None
         print("Nguồn không đổi so với phiên bản đang ghi; chỉ dựng lại.")
+    if ctx.version_changes:
+        INV.record(ctx.version_changes, ctx.version_now, a.by, a.message, e["id"] if e else "")
+        print(f"Sổ phiên bản: ghi {len(ctx.version_changes)} thay đổi vào nhật ký cập nhật.")
     B.build()
     return 0
 

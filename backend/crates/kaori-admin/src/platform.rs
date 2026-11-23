@@ -26,43 +26,42 @@
 
 use axum::extract::State;
 use axum::http::StatusCode;
-use axum::routing::{delete, post};
-use axum::Router;
 use chrono::{DateTime, Utc};
 use kaori_auth::crypto::sha256_hex;
 use kaori_auth::invitation::{self, IssuedToken, Purpose};
-use kaori_auth::{Client, PlatformAuth, PlatformRole, SubjectKind};
+use kaori_auth::{Client, PlatformAuth, PlatformRole, Role, SubjectKind};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, AuditEntry, Outcome};
 use kaori_db::{map_error, AdminTx};
+use kaori_http::openapi::{Envelope, Paged};
 use kaori_http::{created, data, ApiJson, ApiPath, ApiQuery, ApiResult, Data, Page, PageQuery};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sqlx::PgConnection;
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::invite::{display_name, invite_into, normalize_email, InviteUser, Reissue};
+use crate::invite::{display_name, invite_into, normalize_email, InviteUser, Invited, Reissue};
 use crate::AdminState;
 
 use PlatformRole::{Admin, Csm, SuperAdmin, Support};
 
-pub fn router() -> Router<AdminState> {
-    Router::new()
-        .route("/platform/workspaces", post(create_workspace).get(list_workspaces))
-        .route(
-            "/platform/workspaces/{ws}/enterprises",
-            post(create_enterprise).get(list_enterprises),
-        )
-        .route("/platform/enterprises/{ent}/branches", post(create_branch))
-        .route("/platform/enterprises/{ent}/departments", post(create_department))
-        .route("/platform/workspaces/{ws}/invitations", post(invite_user))
-        .route("/platform/users/{user}/password-reset", post(reset_password))
-        .route("/platform/users/{user}/invitation", post(resend_user_invitation))
-        .route("/platform/admins/{admin}/invitation", post(resend_admin_invitation))
-        .route("/platform/admins/invitations", post(invite_admin))
-        .route("/platform/admins/{admin}/workspaces", post(assign_workspace))
-        .route("/platform/admins/{admin}/workspaces/{ws}", delete(unassign_workspace))
-        .route("/platform/policies/versions", post(publish_policies))
+/// Route `/platform/*` kèm đặc tả, chưa gắn state.
+pub fn api() -> OpenApiRouter<AdminState> {
+    OpenApiRouter::new()
+        .routes(routes!(create_workspace, list_workspaces))
+        .routes(routes!(create_enterprise, list_enterprises))
+        .routes(routes!(create_branch))
+        .routes(routes!(create_department))
+        .routes(routes!(invite_user))
+        .routes(routes!(reset_password))
+        .routes(routes!(resend_user_invitation))
+        .routes(routes!(resend_admin_invitation))
+        .routes(routes!(invite_admin))
+        .routes(routes!(assign_workspace))
+        .routes(routes!(unassign_workspace))
+        .routes(routes!(publish_policies))
 }
 
 fn actor(pa: &PlatformAuth) -> Actor {
@@ -116,13 +115,14 @@ async fn tx(state: &AdminState, reason: &'static str) -> Result<AdminTx, Problem
 
 // ---------------------------------------------------------------- workspace
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct NewWorkspace {
     name: String,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize, sqlx::FromRow, utoipa::ToSchema)]
+#[schema(as = Workspace)]
 struct WorkspaceRow {
     id: Uuid,
     name: String,
@@ -130,6 +130,15 @@ struct WorkspaceRow {
     created_at: DateTime<Utc>,
 }
 
+/// Tạo workspace (SUPER_ADMIN, ADMIN; ADMIN tự được gán vào).
+#[utoipa::path(
+    post,
+    path = "/platform/workspaces",
+    tag = "platform",
+    request_body = NewWorkspace,
+    security(("bearer" = [])),
+    responses((status = 201, description = "Thành công", body = Envelope<WorkspaceRow>)),
+)]
 async fn create_workspace(
     State(state): State<AdminState>,
     Client(client): Client,
@@ -168,6 +177,15 @@ async fn create_workspace(
 /// Khoá phân trang theo thời điểm tạo rồi mã: thứ tự ổn định kể cả khi trùng thời điểm.
 type CreatedKey = (DateTime<Utc>, Uuid);
 
+/// Workspace nhân viên này được giao; SUPER_ADMIN thấy mọi workspace.
+#[utoipa::path(
+    get,
+    path = "/platform/workspaces",
+    tag = "platform",
+    params(PageQuery),
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = Paged<WorkspaceRow>)),
+)]
 async fn list_workspaces(
     State(state): State<AdminState>,
     pa: PlatformAuth,
@@ -197,7 +215,7 @@ async fn list_workspaces(
 
 // ---------------------------------------------------------------- pháp nhân, chi nhánh, phòng ban
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct NewEnterprise {
     legal_name: String,
@@ -218,7 +236,7 @@ struct NewEnterprise {
     headquarters: Option<NewBranch>,
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct NewBranch {
     #[serde(default)]
@@ -233,13 +251,29 @@ struct NewBranch {
     locale: Option<String>,
 }
 
-#[derive(Serialize)]
+/// Chi nhánh mới.
+#[derive(Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+struct NewBranchBody {
+    code: String,
+    name: String,
+    /// Bỏ trống: theo pháp nhân.
+    #[serde(default)]
+    country_code: Option<String>,
+    #[serde(default)]
+    timezone: Option<String>,
+    #[serde(default)]
+    locale: Option<String>,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
 struct CreatedEnterprise {
     id: Uuid,
     headquarters_branch_id: Uuid,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize, sqlx::FromRow, utoipa::ToSchema)]
+#[schema(as = Enterprise)]
 struct EnterpriseRow {
     id: Uuid,
     parent_enterprise_id: Option<Uuid>,
@@ -279,6 +313,16 @@ async fn insert_branch(
     Ok(id)
 }
 
+/// Tạo pháp nhân kèm trụ sở (SUPER_ADMIN, ADMIN).
+#[utoipa::path(
+    post,
+    path = "/platform/workspaces/{ws}/enterprises",
+    tag = "platform",
+    request_body = NewEnterprise,
+    params(("ws" = Uuid, Path, description = "Mã workspace")),
+    security(("bearer" = [])),
+    responses((status = 201, description = "Thành công", body = Envelope<CreatedEnterprise>)),
+)]
 async fn create_enterprise(
     State(state): State<AdminState>,
     Client(client): Client,
@@ -344,6 +388,15 @@ async fn create_enterprise(
     }))
 }
 
+/// Pháp nhân của một workspace.
+#[utoipa::path(
+    get,
+    path = "/platform/workspaces/{ws}/enterprises",
+    tag = "platform",
+    params(("ws" = Uuid, Path, description = "Mã workspace"), PageQuery),
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = Paged<EnterpriseRow>)),
+)]
 async fn list_enterprises(
     State(state): State<AdminState>,
     pa: PlatformAuth,
@@ -377,24 +430,42 @@ async fn list_enterprises(
     Ok(Page::new(rows, &q, |r| (r.created_at, r.id))?.into_data())
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = CreatedId)]
 struct Created {
     id: Uuid,
 }
 
+/// Thêm chi nhánh (SUPER_ADMIN, ADMIN).
+#[utoipa::path(
+    post,
+    path = "/platform/enterprises/{ent}/branches",
+    tag = "platform",
+    request_body = NewBranchBody,
+    params(("ent" = Uuid, Path, description = "Mã pháp nhân")),
+    security(("bearer" = [])),
+    responses((status = 201, description = "Thành công", body = Envelope<Created>)),
+)]
 async fn create_branch(
     State(state): State<AdminState>,
     Client(client): Client,
     pa: PlatformAuth,
     ApiPath(ent): ApiPath<Uuid>,
-    ApiJson(b): ApiJson<NewBranch>,
+    ApiJson(b): ApiJson<NewBranchBody>,
 ) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin, Admin])?;
-    let mut tx = tx(&state, "platform.branch_create").await?;
-    let ws = enterprise_workspace(tx.conn(), &pa, ent).await?;
-    if b.code.is_none() || b.name.is_none() {
+    if b.code.trim().is_empty() || b.name.trim().is_empty() {
         return Err(Problem::validation("ORG.BRANCH_INVALID", "Chi nhánh cần mã và tên.").into());
     }
+    let b = NewBranch {
+        code: Some(b.code),
+        name: Some(b.name),
+        country_code: b.country_code,
+        timezone: b.timezone,
+        locale: b.locale,
+    };
+    let mut tx = tx(&state, "platform.branch_create").await?;
+    let ws = enterprise_workspace(tx.conn(), &pa, ent).await?;
     let (country, tz, locale): (String, String, String) =
         sqlx::query_as("SELECT country_code, timezone, locale FROM enterprises WHERE id = $1")
             .bind(ent)
@@ -415,7 +486,7 @@ async fn create_branch(
     Ok(created(Created { id }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct NewDepartment {
     code: String,
@@ -426,6 +497,16 @@ struct NewDepartment {
     parent_department_id: Option<Uuid>,
 }
 
+/// Thêm phòng ban (SUPER_ADMIN, ADMIN).
+#[utoipa::path(
+    post,
+    path = "/platform/enterprises/{ent}/departments",
+    tag = "platform",
+    request_body = NewDepartment,
+    params(("ent" = Uuid, Path, description = "Mã pháp nhân")),
+    security(("bearer" = [])),
+    responses((status = 201, description = "Thành công", body = Envelope<Created>)),
+)]
 async fn create_department(
     State(state): State<AdminState>,
     Client(client): Client,
@@ -482,21 +563,47 @@ async fn create_department(
 
 // ---------------------------------------------------------------- người dùng
 
+/// Người được mời vào một pháp nhân của workspace.
+#[derive(Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+struct InviteToEnterprise {
+    email: String,
+    display_name: String,
+    role: Role,
+    enterprise_id: Uuid,
+    #[serde(default)]
+    branch_id: Option<Uuid>,
+    #[serde(default)]
+    department_id: Option<Uuid>,
+}
+
+/// Mời người dùng vào một pháp nhân của workspace, thường là người quản lý đầu tiên (SUPER_ADMIN, ADMIN, CSM).
+#[utoipa::path(
+    post,
+    path = "/platform/workspaces/{ws}/invitations",
+    tag = "platform",
+    request_body = InviteToEnterprise,
+    params(("ws" = Uuid, Path, description = "Mã workspace")),
+    security(("bearer" = [])),
+    responses((status = 201, description = "Thành công", body = Envelope<Invited>)),
+)]
 async fn invite_user(
     State(state): State<AdminState>,
     Client(client): Client,
     pa: PlatformAuth,
     ApiPath(ws): ApiPath<Uuid>,
-    ApiJson(b): ApiJson<InviteUser>,
+    ApiJson(b): ApiJson<InviteToEnterprise>,
 ) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin, Admin, Csm])?;
-    let ent = b.enterprise_id.ok_or_else(|| {
-        Problem::validation("VALIDATION.INVALID_FIELD", "Dữ liệu chưa hợp lệ.").with_field(
-            "enterprise_id",
-            "REQUIRED",
-            "Cần chọn pháp nhân.",
-        )
-    })?;
+    let ent = b.enterprise_id;
+    let b = InviteUser {
+        email: b.email,
+        display_name: b.display_name,
+        role: b.role,
+        enterprise_id: Some(ent),
+        branch_id: b.branch_id,
+        department_id: b.department_id,
+    };
     let mut tx = tx(&state, "platform.user_invite").await?;
     ensure_workspace(tx.conn(), &pa, ws).await?;
     // D9 đã kiểm ở trên: nhân viên được gán workspace này được phát lại lời mời.
@@ -514,6 +621,15 @@ async fn invite_user(
     Ok(created(out).no_replay())
 }
 
+/// Phát token đặt lại mật khẩu cho tài khoản đã bật MFA (SUPER_ADMIN, ADMIN, SUPPORT).
+#[utoipa::path(
+    post,
+    path = "/platform/users/{user}/password-reset",
+    tag = "platform",
+    params(("user" = Uuid, Path, description = "Mã người dùng")),
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = Envelope<IssuedToken>)),
+)]
 async fn reset_password(
     State(state): State<AdminState>,
     Client(client): Client,
@@ -599,8 +715,16 @@ async fn audit_for_user_enterprises(
     Ok(())
 }
 
-/// Phát lại lời mời cho người dùng chưa nhận (lời mời cũ hết hạn hoặc thất lạc).
-/// Lời mời cũ hết hiệu lực ngay.
+// Dùng khi lời mời cũ hết hạn hoặc thất lạc; lời mời cũ hết hiệu lực ngay.
+/// Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).
+#[utoipa::path(
+    post,
+    path = "/platform/users/{user}/invitation",
+    tag = "platform",
+    params(("user" = Uuid, Path, description = "Mã người dùng")),
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = Envelope<IssuedToken>)),
+)]
 async fn resend_user_invitation(
     State(state): State<AdminState>,
     Client(client): Client,
@@ -646,7 +770,15 @@ async fn resend_user_invitation(
     Ok(data(token).no_replay())
 }
 
-/// Phát lại lời mời cho nhân viên Kaori chưa nhận.
+/// Phát lại lời mời cho nhân viên Kaori chưa nhận (SUPER_ADMIN).
+#[utoipa::path(
+    post,
+    path = "/platform/admins/{admin}/invitation",
+    tag = "platform",
+    params(("admin" = Uuid, Path, description = "Mã nhân viên Kaori")),
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = Envelope<IssuedToken>)),
+)]
 async fn resend_admin_invitation(
     State(state): State<AdminState>,
     Client(client): Client,
@@ -691,7 +823,7 @@ async fn resend_admin_invitation(
 
 // ---------------------------------------------------------------- nhân viên Kaori
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct NewAdmin {
     email: String,
@@ -701,12 +833,21 @@ struct NewAdmin {
     workspace_ids: Vec<Uuid>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 struct InvitedAdmin {
     admin_id: Uuid,
     invitation: IssuedToken,
 }
 
+/// Mời nhân viên Kaori, kèm workspace được gán (SUPER_ADMIN).
+#[utoipa::path(
+    post,
+    path = "/platform/admins/invitations",
+    tag = "platform",
+    request_body = NewAdmin,
+    security(("bearer" = [])),
+    responses((status = 201, description = "Thành công", body = Envelope<InvitedAdmin>)),
+)]
 async fn invite_admin(
     State(state): State<AdminState>,
     Client(client): Client,
@@ -773,12 +914,22 @@ async fn invite_admin(
     .no_replay())
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct Assign {
     workspace_id: Uuid,
 }
 
+/// Gán nhân viên vào một workspace (SUPER_ADMIN).
+#[utoipa::path(
+    post,
+    path = "/platform/admins/{admin}/workspaces",
+    tag = "platform",
+    request_body = Assign,
+    params(("admin" = Uuid, Path, description = "Mã nhân viên Kaori")),
+    security(("bearer" = [])),
+    responses((status = 204, description = "Đã xong")),
+)]
 async fn assign_workspace(
     State(state): State<AdminState>,
     Client(client): Client,
@@ -822,6 +973,15 @@ async fn assign_workspace(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Bỏ gán nhân viên khỏi một workspace (SUPER_ADMIN).
+#[utoipa::path(
+    delete,
+    path = "/platform/admins/{admin}/workspaces/{ws}",
+    tag = "platform",
+    params(("admin" = Uuid, Path, description = "Mã nhân viên Kaori"), ("ws" = Uuid, Path, description = "Mã workspace")),
+    security(("bearer" = [])),
+    responses((status = 204, description = "Đã xong")),
+)]
 async fn unassign_workspace(
     State(state): State<AdminState>,
     Client(client): Client,
@@ -858,7 +1018,7 @@ async fn unassign_workspace(
 
 // ---------------------------------------------------------------- chính sách
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct NewPolicyVersion {
     /// Mã văn bản: `terms`, `privacy`…
@@ -880,20 +1040,29 @@ fn yes() -> bool {
     true
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct PublishBatch {
     versions: Vec<NewPolicyVersion>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 struct Published {
     ids: Vec<Uuid>,
 }
 
-/// Phát hành một hoặc nhiều phiên bản trong CÙNG một giao dịch. Phát hành lần
-/// lượt từng văn bản không được: sau văn bản đầu, chính người phát hành cũng
-/// thành "chưa đồng ý" và bị cổng đồng ý chặn ở văn bản thứ hai.
+// Phát hành trong CÙNG một giao dịch. Phát hành lần lượt từng văn bản không
+// được: sau văn bản đầu, chính người phát hành cũng thành "chưa đồng ý" và bị
+// cổng đồng ý chặn ở văn bản thứ hai.
+/// Phát hành một hoặc nhiều phiên bản văn bản bắt buộc cùng lúc (SUPER_ADMIN).
+#[utoipa::path(
+    post,
+    path = "/platform/policies/versions",
+    tag = "platform",
+    request_body = PublishBatch,
+    security(("bearer" = [])),
+    responses((status = 201, description = "Thành công", body = Envelope<Published>)),
+)]
 async fn publish_policies(
     State(state): State<AdminState>,
     Client(client): Client,

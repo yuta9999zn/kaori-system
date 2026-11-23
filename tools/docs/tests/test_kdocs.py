@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from kdocs import versions as V  # noqa: E402
+from kdocs import inventory as INV  # noqa: E402
 from kdocs.core import front_matter, natural, table  # noqa: E402
 from kdocs.glossary import Glossary  # noqa: E402
 from kdocs.mdhtml import Renderer  # noqa: E402
@@ -106,6 +107,48 @@ class Refs(unittest.TestCase):
 
     def test_explicit_ref_to_missing_target_is_marked_broken(self):
         self.assertIn("ref broken", Renderer({}, "X").render("Xem [[page:NOPE]]."))
+
+
+class Inventory(unittest.TestCase):
+    """Sổ phiên bản: mức ghim đọc đúng, và mọi thay đổi so với mốc đều bị thấy."""
+
+    def test_image_pin_levels(self):
+        self.assertEqual(INV.image_pin("redis:7.2.4-alpine")[2], "exact")
+        self.assertEqual(INV.image_pin("python:3.11-slim")[2], "partial")
+        self.assertEqual(INV.image_pin("grafana/grafana:latest")[2], "none")
+        self.assertEqual(INV.image_pin("swaggerapi/swagger-ui")[2], "none")
+        self.assertEqual(INV.image_pin("localhost:5000/kaori")[2], "none", "cổng của registry không phải tag")
+        self.assertEqual(INV.image_pin("node@sha256:" + "a" * 64)[2], "exact")
+
+    def test_action_pin_levels(self):
+        self.assertEqual(INV.action_pin("v6"), "partial")
+        self.assertEqual(INV.action_pin("v4.2.1"), "exact")
+        self.assertEqual(INV.action_pin("0" * 40), "exact")
+
+    def test_requirement_lines(self):
+        self.assertEqual(INV.parse_requirement("fastapi==0.115.5"), ("fastapi", "==0.115.5", "0.115.5", "exact"))
+        self.assertEqual(INV.parse_requirement("uvicorn[standard]==0.32.1  # máy chủ")[3], "exact")
+        self.assertEqual(INV.parse_requirement("pandas>=2.0,<3")[3], "partial")
+        self.assertEqual(INV.parse_requirement("Requests")[0:1], ("requests",))
+        self.assertEqual(INV.parse_requirement("Requests")[3], "none")
+        self.assertIsNone(INV.parse_requirement("-r base.txt"))
+        self.assertIsNone(INV.parse_requirement("# chỉ chú thích"))
+
+    def test_diff_reports_bumps_additions_and_removals(self):
+        old = {"rust|backend/Cargo.toml|axum": "0.8.4", "pip|a/requirements.txt|x": "1.0"}
+        new = {"rust|backend/Cargo.toml|axum": "0.8.5", "npm|frontend/package.json|y": "2.0.0"}
+        got = {c["key"]: (c["from"], c["to"]) for c in INV.diff(old, new)}
+        self.assertEqual(got, {"rust|backend/Cargo.toml|axum": ("0.8.4", "0.8.5"),
+                               "pip|a/requirements.txt|x": ("1.0", None),
+                               "npm|frontend/package.json|y": (None, "2.0.0")})
+        self.assertEqual(INV.describe(INV.diff(old, new)[1]), "x (a/requirements.txt): gỡ")
+        self.assertEqual(INV.diff(old, dict(old)), [])
+        self.assertEqual(INV.diff(None, new)[0]["key"], "*", "chưa có mốc: một dòng mốc đầu tiên")
+
+    def test_the_repository_scan_finds_every_ecosystem(self):
+        ecos = {i["ecosystem"] for i in INV.scan()}
+        self.assertTrue({"rust", "npm", "pip", "docker", "github"} <= ecos, ecos)
+        self.assertNotIn("maven", ecos, "dự án không dùng Java (BASE D11)")
 
 
 if __name__ == "__main__":

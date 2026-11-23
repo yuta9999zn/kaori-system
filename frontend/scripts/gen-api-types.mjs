@@ -32,6 +32,9 @@ const TYPES_DIR = path.join(REPO, "frontend", "lib", "api", "types");
 const SERVICES = [
   { name: "pipeline",     spec: "pipeline.openapi.json"     },
   { name: "orchestrator", spec: "orchestrator.openapi.json" },
+  // Backend Rust (BASE B4b): `cargo run -q -p kaori-server -- openapi`
+  // ghi docs/api-specs/kaori.openapi.json; kiểm thử `openapi.rs` giữ tệp khớp mã.
+  { name: "kaori",        spec: "kaori.openapi.json"        },
   // auth: spec is generated at runtime via springdoc — see API_CODEGEN.md
   // for the curl recipe to refresh docs/api-specs/auth.openapi.json. Once
   // that file exists, add `{ name: "auth", spec: "auth.openapi.json" }` here.

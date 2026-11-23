@@ -25,7 +25,7 @@ kaori-server gen-secrets                  # in hai bí mật của xác thực d
 
 Xác thực bật khi có cơ sở dữ liệu (`KAORI_QUEUE=postgres`) và tiến trình phục vụ HTTP (vai `api` hoặc `all`). Nó cần hai bí mật: `auth/jwt_signing_key` (khoá Ed25519 PKCS#8, base64) và `auth/mfa_key` (32 byte, base64). Có cơ sở dữ liệu mà thiếu bí mật thì tiến trình dừng với `auth.init.failed`. Ở máy lập trình: `eval "$(kaori-server gen-secrets | sed 's/^/export /')"`.
 
-Migration nằm ở `migrations/`, nhúng vào chương trình lúc biên dịch. Mỗi lần triển khai chạy `kaori-server migrate` một lần trước khi bản mới nhận request; nó đọc bí mật `db/migrate_url` (tài khoản có quyền DDL). Tiến trình chạy thường đọc `db/url` (tài khoản `kaori_app`, không vượt RLS). Migration 0152 tạo `kaori_app` dạng không đăng nhập được nếu chưa có; đặt mật khẩu ngoài migration: `ALTER ROLE kaori_app LOGIN PASSWORD '...'`.
+Migration nằm ở `migrations/`, nhúng vào chương trình lúc biên dịch. Mỗi lần triển khai chạy `kaori-server migrate` một lần trước khi bản mới nhận request; nó đọc bí mật `db/migrate_url` (tài khoản có quyền DDL). Tiến trình chạy thường đọc `db/url` (tài khoản `kaori_app`, không vượt RLS) và `db/admin_url` (tài khoản thuộc vai `kaori_admin`, chỉ dùng cho giao dịch xuyên tenant và hàng đợi; migration 0155). Migration 0152 tạo `kaori_app` dạng không đăng nhập được nếu chưa có; đặt mật khẩu ngoài migration: `ALTER ROLE kaori_app LOGIN PASSWORD '...'`. Migration 0155 tạo vai `kaori_admin` (không đăng nhập được); tài khoản đăng nhập cho kho quản trị tạo ngoài migration: `CREATE ROLE kaori_admin_app LOGIN PASSWORD '...' NOSUPERUSER NOBYPASSRLS IN ROLE kaori_admin`.
 
 Kiểm thử của `kaori-db` chạy trên Postgres thật (RLS và kết nối dùng lại không kiểm được bằng đối tượng giả). Cần hai tài khoản: tài khoản chủ để dựng bảng thử, và tài khoản ứng dụng không vượt được RLS:
 
@@ -33,11 +33,13 @@ Kiểm thử của `kaori-db` chạy trên Postgres thật (RLS và kết nối 
 docker run -d --name kaori-db-test -p 127.0.0.1:55432:5432   -e POSTGRES_USER=owner -e POSTGRES_PASSWORD=<mật khẩu> -e POSTGRES_DB=kaori_test pgvector/pgvector:pg15
 docker exec kaori-db-test psql -U owner -d kaori_test   -c "CREATE ROLE kaori_app LOGIN PASSWORD '<mật khẩu khác>' NOSUPERUSER NOBYPASSRLS;"
 export KAORI_TEST_DATABASE_URL=postgresql://owner:<mật khẩu>@127.0.0.1:55432/kaori_test
+docker exec kaori-db-test psql -U owner -d kaori_test   -c "CREATE ROLE kaori_admin NOLOGIN NOBYPASSRLS; GRANT kaori_app TO kaori_admin; CREATE ROLE kaori_admin_app LOGIN PASSWORD '<mật khẩu thứ ba>' NOBYPASSRLS IN ROLE kaori_admin;"
 export KAORI_TEST_APP_DATABASE_URL=postgresql://kaori_app:<mật khẩu khác>@127.0.0.1:55432/kaori_test
+export KAORI_TEST_ADMIN_DATABASE_URL=postgresql://kaori_admin_app:<mật khẩu thứ ba>@127.0.0.1:55432/kaori_test
 cargo test --workspace -- --include-ignored
 ```
 
-Kiểm thử cần Postgres mang `#[ignore]`: `cargo test` thường báo chúng là "bỏ qua". Chạy với `--include-ignored` mà thiếu hai biến thì chúng hỏng. CI luôn chạy với `--include-ignored`.
+Kiểm thử cần Postgres mang `#[ignore]`: `cargo test` thường báo chúng là "bỏ qua". Chạy với `--include-ignored` mà thiếu ba biến thì chúng hỏng. CI luôn chạy với `--include-ignored`.
 
 ## Cấu hình
 

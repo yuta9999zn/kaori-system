@@ -2,11 +2,11 @@
 code: BASE
 title: "Nền dựng module: vào doanh nghiệp là xây được ngay"
 doc_type: plan
-version: 0.4.0
+version: 0.5.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/architecture/BASE.md
-hash: sha256:8ac496a9f27838211be6a6cad802a2ef74cceebe06970d5b6eff99b376b33c9d
+hash: sha256:40b68ac7acee5321515715a7a241a0afb55806e1b0e14e0fa031fcc6e33bdcf6
 ---
 
 # Nền dựng module: vào doanh nghiệp là xây được ngay
@@ -88,13 +88,16 @@ Quy tắc của module: chỉ chạm cơ sở dữ liệu qua `TenantTx`; không
 | Mã | Quyết định | Thay cho | Trạng thái |
 |---|---|---|---|
 | D1 | Dựng nền và bộ dựng module trước; module nghiệp vụ dựng theo nhu cầu khách | Thứ tự S1–S7 chép lại hệ thống cũ ([REBUILD-RUST](REBUILD-RUST.md) mục 4) | Theo yêu cầu của Product Owner ngày 23/11/2026 |
-| D2 | Schema mới từ cơ sở dữ liệu trống; 151 migration cũ vào lưu trữ, không gộp | R4 (gộp thành bản gốc tại MIG-151) | Đề xuất, chờ Product Owner xác nhận |
-| D3 | Không chuyển tiếp endpoint phân tích tới động cơ Python cũ; phân tích là module dựng khi khách cần | Một phần CR-009 và GAP-022 | Đề xuất, chờ Product Owner xác nhận |
+| D2 | Schema mới từ cơ sở dữ liệu trống; 151 migration cũ vào lưu trữ, không gộp | R4 (gộp thành bản gốc tại MIG-151) | Product Owner xác nhận ngày 23/11/2026 |
+| D3 | Không chuyển tiếp endpoint phân tích tới động cơ Python cũ; phân tích là module dựng khi khách cần | Một phần CR-009 và GAP-022 | Product Owner xác nhận ngày 23/11/2026 |
 | D4 | Đăng nhập bằng email, mật khẩu và MFA TOTP trong nền; SSO là module sau | — | Đề xuất |
 | D5 | JWT ký EdDSA (Ed25519), khoá từ kho bí mật, token mang `kid` | RS256 của hệ thống cũ | Đề xuất; không còn token cũ nào phải đọc |
 | D6 | Mỗi request đã đăng nhập kiểm trạng thái phiên trong cơ sở dữ liệu bằng một câu lệnh | Chỉ tin hạn của access token | Đề xuất; cần cho SRS-CONSENT mục 7 tiêu chí 3 |
+| D7 | Bí mật xác thực (TOTP) mã hoá bằng **một khoá nền tảng** trong kho bí mật (KMS trên AWS); bản mã mang mã khoá để đổi khoá. Khoá riêng từng tenant dành cho dữ liệu nghiệp vụ nhạy cảm, nơi cần huỷ khoá để xoá dữ liệu khi khách rời đi. Bí mật TOTP gắn với người dùng và bị xoá cùng họ, nên không cần khoá riêng | Ghi chú "khoá của tenant" ở migration 0153 | Product Owner chọn theo đề xuất ngày 23/11/2026 |
+| D8 | Việc xuyên tenant chạy trên **tài khoản cơ sở dữ liệu riêng** (thuộc vai `kaori_admin`) và kho kết nối riêng. RLS chỉ coi là quản trị khi cờ `app.is_admin` bật VÀ tài khoản đăng nhập thuộc `kaori_admin` (migration 0155) | Ranh giới chỉ là biến phiên mà mã ứng dụng tự đặt | Product Owner chọn theo đề xuất ngày 23/11/2026 |
+| D9 | **Mọi vai nhân viên Kaori** phải qua MFA mới dùng cổng quản trị (Product Owner yêu cầu cho `ADMIN`; `SUPPORT`, `CSM` cũng xem dữ liệu khách nên áp chung). Nhân viên được **gán vào một số workspace**; chỉ `SUPER_ADMIN` thấy mọi workspace | Chỉ `SUPER_ADMIN` bắt MFA; mọi nhân viên thấy mọi tenant | Product Owner ngày 23/11/2026; làm ở B3 |
 
-D2 và D3 hợp lý vì lý do của R4 và CR-009 là không làm gián đoạn khách đang dùng hệ thống cũ; lý do đó không còn.
+D2 và D3 hợp lý vì lý do của R4 và CR-009 là không làm gián đoạn khách đang dùng hệ thống cũ; lý do đó không còn. Product Owner đã xác nhận cả hai.
 
 ## 7. Xác thực đã dựng (B2)
 
@@ -133,10 +136,4 @@ Chưa làm, có chủ:
 | Lọc theo chi nhánh (`branch_id` của quyền) chưa đi tới RLS | Khi module đầu tiên cần |
 | `/auth/*` không nhận `Idempotency-Key`: phản hồi chứa token không được lưu vào kho chống gửi trùng, và kho đó khoá theo pháp nhân nên không áp được cho nhân viên Kaori. Ngoại lệ có chủ ý của K-13 | Ghi ở đây |
 
-Cần Product Owner quyết:
-
-| Câu hỏi | Hiện trạng |
-|---|---|
-| Ngoài `SUPER_ADMIN`, vai `ADMIN` (đọc được xuyên tenant) có bắt buộc MFA không? | Chỉ `SUPER_ADMIN` |
-| Bí mật MFA mã hoá bằng một khoá chung toàn nền tảng hay khoá riêng mỗi tenant? | Khoá chung (`auth/mfa_key`); ghi chú của migration 0153 và trang SEC nói khoá riêng tenant |
-| Tách một tài khoản cơ sở dữ liệu riêng cho việc đọc xuyên tenant? Hiện ranh giới "chỉ quản trị" là biến phiên `app.is_admin` mà mã ứng dụng tự đặt | Một tài khoản `kaori_app` (từ B1) |
+Ba câu hỏi mở của B2 đã được Product Owner trả lời ngày 23/11/2026: xem D7, D8, D9 ở mục 6.

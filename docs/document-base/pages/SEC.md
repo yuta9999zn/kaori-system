@@ -2,11 +2,11 @@
 code: SEC
 title: "An ninh"
 doc_type: security
-version: 0.1.0
+version: 0.2.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/pages/ops/SEC.md
-hash: sha256:c2a6369715992f458bff8a4e347d6afb38015b8db5b9c2f2533ea3a858cbefa3
+hash: sha256:3cd0113a35143edddcf682e0e37927b35465cdadc713f3895de07fed451394da
 ---
 
 # An ninh
@@ -27,10 +27,10 @@ Cấu hình và quy tắc an ninh của hệ thống. Danh mục lỗ hổng the
 
 | Lớp | Kiểm soát | Bất biến |
 |---|---|---|
-| Danh tính | Token có chữ ký, thời hạn ngắn, làm mới được; xác thực nhiều lớp cho quản trị; đăng nhập một lần | K-7 |
+| Danh tính | Token có chữ ký, thời hạn ngắn, làm mới được; xác thực nhiều lớp cho mọi nhân viên Kaori ([BASE](BASE.md) D9); đăng nhập một lần | K-7 |
 | Phân quyền | Vai trò, thuộc tính (chi nhánh, phòng ban) và phạm vi pháp nhân | K-12, K-16 |
-| Cách ly dữ liệu | RLS trên mọi bảng có dữ liệu tenant; không có đường lấy kết nối trần | K-1 |
-| Dữ liệu cá nhân | Che trước khi gọi ra ngoài; không ghi vào log; mã hoá trường nhạy cảm bằng khoá riêng của tenant | K-5 |
+| Cách ly dữ liệu | RLS trên mọi bảng có dữ liệu tenant; không có đường lấy kết nối trần; đọc xuyên tenant qua tài khoản cơ sở dữ liệu riêng ([BASE](BASE.md) D8) | K-1 |
+| Dữ liệu cá nhân | Che trước khi gọi ra ngoài; không ghi vào log; mã hoá trường nhạy cảm bằng khoá riêng của tenant; bí mật xác thực (TOTP) dùng khoá nền tảng ([BASE](BASE.md) D7) | K-5 |
 | AI | Mặc định mô hình nội bộ; consent hai tầng; công bố nội dung AI; ghim phiên bản mô hình | K-3, K-4, K-20, K-24 |
 | Bí mật | Một kho bí mật; không bí mật trong image, mã, log | K-18 |
 | Kiểm toán | Bản ghi chỉ ghi thêm cho quyết định, lượt gọi AI, thao tác quản trị, lần thử truy cập chéo tenant | K-6, K-15 |

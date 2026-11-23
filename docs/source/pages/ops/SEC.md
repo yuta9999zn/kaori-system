@@ -21,10 +21,10 @@ Cấu hình và quy tắc an ninh của hệ thống. Danh mục lỗ hổng the
 
 | Lớp | Kiểm soát | Bất biến |
 |---|---|---|
-| Danh tính | Token có chữ ký, thời hạn ngắn, làm mới được; xác thực nhiều lớp cho quản trị; đăng nhập một lần | K-7 |
+| Danh tính | Token có chữ ký, thời hạn ngắn, làm mới được; xác thực nhiều lớp cho mọi nhân viên Kaori ([[page:BASE]] D9); đăng nhập một lần | K-7 |
 | Phân quyền | Vai trò, thuộc tính (chi nhánh, phòng ban) và phạm vi pháp nhân | K-12, K-16 |
-| Cách ly dữ liệu | RLS trên mọi bảng có dữ liệu tenant; không có đường lấy kết nối trần | K-1 |
-| Dữ liệu cá nhân | Che trước khi gọi ra ngoài; không ghi vào log; mã hoá trường nhạy cảm bằng khoá riêng của tenant | K-5 |
+| Cách ly dữ liệu | RLS trên mọi bảng có dữ liệu tenant; không có đường lấy kết nối trần; đọc xuyên tenant qua tài khoản cơ sở dữ liệu riêng ([[page:BASE]] D8) | K-1 |
+| Dữ liệu cá nhân | Che trước khi gọi ra ngoài; không ghi vào log; mã hoá trường nhạy cảm bằng khoá riêng của tenant; bí mật xác thực (TOTP) dùng khoá nền tảng ([[page:BASE]] D7) | K-5 |
 | AI | Mặc định mô hình nội bộ; consent hai tầng; công bố nội dung AI; ghim phiên bản mô hình | K-3, K-4, K-20, K-24 |
 | Bí mật | Một kho bí mật; không bí mật trong image, mã, log | K-18 |
 | Kiểm toán | Bản ghi chỉ ghi thêm cho quyết định, lượt gọi AI, thao tác quản trị, lần thử truy cập chéo tenant | K-6, K-15 |

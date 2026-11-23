@@ -2,11 +2,11 @@
 code: REBUILD-RUST
 title: "Kế hoạch xây lại: backend Rust, frontend Next.js"
 doc_type: plan
-version: 0.6.0
+version: 0.7.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/architecture/REBUILD-RUST.md
-hash: sha256:71a3f35a296cefb88eb6e7bfb25e9e58c90859b296aeaa8a896d823bad1e04d4
+hash: sha256:439e042e7468c6ca1371d9b9ceb6bca82605f2618aa8e842af7dd177aafa6466
 ---
 
 # Kế hoạch xây lại: backend Rust, frontend Next.js
@@ -43,7 +43,7 @@ Vì vậy việc xây lại làm theo lát cắt, mỗi lát có nghiệm thu.
 | **Bỏ** | Toàn bộ mã Java và Python của sáu service | Quyết định 22/11/2026 |
 | **Xây sau, không tắt** | Các động cơ phân tích (rời bỏ, phân nhóm, dự báo, thống kê) | Động cơ cũ phục vụ tiếp; bản Rust thay theo bốn lát A1–A4 (CR-009) |
 
-Trong lúc chờ, lớp cửa vào của bản Rust chuyển tiếp các endpoint phân tích tới động cơ cũ; mỗi lát A1–A4 nghiệm thu thì loại phân tích tương ứng chuyển sang Rust. Chi tiết ở [PLAN-GAPS](PLAN-GAPS.md) mục 2. (CR-003 từng ghi cách trả lỗi `ANALYSIS.NOT_AVAILABLE`; CR-009 thay cách đó.)
+**Đã thay bởi [BASE](BASE.md) D3 (23/11/2026): không chuyển tiếp nữa, phân tích là module dựng khi khách cần.** Kế hoạch cũ: lớp cửa vào của bản Rust chuyển tiếp các endpoint phân tích tới động cơ cũ; mỗi lát A1–A4 nghiệm thu thì loại phân tích tương ứng chuyển sang Rust. Chi tiết ở [PLAN-GAPS](PLAN-GAPS.md) mục 2. (CR-003 từng ghi cách trả lỗi `ANALYSIS.NOT_AVAILABLE`; CR-009 thay cách đó.)
 
 ## 3. Kiến trúc đích
 
@@ -183,5 +183,5 @@ Product Owner chốt theo đề xuất:
 | R1 | Mã Rust đặt ở đâu? | Cùng repo, thư mục `backend/`; `services/` bị xoá dần theo lát cắt |
 | R2 | Một tiến trình hay nhiều service? | Một chương trình (modular monolith), ranh giới giữ bằng crate. Khi triển khai, cùng một image chạy ở hai vai `api` và `worker`; xem [DEPLOY-AWS](DEPLOY-AWS.md) |
 | R3 | Có giữ Kafka không? | Bỏ. Sự kiện đi qua bảng hàng đợi trong Postgres, Redis Streams, và SQS khi lên AWS |
-| R4 | Schema: giữ 148 tệp migration hay gộp? | Gộp thành một bản gốc tại MIG-151 cho hệ thống mới; tệp cũ đưa vào lưu trữ |
+| R4 | Schema: giữ 148 tệp migration hay gộp? | Gộp thành một bản gốc tại MIG-151 cho hệ thống mới; tệp cũ đưa vào lưu trữ. **Đã thay bởi [BASE](BASE.md) D2 (23/11/2026): schema mới từ cơ sở dữ liệu trống, không gộp** |
 | R5 | Phần phân tích xây sau bằng gì? | Rust với polars; xác nhận lại khi tới lát đó |

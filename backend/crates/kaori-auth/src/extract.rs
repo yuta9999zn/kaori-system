@@ -39,16 +39,27 @@ impl AuthVerifier {
     }
 
     /// Chủ thể của token, chỉ kiểm chữ ký và hạn (không hỏi cơ sở dữ liệu).
-    /// Dùng cho lớp hạ tầng cần biết "ai" trước handler (chống gửi trùng);
-    /// quyết định cho phép vẫn do bộ trích ở handler làm.
-    pub fn subject_of(&self, headers: &axum::http::HeaderMap) -> Option<(SubjectKind, Uuid)> {
+    /// Dùng cho lớp hạ tầng cần biết "ai" trước handler (chống gửi trùng). Lớp
+    /// đó vẫn phải hỏi `Db::session_state` trước khi tin chủ thể này.
+    pub fn subject_of(&self, headers: &axum::http::HeaderMap) -> Option<TokenSubject> {
         let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
         let (scheme, token) = value.split_once(' ')?;
         if !scheme.eq_ignore_ascii_case("bearer") {
             return None;
         }
         let c: Claims = self.keys.verify(token.trim(), AUD_ACCESS).ok()?;
-        Some((c.kind, c.sub))
+        Some(TokenSubject {
+            kind: c.kind,
+            subject_id: c.sub,
+            session_id: c.sid,
+            authz_epoch: c.ep,
+            enterprise_id: c.ent,
+        })
+    }
+
+    /// Trạng thái phiên của một chủ thể lấy từ [`AuthVerifier::subject_of`].
+    pub async fn session_active(&self, who: &TokenSubject) -> Result<bool, Problem> {
+        Ok(self.db.session_state(who.session_id, who.authz_epoch).await? == SessionState::Active)
     }
 
     async fn check(&self, parts: &Parts) -> Result<(Identity, SessionState), Problem> {
@@ -103,6 +114,16 @@ fn consent_required() -> Problem {
         "POLICY.CONSENT_REQUIRED",
         "Bạn cần đồng ý phiên bản hiện hành của điều khoản và chính sách quyền riêng tư trước khi tiếp tục.",
     )
+}
+
+/// Chủ thể đọc từ token đã kiểm chữ ký (chưa kiểm phiên).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TokenSubject {
+    pub kind: SubjectKind,
+    pub subject_id: Uuid,
+    pub session_id: Uuid,
+    pub authz_epoch: i64,
+    pub enterprise_id: Option<Uuid>,
 }
 
 /// Danh tính đã kiểm, chung cho mọi bộ trích.

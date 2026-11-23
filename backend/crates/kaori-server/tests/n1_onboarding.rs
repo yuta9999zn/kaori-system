@@ -1136,3 +1136,176 @@ async fn lists_are_paginated_by_cursor_inside_an_envelope() {
     assert_eq!((s, code(&v)), (StatusCode::UNPROCESSABLE_ENTITY, "PAGE.CURSOR_INVALID"));
     f.drop_schema().await;
 }
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn k13_a_revoked_session_gets_no_replay_and_the_handler_refuses_it() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let body = json!({ "name": "Trước khi đăng xuất" });
+    let (s, _, _) = f
+        .raw(
+            Method::POST,
+            "/platform/workspaces",
+            Some(&o.root),
+            Some(body.clone()),
+            Some("thu-hoi-000001"),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED);
+    let (s, _) = f.call(Method::POST, "/auth/logout", Some(&o.root), None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (s, v, h) = f
+        .raw(
+            Method::POST,
+            "/platform/workspaces",
+            Some(&o.root),
+            Some(body),
+            Some("thu-hoi-000001"),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.SESSION_REVOKED"));
+    assert!(
+        h.get("idempotency-replayed").is_none(),
+        "phiên đã thu hồi không nhận lại kết quả cũ"
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn k13_the_same_key_in_another_working_enterprise_is_a_different_request() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // Lan cũng là quản lý của công ty con JP.
+    let (s, v) = f
+        .post(
+            &format!("/platform/workspaces/{}/invitations", o.ws),
+            Some(&o.root),
+            json!({ "email": "lan@me.vn", "display_name": "Lan", "role": "MANAGER", "enterprise_id": o.jp }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let (_, v) = f
+        .post("/auth/login", None, json!({ "email": "lan@me.vn", "password": o.pw }))
+        .await;
+    let lan = str_of(&v["access_token"]);
+    let body = json!({ "email": "moi@me.vn", "display_name": "Người mới", "role": "VIEWER" });
+    let (s, v, _) = f
+        .raw(
+            Method::POST,
+            "/org/invitations",
+            Some(&lan),
+            Some(body.clone()),
+            Some("doi-phap-nhan-1"),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let (_, v) = f
+        .post("/auth/switch-enterprise", Some(&lan), json!({ "enterprise_id": o.jp }))
+        .await;
+    let lan_jp = str_of(&v["access_token"]);
+    let (s, v, _) = f
+        .raw(
+            Method::POST,
+            "/org/invitations",
+            Some(&lan_jp),
+            Some(body),
+            Some("doi-phap-nhan-1"),
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::UNPROCESSABLE_ENTITY, "IDEMPOTENCY.KEY_REUSED"),
+        "không được báo 'đã làm' cho một thao tác ở pháp nhân khác"
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn k13_keys_belong_to_one_user_and_an_unknown_outcome_is_never_rerun() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // Hai người dùng cùng một khoá: hai thao tác riêng, cả hai đều chạy.
+    let (s1, v1, _) = f
+        .raw(
+            Method::POST,
+            "/org/invitations",
+            Some(&o.lan),
+            Some(json!({ "email": "a1@me.vn", "display_name": "A1", "role": "VIEWER" })),
+            Some("khoa-chung-0001"),
+        )
+        .await;
+    let (s2, v2, _) = f
+        .raw(
+            Method::POST,
+            "/platform/workspaces",
+            Some(&o.root),
+            Some(json!({ "name": "W2" })),
+            Some("khoa-chung-0001"),
+        )
+        .await;
+    assert_eq!((s1, s2), (StatusCode::CREATED, StatusCode::CREATED), "{v1} {v2}");
+
+    // Lần trước không rõ kết quả (tiến trình chết sau khi ghi): không chạy lại.
+    let mut tx = ok(f.db.admin(&f.grant, "test.stale").await);
+    ok(sqlx::query(
+        "UPDATE idempotency_keys SET state = 'in_progress', locked_until = now() - interval '1 minute', response = NULL \
+          WHERE key = 'khoa-chung-0001' AND subject_kind = 'platform_admin'",
+    )
+    .execute(tx.conn())
+    .await);
+    ok(tx.commit().await);
+    let (s, v, _) = f
+        .raw(
+            Method::POST,
+            "/platform/workspaces",
+            Some(&o.root),
+            Some(json!({ "name": "W2" })),
+            Some("khoa-chung-0001"),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "IDEMPOTENCY.OUTCOME_UNKNOWN"));
+    assert_eq!(f.count("SELECT count(*) FROM workspaces WHERE name = 'W2'").await, 1);
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn k13_two_concurrent_sends_with_one_key_create_one_row() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let send = || {
+        f.raw(
+            Method::POST,
+            "/platform/workspaces",
+            Some(&o.root),
+            Some(json!({ "name": "Bấm hai lần" })),
+            Some("bam-hai-lan-01"),
+        )
+    };
+    let (a, b) = tokio::join!(send(), send());
+    for s in [a.0, b.0] {
+        assert!(s == StatusCode::CREATED || s == StatusCode::CONFLICT, "{s}");
+    }
+    assert!(a.0 == StatusCode::CREATED || b.0 == StatusCode::CREATED);
+    assert_eq!(
+        f.count("SELECT count(*) FROM workspaces WHERE name = 'Bấm hai lần'")
+            .await,
+        1
+    );
+    // Thân quá 1 MiB: từ chối trước handler.
+    let big = json!({ "name": "x".repeat(kaori_auth::idempotency::MAX_BODY) });
+    let (s, v, _) = f
+        .raw(
+            Method::POST,
+            "/platform/workspaces",
+            Some(&o.root),
+            Some(big),
+            Some("qua-lon-000001"),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::PAYLOAD_TOO_LARGE, "HTTP.BODY_TOO_LARGE"));
+    f.drop_schema().await;
+}

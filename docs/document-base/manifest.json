@@ -331,11 +331,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/ARCH.md",
    "source": "docs/source/pages/architecture/ARCH.md",
-   "hash": "b1d3e6a363a06304d60d261296251e86139c5930772c2f918316b9098fa2ff8d"
+   "hash": "eebb605c4c9ab0e091df64cc68d0fe78efa5e18957612e3ce3797c5dc6fd14e2"
   },
   {
    "code": "REBUILD-RUST",
@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.9.0",
+   "version": "0.10.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "46c4beffb0ec2b76c4a36a8e6ff4524ee3e0936d318d2b03182300754485a621"
+   "hash": "aeb2d65a9a59bf40aeee197ffd0d60c56448d4bdb9544f1becdc3f022cb8b9f0"
   },
   {
    "code": "DEPLOY-AWS",
@@ -379,11 +379,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.9.0",
+   "version": "0.10.0",
    "status": "in_review",
    "path": "pages/ERR-LOG.md",
    "source": "docs/source/pages/architecture/ERR-LOG.md",
-   "hash": "7b5d0060bf52be52736a43abd19d2608f855f3c2453cf6d2dad0a2ccbcccff0f"
+   "hash": "80eb3dfa4a78488474f851de96977184a74c884484484da79d9da49303b9766c"
   },
   {
    "code": "INV",
@@ -1867,11 +1867,11 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/SEC.md",
    "source": "docs/source/pages/ops/SEC.md",
-   "hash": "3cd0113a35143edddcf682e0e37927b35465cdadc713f3895de07fed451394da"
+   "hash": "a37d69a15622a7884c07a26cdc98cc21f447c4852905075c9d6ab69861ae51f2"
   },
   {
    "code": "VULN",

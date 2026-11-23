@@ -1,5 +1,8 @@
 //! Route `/auth/*`. Hợp đồng theo SRS-CONSENT mục 6 và BASE B2.
 //!
+//! Phản hồi chứa token hoặc bí mật TOTP đều đánh dấu `no_replay`: nếu sau này
+//! gắn lớp chống gửi trùng vào đây, bí mật vẫn không bị lưu.
+//!
 //! | Route | Bộ trích | Việc |
 //! |---|---|---|
 //! | `POST /auth/login` | công khai | đăng nhập người dùng doanh nghiệp |
@@ -143,7 +146,7 @@ async fn login_user(
     let out = svc
         .login(SubjectKind::User, &b.email, b.password, b.enterprise_id, &client)
         .await?;
-    Ok(data(LoginResponse::from(out)))
+    Ok(data(LoginResponse::from(out)).no_replay())
 }
 
 async fn login_platform(
@@ -154,7 +157,7 @@ async fn login_platform(
     let out = svc
         .login(SubjectKind::PlatformAdmin, &b.email, b.password, None, &client)
         .await?;
-    Ok(data(LoginResponse::from(out)))
+    Ok(data(LoginResponse::from(out)).no_replay())
 }
 
 #[derive(Deserialize)]
@@ -170,7 +173,7 @@ async fn mfa_verify(
     ApiJson(b): ApiJson<MfaVerifyBody>,
 ) -> ApiResult<Data> {
     let t = svc.verify_mfa(&b.mfa_challenge, &b.code, &client).await?;
-    Ok(data(LoginResponse::Ok(Box::new(t))))
+    Ok(data(LoginResponse::Ok(Box::new(t))).no_replay())
 }
 
 #[derive(Deserialize)]
@@ -201,7 +204,8 @@ async fn accept_invitation(
     Ok(data(match out {
         AcceptOutcome::Session(t) => AcceptResponse::Ok(t),
         AcceptOutcome::PasswordReset => AcceptResponse::PasswordReset,
-    }))
+    })
+    .no_replay())
 }
 
 #[derive(Deserialize)]
@@ -215,7 +219,7 @@ async fn refresh(
     Client(client): Client,
     ApiJson(b): ApiJson<RefreshBody>,
 ) -> ApiResult<Data> {
-    Ok(data(svc.refresh(&b.refresh_token, &client).await?))
+    Ok(data(svc.refresh(&b.refresh_token, &client).await?).no_replay())
 }
 
 async fn logout(State(svc): State<AuthService>, Client(client): Client, s: AnySession) -> ApiResult<StatusCode> {
@@ -239,7 +243,7 @@ async fn switch_enterprise(
     ActiveSession(id): ActiveSession,
     ApiJson(b): ApiJson<SwitchBody>,
 ) -> ApiResult<Data> {
-    Ok(data(svc.switch_enterprise(&id, b.enterprise_id, &client).await?))
+    Ok(data(svc.switch_enterprise(&id, b.enterprise_id, &client).await?).no_replay())
 }
 
 #[derive(Deserialize)]
@@ -255,7 +259,7 @@ async fn mfa_enroll(
     ActiveSession(id): ActiveSession,
     ApiJson(b): ApiJson<MfaEnrollBody>,
 ) -> ApiResult<Data> {
-    Ok(data(svc.mfa_begin(&id, b.password, &client).await?))
+    Ok(data(svc.mfa_begin(&id, b.password, &client).await?).no_replay())
 }
 
 #[derive(Deserialize)]

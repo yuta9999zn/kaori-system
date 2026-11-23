@@ -132,11 +132,12 @@ impl Config {
         let request_timeout = timeout_s
             .parse::<u64>()
             .ok()
-            .filter(|s| *s > 0)
+            // Tối đa 60: lớp chống gửi trùng coi một lần chạy quá 120 giây là không rõ kết quả.
+            .filter(|s| (1..=60).contains(s))
             .map(Duration::from_secs)
             .ok_or_else(|| {
                 ConfigError(format!(
-                    "KAORI_REQUEST_TIMEOUT_S={timeout_s:?} không hợp lệ; cần số giây nguyên dương"
+                    "KAORI_REQUEST_TIMEOUT_S={timeout_s:?} không hợp lệ; cần số giây nguyên từ 1 tới 60"
                 ))
             })?;
         let db_max = var("KAORI_DB_MAX_CONNECTIONS", "10");
@@ -280,6 +281,7 @@ mod tests {
     fn a_wrong_value_names_the_variable_and_the_allowed_values() {
         let e = err(&[("KAORI_ROLE", "server")]);
         assert!(e.0.contains("KAORI_ROLE") && e.0.contains("api, worker, all"), "{e}");
+        assert!(err(&[("KAORI_REQUEST_TIMEOUT_S", "61")]).0.contains("1 tới 60"));
         let e = err(&[("KAORI_REQUEST_TIMEOUT_S", "0")]);
         assert!(e.0.contains("KAORI_REQUEST_TIMEOUT_S"), "{e}");
         let e = err(&[("KAORI_OBJECT_STORE", "gcs")]);

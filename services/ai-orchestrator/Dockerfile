@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.15-slim
 WORKDIR /app
 
 # A1 — build context is the REPO ROOT (set in docker-compose:

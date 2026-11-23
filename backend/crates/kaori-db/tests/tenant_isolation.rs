@@ -116,8 +116,11 @@ impl Fixture {
     }
 }
 
+/// Workspace dùng chung cho các kiểm thử ở tệp này: bảng thử chỉ lọc theo pháp nhân.
+const WS: Uuid = Uuid::from_u128(0x0193_0000_0000_7000_8000_0000_0000_0001);
+
 fn ctx(id: Uuid) -> TenantContext {
-    TenantContext::enterprise(id).unwrap_or_else(|e| panic!("{e:?}"))
+    TenantContext::single(WS, id).unwrap_or_else(|e| panic!("{e:?}"))
 }
 
 async fn insert(f: &Fixture, c: &TenantContext, owner: Uuid, note: &str) -> Result<(), kaori_core::Problem> {
@@ -154,9 +157,19 @@ async fn pid(conn: &mut PgConnection) -> i32 {
 
 #[test]
 fn a_nil_id_is_not_a_tenant() {
-    assert!(TenantContext::enterprise(Uuid::nil()).is_err());
-    assert!(TenantContext::new(Uuid::now_v7(), None, Some(Uuid::nil())).is_err());
-    assert!(TenantContext::new(Uuid::now_v7(), Some(Uuid::now_v7()), None).is_ok());
+    let e = Uuid::now_v7();
+    assert!(TenantContext::single(WS, Uuid::nil()).is_err());
+    assert!(TenantContext::single(Uuid::nil(), e).is_err());
+    assert!(TenantContext::new(WS, e, [Uuid::nil()], None).is_err());
+    assert!(TenantContext::new(WS, e, [], Some(Uuid::nil())).is_err());
+    assert!(TenantContext::new(WS, e, [Uuid::now_v7()], Some(Uuid::now_v7())).is_ok());
+}
+
+#[test]
+fn the_working_enterprise_is_always_in_scope_once() {
+    let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
+    let c = TenantContext::new(WS, a, [b, a, b], None).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(c.scope(), &[a, b]);
 }
 
 #[test]

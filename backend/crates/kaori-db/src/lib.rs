@@ -48,43 +48,80 @@ pub const NIL_TENANT: Uuid = Uuid::nil();
 
 pub use queue::PgQueue;
 
+/// Mọi migration của hệ thống mới (`backend/migrations/`), nhúng vào chương trình
+/// lúc biên dịch. Chạy bằng tài khoản chủ (có quyền DDL), không bằng tài khoản ứng dụng.
+pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
+
+/// Chạy các migration còn thiếu. Gọi từ lệnh `kaori-server migrate`, trước khi
+/// bản mới nhận request; chạy lại nhiều lần không sao.
+pub async fn migrate(owner_url: &str) -> Result<(), Problem> {
+    let mut conn = <sqlx::PgConnection as sqlx::Connection>::connect(owner_url)
+        .await
+        .map_err(map_error)?;
+    MIGRATOR
+        .run(&mut conn)
+        .await
+        .map_err(|e| Problem::internal_msg(format!("migration thất bại: {e}")))?;
+    let _ = sqlx::Connection::close(conn).await;
+    Ok(())
+}
+
 /// Ngữ cảnh tenant của một request hoặc một việc nền.
 ///
 /// Chỉ dựng ở hai chỗ: bộ kiểm token (từ claim đã kiểm chữ ký) và vòng chạy
 /// của worker (từ việc đã nhận khỏi hàng đợi). Không dựng từ dữ liệu client gửi.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+///
+/// `scope` là **phạm vi pháp nhân**: các pháp nhân phiên này được đọc và ghi
+/// (BASE mục 4, DEPLOY-AWS mục 5.2). Nhân viên một pháp nhân có phạm vi một
+/// phần tử; giám đốc tài chính tập đoàn có mọi pháp nhân của tập đoàn. Pháp
+/// nhân đang làm việc (`enterprise_id`) luôn nằm trong phạm vi.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TenantContext {
+    workspace_id: Uuid,
     enterprise_id: Uuid,
-    workspace_id: Option<Uuid>,
+    scope: Vec<Uuid>,
     department_id: Option<Uuid>,
 }
 
 impl TenantContext {
-    /// `department_id = None`: cả doanh nghiệp. Mã nil bị từ chối: nó là giá trị
-    /// mà `AdminTx` dùng để vô hiệu ngữ cảnh tenant, không phải một tenant.
-    pub fn new(enterprise_id: Uuid, workspace_id: Option<Uuid>, department_id: Option<Uuid>) -> Result<Self, Problem> {
-        if enterprise_id.is_nil()
-            || workspace_id.is_some_and(|w| w.is_nil())
-            || department_id.is_some_and(|d| d.is_nil())
-        {
+    /// Mã nil bị từ chối: nó là giá trị mà `AdminTx` dùng để vô hiệu ngữ cảnh
+    /// tenant, không phải một tenant. `department_id = None`: cả pháp nhân.
+    pub fn new(
+        workspace_id: Uuid,
+        enterprise_id: Uuid,
+        scope: impl IntoIterator<Item = Uuid>,
+        department_id: Option<Uuid>,
+    ) -> Result<Self, Problem> {
+        let mut all = vec![enterprise_id];
+        for id in scope {
+            if !all.contains(&id) {
+                all.push(id);
+            }
+        }
+        if workspace_id.is_nil() || all.iter().any(Uuid::is_nil) || department_id.is_some_and(|d| d.is_nil()) {
             return Err(Problem::internal_msg("TenantContext không nhận mã nil"));
         }
         Ok(TenantContext {
-            enterprise_id,
             workspace_id,
+            enterprise_id,
+            scope: all,
             department_id,
         })
     }
 
-    pub fn enterprise(enterprise_id: Uuid) -> Result<Self, Problem> {
-        Self::new(enterprise_id, None, None)
+    /// Phạm vi một pháp nhân, cả pháp nhân: trường hợp thường gặp nhất.
+    pub fn single(workspace_id: Uuid, enterprise_id: Uuid) -> Result<Self, Problem> {
+        Self::new(workspace_id, enterprise_id, [], None)
     }
 
+    pub fn workspace_id(&self) -> Uuid {
+        self.workspace_id
+    }
     pub fn enterprise_id(&self) -> Uuid {
         self.enterprise_id
     }
-    pub fn workspace_id(&self) -> Option<Uuid> {
-        self.workspace_id
+    pub fn scope(&self) -> &[Uuid] {
+        &self.scope
     }
     pub fn department_id(&self) -> Option<Uuid> {
         self.department_id
@@ -182,10 +219,16 @@ impl Db {
     pub async fn tenant(&self, ctx: &TenantContext) -> Result<TenantTx, Problem> {
         let mut tx = self.pool.begin().await.map_err(map_error)?;
         let enterprise = ctx.enterprise_id.to_string();
-        let workspace = ctx.workspace_id.map(|w| w.to_string()).unwrap_or_default();
+        let workspace = ctx.workspace_id.to_string();
+        let scope = ctx.scope.iter().map(Uuid::to_string).collect::<Vec<_>>().join(",");
         let department = ctx.department_id.map(|d| d.to_string()).unwrap_or_default();
+        // `app.enterprise_scope` và `app.workspace_id` là hai biến mà bảng của
+        // hệ thống mới đọc (migration 0153). Các tên cũ còn đặt để bảng kiểu cũ
+        // trong kiểm thử và module chuyển sang vẫn chạy.
         sqlx::query(
-            "SELECT set_config('app.enterprise_id', $1, true), \
+            "SELECT set_config('app.enterprise_scope', $4, true), \
+                    set_config('app.workspace_id', $2, true), \
+                    set_config('app.enterprise_id', $1, true), \
                     set_config('app.current_enterprise_id', $1, true), \
                     set_config('app.current_tenant_id', $1, true), \
                     set_config('app.current_workspace_id', $2, true), \
@@ -195,10 +238,11 @@ impl Db {
         .bind(&enterprise)
         .bind(&workspace)
         .bind(&department)
+        .bind(&scope)
         .execute(&mut *tx)
         .await
         .map_err(map_error)?;
-        Ok(TenantTx { tx, ctx: *ctx })
+        Ok(TenantTx { tx, ctx: ctx.clone() })
     }
 
     /// Mở giao dịch đọc được nhiều tenant. `reason` là hằng số mô tả việc,
@@ -215,6 +259,8 @@ impl Db {
         let nil = NIL_TENANT.to_string();
         sqlx::query(
             "SELECT set_config('app.is_admin', 'true', true), \
+                    set_config('app.enterprise_scope', '', true), \
+                    set_config('app.workspace_id', '', true), \
                     set_config('app.enterprise_id', $1, true), \
                     set_config('app.current_enterprise_id', $1, true), \
                     set_config('app.current_tenant_id', $1, true), \

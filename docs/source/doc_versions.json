@@ -1063,6 +1063,30 @@
   "updated": "2026-11-22",
   "hash": "79c84f5d76c6410380b19c698c0fe709c843ab419fee5e5a72ef9fb4ddb269f2"
  },
+ "BASE": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori (Claude)",
+    "note": "CR-011: kế hoạch nền dựng module (BASE); thứ tự S1–S7 thay bằng nền + module theo nhu cầu khách",
+    "change": "CHG-0010"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori (Claude)",
+    "note": "BASE: B1 xong (schema lõi 0153, lệnh migrate)",
+    "change": "CHG-0011"
+   }
+  ],
+  "version": "0.2.0",
+  "status": "in_review",
+  "updated": "2026-11-23",
+  "hash": "868329160c1e3367ed1174e1d06a2893dab17daa7cc79d6aadb7ba08e73c3e5a"
+ },
  "BRD": {
   "history": [
    {
@@ -1160,12 +1184,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
     "change": "CHG-0008"
+   },
+   {
+    "version": "0.6.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori (Claude)",
+    "note": "CR-011: kế hoạch nền dựng module (BASE); thứ tự S1–S7 thay bằng nền + module theo nhu cầu khách",
+    "change": "CHG-0010"
    }
   ],
-  "version": "0.5.0",
+  "version": "0.6.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "eaa3bd89d31a7219b1e19d0e4a19cb19b2a06c69ea4275a6049eb415518941d5"
+  "updated": "2026-11-23",
+  "hash": "c3f0f309bc43cd5da9523126a9362c69325fd1ef4289044974c66925a3c6e9c3"
  },
  "DEPLOY-AWS": {
   "history": [
@@ -2056,12 +2088,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.6.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori (Claude)",
+    "note": "CR-011: kế hoạch nền dựng module (BASE); thứ tự S1–S7 thay bằng nền + module theo nhu cầu khách",
+    "change": "CHG-0010"
    }
   ],
-  "version": "0.5.0",
+  "version": "0.6.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "913449d9613c38558407f0d151f490db74cc76aba10524d6780d569e8a14dd9b"
+  "updated": "2026-11-23",
+  "hash": "9b53ff81751cd0a52e2a2f4be7c692bdfacba6f98dcf9081ac14562c49615396"
  },
  "INV": {
   "history": [
@@ -2592,12 +2632,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
     "change": "CHG-0008"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori (Claude)",
+    "note": "CR-011: kế hoạch nền dựng module (BASE); thứ tự S1–S7 thay bằng nền + module theo nhu cầu khách",
+    "change": "CHG-0010"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "748c6bd962477cd1309a8533f0d07b182e74ca24ac0ca4d1faf00c950bb54c21"
+  "updated": "2026-11-23",
+  "hash": "74107a54fe11c95f6a3f836ad8fff5048b2265e1d6c48f45afb3895030283bba"
  },
  "RELEASES": {
   "history": [

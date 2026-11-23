@@ -2,11 +2,11 @@
 code: HOME
 title: "Bộ tài liệu Kaori"
 doc_type: home
-version: 0.5.0
+version: 0.6.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/pages/HOME.md
-hash: sha256:913449d9613c38558407f0d151f490db74cc76aba10524d6780d569e8a14dd9b
+hash: sha256:9b53ff81751cd0a52e2a2f4be7c692bdfacba6f98dcf9081ac14562c49615396
 ---
 
 # Bộ tài liệu Kaori
@@ -31,6 +31,7 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 | Chỗ nào nghiệp vụ còn chưa rõ | [BA-REVIEW](BA-REVIEW.md) |
 | Kiến trúc để sau này lên cloud nhanh | [ARCH](ARCH.md) |
 | Kế hoạch xây lại hệ thống bằng Rust và Next.js | [REBUILD-RUST](REBUILD-RUST.md) |
+| Nền dựng module: vào doanh nghiệp là xây được ngay | [BASE](BASE.md) |
 | Đưa lên AWS, scale, doanh nghiệp nhiều pháp nhân ở nhiều nước | [DEPLOY-AWS](DEPLOY-AWS.md) |
 | Hệ thống xử lý exception và ghi log thế nào | [ERR-LOG](ERR-LOG.md) |
 | Kiểm thử, an ninh, triển khai | [TEST](TEST.md), [SEC](SEC.md), [ROLLOUT](ROLLOUT.md) |
@@ -47,7 +48,7 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 
 | Hạng mục | Số lượng |
 |---|---|
-| Tài liệu | 163 |
+| Tài liệu | 164 |
 | Bất biến (K) | 26 |
 | Thuật ngữ có chú giải | 164 |
 | Migration | 148 |
@@ -91,7 +92,7 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 | [FDD](FDD.md) | Thiết kế chức năng theo phân hệ (FDD) (11 tài liệu con) | Thiết kế chức năng (FDD) | 0.1.0 | Đang duyệt |
 | [UC](UC.md) | Danh mục use case | Nghiệp vụ | 0.2.0 | Đang duyệt |
 | [RAID](RAID.md) | Rủi ro, giả định, vấn đề, phụ thuộc (RAID) | Nghiệp vụ | 0.4.0 | Đang duyệt |
-| [CR](CR.md) | Sổ change request | Nghiệp vụ | 0.5.0 | Đang duyệt |
+| [CR](CR.md) | Sổ change request | Nghiệp vụ | 0.6.0 | Đang duyệt |
 | [GAPS](GAPS.md) | Sổ khoảng trống và giải pháp | Nghiệp vụ | 0.5.0 | Đang duyệt |
 | [BA-REVIEW](BA-REVIEW.md) | Rà soát nghiệp vụ và câu hỏi mở | Nghiệp vụ | 0.5.0 | Đang duyệt |
 | [POLICY-TERMS](POLICY-TERMS.md) | Điều khoản sử dụng (bản nháp) | Chính sách (bản nháp) | 0.2.0 | Đang duyệt |
@@ -102,7 +103,8 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
 | [ARCH](ARCH.md) | Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud | Kiến trúc | 0.3.0 | Đang duyệt |
-| [REBUILD-RUST](REBUILD-RUST.md) | Kế hoạch xây lại: backend Rust, frontend Next.js | Kế hoạch | 0.4.0 | Đang duyệt |
+| [REBUILD-RUST](REBUILD-RUST.md) | Kế hoạch xây lại: backend Rust, frontend Next.js | Kế hoạch | 0.5.0 | Đang duyệt |
+| [BASE](BASE.md) | Nền dựng module: vào doanh nghiệp là xây được ngay | Kế hoạch | 0.2.0 | Đang duyệt |
 | [DEPLOY-AWS](DEPLOY-AWS.md) | Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân | Kiến trúc | 0.3.0 | Đang duyệt |
 | [ERR-LOG](ERR-LOG.md) | Xử lý exception và ghi log | Kiến trúc | 0.3.0 | Đang duyệt |
 | [INV](INV.md) | Bất biến hệ thống (K-1 tới K-26) | Kiến trúc | 0.1.0 | Đang duyệt |

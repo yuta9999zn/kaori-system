@@ -2,11 +2,11 @@
 code: CR
 title: "Sổ change request"
 doc_type: business
-version: 0.5.0
+version: 0.6.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/pages/business/CR.md
-hash: sha256:eaa3bd89d31a7219b1e19d0e4a19cb19b2a06c69ea4275a6049eb415518941d5
+hash: sha256:c3f0f309bc43cd5da9523126a9362c69325fd1ef4289044974c66925a3c6e9c3
 ---
 
 # Sổ change request
@@ -23,8 +23,9 @@ Mỗi thay đổi về phạm vi, nghiệp vụ hoặc kiến trúc được ghi
 | CR-006 | 2026-11-22 | **Kiến trúc sẵn sàng cho cloud, chưa cần cloud** | Chưa triển khai AWS. Kiến trúc phải để khi có AWS thì triển khai nhanh: scale lớn, phục vụ doanh nghiệp có trụ sở và chi nhánh trong và ngoài nước; có hệ thống log và xử lý exception. | Product Owner | Đang làm |
 | CR-007 | 2026-11-22 | **Đồng ý chính sách trước khi có tài khoản** | Mọi tài khoản đăng ký vào hệ thống phải có bản chính sách, và người dùng phải đồng ý thì mới đăng ký và đăng nhập được. Áp dụng cho tài khoản tự đăng ký, được mời, đăng nhập một lần và nhân viên Kaori. Lý do: yêu cầu của pháp luật về bảo vệ dữ liệu cá nhân và để khách tin giao dữ liệu. | Product Owner | Đã có đặc tả, chưa cài đặt |
 | CR-008 | 2026-11-22 | **Chốt năm quyết định về hạ tầng AWS** | A1: vùng chính Tokyo, vùng dự phòng Osaka. A2: ECS Fargate. A3: Qwen tự chạy trên GPU là mặc định, Bedrock khi có consent. A4: Secrets Manager và KMS thay Vault. A5: Product Owner yêu cầu khôi phục nhanh nhất có thể; mục tiêu đặt theo từng loại sự cố, theo khả năng dịch vụ AWS công bố (RPO 0 và RTO dưới 5 phút khi hỏng một vùng sẵn sàng; RPO dưới 1 phút và RTO dưới 1 giờ khi mất cả vùng). Hệ quả cần pháp chế xác nhận: lưu dữ liệu cá nhân của khách Việt Nam tại Nhật nhiều khả năng là chuyển dữ liệu ra nước ngoài và cần thủ tục trước khi đưa dữ liệu thật lên. | Product Owner | Đã chốt |
-| CR-009 | 2026-11-22 | **Kế hoạch ba khoảng trống từng chờ quyết định** | GAP-022: giữ động cơ phân tích hiện tại chạy sau lớp cửa vào cho tới khi bản Rust thay xong theo bốn lát A1 tới A4, thay cho cách trả lỗi ANALYSIS.NOT_AVAILABLE của CR-003. GAP-020: cờ tin cậy cần năm điều kiện, trong đó nhóm nguy cơ cao phải hơn đoán bừa ít nhất 1,2 lần; khoảng thời gian định nghĩa rời bỏ suy ra từ dữ liệu. GAP-031: mỗi trường một định nghĩa theo OWASP ASVS, E.164, RFC 3339, RFC 9562. | Product Owner giao, đội sản phẩm đề xuất | Có kế hoạch |
+| CR-009 | 2026-11-22 | **Kế hoạch ba khoảng trống từng chờ quyết định** | GAP-022: giữ động cơ phân tích hiện tại chạy sau lớp cửa vào cho tới khi bản Rust thay xong theo bốn lát A1 tới A4, thay cho cách trả lỗi ANALYSIS.NOT_AVAILABLE của CR-003. GAP-020: cờ tin cậy cần năm điều kiện, trong đó nhóm nguy cơ cao phải hơn đoán bừa ít nhất 1,2 lần; khoảng thời gian định nghĩa rời bỏ suy ra từ dữ liệu. GAP-031: mỗi trường một định nghĩa theo OWASP ASVS, E.164, RFC 3339, RFC 9562. | Product Owner giao, đội sản phẩm đề xuất | Có kế hoạch; phần chuyển tiếp phân tích đề xuất bỏ ở CR-011 (D3) |
 | CR-010 | 2026-11-22 | **BRD đối chiếu với xu hướng chuyển đổi số tới 2030, tầm nhìn 2045** | Đối chiếu yêu cầu nghiệp vụ với mười một xu hướng có căn cứ (TRENDS). Sửa BR-008, BR-009, BR-012; thêm BR-016 quản trị dữ liệu, BR-017 tác tử AI có giám sát, BR-018 nhập hoá đơn điện tử, BR-019 số liệu ESG, BR-020 khả chuyển dữ liệu; mỗi yêu cầu mới có khoảng trống kèm giải pháp. Thêm năm nguyên tắc cho tầm xa. | Product Owner yêu cầu, đội sản phẩm đề xuất | Đã duyệt (Product Owner, 22/11/2026); đang thực hiện |
+| CR-011 | 2026-11-23 | **Dựng nền và bộ dựng module trước, module nghiệp vụ theo nhu cầu khách** | Dữ liệu thử (Kaori Partners, Đồng Xanh) đã xoá; không còn khách trên hệ thống cũ. Thay vì chép lại hệ thống cũ theo tám lát, dựng một nền hoàn chỉnh (xác thực, đồng ý chính sách, tổ chức nhiều pháp nhân, kiểm toán, chống gửi trùng, OpenAPI) và bộ dựng module; module nghiệp vụ dựng khi có khách cần. Kèm theo: schema mới từ DB trống thay cho gộp 151 migration cũ (thay R4), không chuyển tiếp phân tích tới động cơ Python cũ (thay một phần CR-009). Chi tiết ở BASE. | Product Owner yêu cầu (23/11/2026); D2, D3 do đội sản phẩm đề xuất | Đang thực hiện; D2, D3 chờ Product Owner xác nhận |
 ## Cách ghi một change request
 
 1. Thêm một mục vào `docs/source/data/changes.json` với mã kế tiếp.

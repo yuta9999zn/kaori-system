@@ -6,6 +6,8 @@ section: 3
 order: 5
 ---
 > Quyết định của Product Owner ngày 22/11/2026: xây lại mới hoàn toàn bằng Rust và Next.js, không dùng Java hay Python. Phần phân tích hiện viết bằng Python được xây lại sau, và trong lúc đó vẫn phục vụ khách (CR-009). Năm lựa chọn ở mục 8 đã được Product Owner chốt cùng ngày. Lát S0 đã bắt đầu: phần nền lỗi và log nằm ở `backend/`, xem [[page:ERR-LOG]]. Cách triển khai trên AWS, scale và phục vụ doanh nghiệp nhiều pháp nhân: [[page:DEPLOY-AWS]].
+>
+> **Cập nhật 23/11/2026 (CR-011):** thứ tự ở mục 4 được thay bằng [[page:BASE]] cho phần nền: dựng nền và bộ dựng module trước, các lát nghiệp vụ S4–S7 trở thành module dựng theo nhu cầu khách.
 
 ## 1. Hiện trạng phải thay
 

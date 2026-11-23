@@ -219,7 +219,7 @@ async fn a_tenant_transaction_can_neither_read_nor_write_the_queue() {
     let q = PgQueue::new(db.clone(), 3);
     assert!(q.enqueue(job("t-a", "x.y")).await.is_ok());
 
-    let ctx = TenantContext::enterprise(Uuid::now_v7()).unwrap_or_else(|e| panic!("{e:?}"));
+    let ctx = TenantContext::single(Uuid::now_v7(), Uuid::now_v7()).unwrap_or_else(|e| panic!("{e:?}"));
     let mut tx = db.tenant(&ctx).await.unwrap_or_else(|e| panic!("{e:?}"));
     let n: i64 = sqlx::query_scalar("SELECT count(*) FROM job_queue")
         .fetch_one(tx.conn())

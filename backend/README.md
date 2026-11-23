@@ -7,7 +7,7 @@ Hiện có lát S0, phần nền:
 | Crate | Nội dung |
 |---|---|
 | `kaori-core` | `Config` (cấu hình có kiểu, vai `api`/`worker`/`all`), `Problem` (một kiểu lỗi duy nhất, RFC 7807, K-14), ghi log JSON có che thông tin nhạy cảm (K-5), mã UUIDv7 (K-21) |
-| `kaori-db` | Lớp truy cập dữ liệu duy nhất: `Db::tenant(ctx)` mở giao dịch có ngữ cảnh tenant để RLS lọc (K-1, K-12); `Db::admin(lý do)` mở giao dịch xuyên tenant, tự ghim biến tenant về UUID nil; `map_error` đổi lỗi Postgres sang `Problem` |
+| `kaori-db` | Lớp truy cập dữ liệu duy nhất (`TenantContext` mang workspace và **phạm vi pháp nhân**; bảng mới lọc theo `app.enterprise_scope`), bộ chạy migration `MIGRATOR`, hàng đợi `PgQueue`. `Db::tenant(ctx)` mở giao dịch có ngữ cảnh tenant để RLS lọc (K-1, K-12); `Db::admin(lý do)` mở giao dịch xuyên tenant, tự ghim biến tenant về UUID nil; `map_error` đổi lỗi Postgres sang `Problem` |
 | `kaori-infra` | Cổng hạ tầng và bộ nối chạy tại chỗ: `JobQueue` (bộ nhớ), `ObjectStore` (bộ nhớ, thư mục trên đĩa), `SecretStore` (bộ nhớ, biến môi trường); vòng chạy của vai `worker` có thử lại, hàng đợi lỗi và nhịp tim; bộ kiểm thử hợp đồng mà mọi bộ nối phải qua |
 | `kaori-server` | Tiến trình axum: lớp cửa vào (request_id, trace_id, log truy cập, bắt panic, quá hạn), `GET /health`, `GET /ready` |
 
@@ -17,7 +17,10 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
 cargo run -p kaori-server                 # máy lập trình: cả hai vai, cổng 8090
 docker build -t kaori-server .            # một image cho mọi môi trường
+kaori-server migrate                      # chạy migration còn thiếu rồi thoát (tài khoản chủ)
 ```
+
+Migration nằm ở `migrations/`, nhúng vào chương trình lúc biên dịch. Mỗi lần triển khai chạy `kaori-server migrate` một lần trước khi bản mới nhận request; nó đọc bí mật `db/migrate_url` (tài khoản có quyền DDL). Tiến trình chạy thường đọc `db/url` (tài khoản `kaori_app`, không vượt RLS). Migration 0152 tạo `kaori_app` dạng không đăng nhập được nếu chưa có; đặt mật khẩu ngoài migration: `ALTER ROLE kaori_app LOGIN PASSWORD '...'`.
 
 Kiểm thử của `kaori-db` chạy trên Postgres thật (RLS và kết nối dùng lại không kiểm được bằng đối tượng giả). Cần hai tài khoản: tài khoản chủ để dựng bảng thử, và tài khoản ứng dụng không vượt được RLS:
 

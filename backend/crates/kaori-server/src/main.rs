@@ -43,6 +43,22 @@ async fn main() -> ExitCode {
         }
     };
 
+    // `kaori-server migrate`: chạy migration rồi thoát. Bước này chạy một lần ở
+    // mỗi lần triển khai, trước khi bản mới nhận request; dùng tài khoản chủ
+    // (`db/migrate_url`), không dùng tài khoản ứng dụng.
+    if std::env::args().nth(1).as_deref() == Some("migrate") {
+        return match run_migrations(secrets.as_ref()).await {
+            Ok(()) => {
+                tracing::info!("db.migrate.done");
+                ExitCode::SUCCESS
+            }
+            Err(p) => {
+                tracing::error!(code = %p.code, cause = p.source_chain().unwrap_or_else(|| p.detail.clone()), "db.migrate.failed");
+                ExitCode::FAILURE
+            }
+        };
+    }
+
     // Cơ sở dữ liệu chỉ mở khi có bộ nối cần nó. Chuỗi kết nối có mật khẩu nên
     // đến từ kho bí mật (`db/url`), không từ cấu hình thường (K-18).
     let db = if cfg.adapters.queue == "postgres" {
@@ -116,6 +132,11 @@ async fn main() -> ExitCode {
     }
     tracing::info!("server.stop");
     exit
+}
+
+async fn run_migrations(secrets: &dyn SecretStore) -> Result<(), kaori_core::Problem> {
+    let url = secrets.get("db/migrate_url").await?;
+    kaori_db::migrate(url.expose()).await
 }
 
 /// Mở kho kết nối. Quyền đọc xuyên tenant (`AdminGrant`) chưa trao cho ai:

@@ -9,6 +9,15 @@
 -- `AdminTx` của kaori-db); một giao dịch tenant không thấy và không ghi được
 -- dòng nào. Mã định danh do ứng dụng sinh (UUIDv7, K-21).
 
+-- Tài khoản ứng dụng: tạo nếu chưa có, KHÔNG đăng nhập được và không vượt RLS.
+-- Mật khẩu và quyền đăng nhập đặt ngoài migration (kho bí mật, K-18):
+--   ALTER ROLE kaori_app LOGIN PASSWORD '...';
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kaori_app') THEN
+        CREATE ROLE kaori_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
+    END IF;
+END $$;
+
 CREATE TABLE IF NOT EXISTS job_queue (
     id            uuid        PRIMARY KEY,
     -- Thứ tự xếp hàng: việc xếp trước được giao trước.

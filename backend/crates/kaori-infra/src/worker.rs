@@ -31,7 +31,8 @@ type Handler = Arc<dyn Fn(Job) -> HandlerFuture + Send + Sync>;
 pub struct WorkerConfig {
     /// Thời gian chờ khi hàng đợi rỗng.
     pub idle_wait: Duration,
-    /// Thời hạn xử lý một việc; cũng là thời gian việc bị ẩn với worker khác.
+    /// Thời hạn xử lý một việc. Việc bị ẩn với worker khác lâu hơn hạn này một phần tư
+    /// ([`lease_for`]), để hết hạn xử lý luôn tới trước hết hạn giữ việc.
     pub job_timeout: Duration,
     /// Khoảng cách giữa hai nhịp tim.
     pub heartbeat_every: Duration,
@@ -82,11 +83,27 @@ pub async fn run(queue: Arc<dyn JobQueue>, handlers: Handlers, cfg: WorkerConfig
             break;
         }
         if last_beat.is_none_or(|t| t.elapsed() >= cfg.heartbeat_every) {
-            tracing::info!(done, failed, "worker.heartbeat");
+            // Số liệu hàng đợi đi cùng nhịp tim: thay cho độ trễ consumer của Kafka.
+            match queue.stats().await {
+                Ok(q) => tracing::info!(
+                    done,
+                    failed,
+                    ready = q.ready,
+                    delayed = q.delayed,
+                    running = q.running,
+                    dead = q.dead,
+                    oldest_ready_s = q.oldest_ready_s,
+                    "worker.heartbeat"
+                ),
+                Err(p) => {
+                    tracing::info!(done, failed, "worker.heartbeat");
+                    tracing::warn!(error_code = %p.code, cause = p.source_chain().as_deref(), "worker.stats.failed");
+                }
+            }
             last_beat = Some(Instant::now());
         }
 
-        let job = match queue.receive(cfg.job_timeout).await {
+        let job = match queue.receive(lease_for(cfg.job_timeout)).await {
             Ok(Some(job)) => job,
             Ok(None) => {
                 idle(cfg.idle_wait, &mut stop).await;
@@ -107,7 +124,7 @@ pub async fn run(queue: Arc<dyn JobQueue>, handlers: Handlers, cfg: WorkerConfig
         match outcome {
             Ok(()) => {
                 done += 1;
-                if let Err(p) = queue.ack(&job.id).await {
+                if let Err(p) = queue.ack(&job).await {
                     tracing::error!(error_code = %p.code, cause = p.source_chain().as_deref(), "worker.ack.failed");
                 } else {
                     tracing::info!("job.done");
@@ -117,13 +134,19 @@ pub async fn run(queue: Arc<dyn JobQueue>, handlers: Handlers, cfg: WorkerConfig
                 failed += 1;
                 let reason = format!("{}: {}", p.code, p.source_chain().unwrap_or_else(|| p.detail.clone()));
                 tracing::warn!(error_code = %p.code, error_id = %p.error_id, cause = %reason, "job.failed");
-                if let Err(e) = queue.nack(&job.id, &reason).await {
+                if let Err(e) = queue.nack(&job, &reason).await {
                     tracing::error!(error_code = %e.code, cause = e.source_chain().as_deref(), "worker.nack.failed");
                 }
             }
         }
     }
     tracing::info!(done, failed, "worker.stop");
+}
+
+/// Thời gian giữ việc cho một hạn xử lý: dài hơn một phần tư. Nếu bằng nhau, việc
+/// có thể được giao cho worker khác đúng lúc worker này vừa xong mà chưa kịp báo.
+pub fn lease_for(job_timeout: Duration) -> Duration {
+    job_timeout + job_timeout / 4
 }
 
 async fn idle(wait: Duration, stop: &mut watch::Receiver<bool>) {

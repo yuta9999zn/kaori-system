@@ -20,11 +20,7 @@ fn cfg() -> WorkerConfig {
 }
 
 fn job(kind: &str) -> NewJob {
-    NewJob {
-        tenant_id: "t-a".into(),
-        kind: kind.into(),
-        payload: Value::Null,
-    }
+    NewJob::new("t-a", kind, Value::Null)
 }
 
 /// Chạy worker `for_ms` mili giây rồi dừng êm; trả các dòng log.
@@ -45,7 +41,7 @@ fn events(lines: &[Value], name: &str) -> Vec<Value> {
 
 #[tokio::test]
 async fn a_successful_job_is_acked_and_logged_with_its_context() {
-    let queue = Arc::new(MemoryQueue::new(3));
+    let queue = Arc::new(MemoryQueue::new(3).with_backoff(Duration::ZERO));
     let Ok(id) = queue.enqueue(job("pipeline.clean")).await else {
         panic!("không xếp được việc")
     };
@@ -63,7 +59,7 @@ async fn a_successful_job_is_acked_and_logged_with_its_context() {
     let lines = run_for(queue.clone(), handlers, 60).await;
 
     assert_eq!(ran.load(Ordering::SeqCst), 1, "việc thành công chỉ chạy một lần");
-    assert!(queue.dead_letters().await.unwrap_or_default().is_empty());
+    assert!(queue.dead_letters(100).await.unwrap_or_default().is_empty());
     let done = events(&lines, "job.done");
     assert_eq!(done.len(), 1);
     assert_eq!(done[0]["job_id"], id.as_str());
@@ -78,7 +74,7 @@ async fn a_successful_job_is_acked_and_logged_with_its_context() {
 
 #[tokio::test]
 async fn a_failing_job_is_retried_then_parked_in_the_dead_letter_queue() {
-    let queue = Arc::new(MemoryQueue::new(3));
+    let queue = Arc::new(MemoryQueue::new(3).with_backoff(Duration::ZERO));
     let Ok(_) = queue.enqueue(job("llm.summarize")).await else {
         panic!("không xếp được việc")
     };
@@ -95,7 +91,7 @@ async fn a_failing_job_is_retried_then_parked_in_the_dead_letter_queue() {
     let lines = run_for(queue.clone(), handlers, 80).await;
 
     assert_eq!(tries.load(Ordering::SeqCst), 3, "thử đúng số lần tối đa rồi thôi");
-    let dead = queue.dead_letters().await.unwrap_or_default();
+    let dead = queue.dead_letters(100).await.unwrap_or_default();
     assert_eq!(dead.len(), 1);
     assert!(dead[0].reason.contains("LLM.UNAVAILABLE"));
     assert_eq!(events(&lines, "job.failed").len(), 3);
@@ -110,7 +106,7 @@ async fn boom(_job: kaori_infra::Job) -> Result<(), Problem> {
 
 #[tokio::test]
 async fn a_panicking_handler_does_not_kill_the_worker() {
-    let queue = Arc::new(MemoryQueue::new(1));
+    let queue = Arc::new(MemoryQueue::new(1).with_backoff(Duration::ZERO));
     let Ok(_) = queue.enqueue(job("bad.job")).await else {
         panic!("không xếp được việc")
     };
@@ -130,12 +126,12 @@ async fn a_panicking_handler_does_not_kill_the_worker() {
     run_for(queue.clone(), handlers, 60).await;
 
     assert_eq!(good.load(Ordering::SeqCst), 1, "việc sau vẫn phải chạy");
-    assert_eq!(queue.dead_letters().await.unwrap_or_default().len(), 1);
+    assert_eq!(queue.dead_letters(100).await.unwrap_or_default().len(), 1);
 }
 
 #[tokio::test]
 async fn a_job_that_overruns_its_time_limit_fails_instead_of_hanging() {
-    let queue = Arc::new(MemoryQueue::new(1));
+    let queue = Arc::new(MemoryQueue::new(1).with_backoff(Duration::ZERO));
     let Ok(_) = queue.enqueue(job("slow.job")).await else {
         panic!("không xếp được việc")
     };
@@ -146,28 +142,33 @@ async fn a_job_that_overruns_its_time_limit_fails_instead_of_hanging() {
 
     run_for(queue.clone(), handlers, 200).await;
 
-    let dead = queue.dead_letters().await.unwrap_or_default();
+    let dead = queue.dead_letters(100).await.unwrap_or_default();
     assert_eq!(dead.len(), 1);
     assert!(dead[0].reason.contains("JOB.TIMEOUT"));
 }
 
 #[tokio::test]
 async fn a_job_of_an_unknown_kind_goes_to_the_dead_letter_queue_with_the_reason() {
-    let queue = Arc::new(MemoryQueue::new(1));
+    let queue = Arc::new(MemoryQueue::new(1).with_backoff(Duration::ZERO));
     let Ok(_) = queue.enqueue(job("nobody.handles")).await else {
         panic!("không xếp được việc")
     };
 
     run_for(queue.clone(), Handlers::new(), 40).await;
 
-    let dead = queue.dead_letters().await.unwrap_or_default();
+    let dead = queue.dead_letters(100).await.unwrap_or_default();
     assert_eq!(dead.len(), 1);
     assert!(dead[0].reason.contains("nobody.handles"));
 }
 
 #[tokio::test]
 async fn an_idle_worker_still_emits_heartbeats_and_stops_cleanly() {
-    let lines = run_for(Arc::new(MemoryQueue::new(1)), Handlers::new(), 90).await;
+    let lines = run_for(
+        Arc::new(MemoryQueue::new(1).with_backoff(Duration::ZERO)),
+        Handlers::new(),
+        90,
+    )
+    .await;
     assert!(
         events(&lines, "worker.heartbeat").len() >= 3,
         "worker rỗi vẫn phải có nhịp tim: {lines:?}"

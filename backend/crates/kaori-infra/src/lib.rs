@@ -12,11 +12,13 @@
 //! - [`contract`]: bộ kiểm thử hợp đồng mà mọi bộ nối phải qua.
 
 pub mod contract;
+pub mod events;
 pub mod object_store;
 pub mod queue;
 pub mod secrets;
 pub mod worker;
 
+pub use events::{Envelope, Event, Subscriptions};
 pub use object_store::{FsStore, MemoryStore, ObjectKey, ObjectStore, PutMode};
-pub use queue::{DeadJob, Job, JobQueue, MemoryQueue, NewJob};
+pub use queue::{retry_delay, DeadJob, Job, JobQueue, MemoryQueue, NewJob, QueueStats};
 pub use secrets::{EnvSecrets, MemorySecrets, Secret, SecretStore};

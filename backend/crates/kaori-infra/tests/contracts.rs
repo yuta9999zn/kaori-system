@@ -8,17 +8,13 @@ use kaori_infra::{EnvSecrets, FsStore, JobQueue, MemoryQueue, MemorySecrets, Mem
 
 #[tokio::test]
 async fn memory_queue_meets_the_job_queue_contract() {
-    job_queue_contract(&MemoryQueue::new(2)).await;
+    job_queue_contract(&MemoryQueue::new(2).with_backoff(Duration::ZERO)).await;
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_job_whose_worker_died_is_redelivered_after_the_visibility_timeout() {
-    let q = MemoryQueue::new(3);
-    let job = NewJob {
-        tenant_id: "t-a".into(),
-        kind: "pipeline.clean".into(),
-        payload: serde_json::Value::Null,
-    };
+    let q = MemoryQueue::new(3).with_backoff(Duration::ZERO);
+    let job = NewJob::new("t-a", "pipeline.clean", serde_json::Value::Null);
     let Ok(id) = q.enqueue(job).await else {
         panic!("không xếp được việc")
     };

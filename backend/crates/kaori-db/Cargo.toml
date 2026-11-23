@@ -17,6 +17,7 @@ tracing.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
+serde.workspace = true
 tokio.workspace = true
 
 [lints]

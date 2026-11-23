@@ -71,7 +71,7 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 
 ### 6.4 Các service Java
 
-**Sẽ gỡ khỏi dự án** ([[page:BASE]] D11): hai service này chạy tiếp cho hệ cũ tới khi backend Rust thay được đăng nhập và cổng, trong lúc đó chỉ vá bảo mật. Thư viện không ghi bản riêng do `spring-boot-starter-parent` quản (Spring Boot 3.2.x, [[page:ADR-0027]]).
+**Đã gỡ khỏi dự án ngày 23/11/2026** ([[page:BASE]] D11, PR gỡ Java). Bảng dưới còn tới khi PR đó được gộp; sau đó mục này trống. Thư viện không ghi bản riêng do `spring-boot-starter-parent` quản (Spring Boot 3.2.x, [[page:ADR-0027]]).
 
 {{macro:versions kind=library ecosystem=maven}}
 

@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0025 | 2026-11-23 22:56 | Kaori | BASE D11: gỡ Java ngay (gồm Kafka, ZooKeeper chạy trên JVM), không chờ bản Rust | BASE 0.11.0→0.12.0, VERSIONS 0.4.0→0.5.0 |
 | CHG-0024 | 2026-11-23 22:49 | Kaori | BASE D11: gỡ Java khỏi dự án (auth-service, api-gateway thay bằng kaori-server, rồi xoá); B7 thêm tiêu chí không còn Java | BASE 0.10.0→0.11.0, VERSIONS 0.3.0→0.4.0 |
 | CHG-0023 | 2026-11-23 22:45 | Kaori | VERSIONS: sửa hiển thị (tổng tệp khoá npm, Java của ảnh maven, bảng liền nhau) | VERSIONS 0.2.0→0.3.0 |
 | CHG-0022 | 2026-11-23 22:44 | Kaori | VERSIONS: sửa ngày lần quét đầu (23/11/2026) | VERSIONS 0.1.0→0.2.0 |

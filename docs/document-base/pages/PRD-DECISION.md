@@ -2,11 +2,11 @@
 code: PRD-DECISION
 title: "Yêu cầu sản phẩm: Quyết định, rủi ro, chiến lược và báo cáo"
 doc_type: prd
-version: 0.1.0
+version: 0.2.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/templates/prd.md + docs/source/data/modules/DECISION.json
-hash: sha256:56ff89f2b3fa1adb55d3cdae1d1ef4c675df0f063434d6b9bd5f09d28523c5ef
+hash: sha256:736009b1efdd2349485c95b7dc7d86966e7a4776cbac5e558094ae3843f9dda1
 ---
 
 # Yêu cầu sản phẩm: Quyết định, rủi ro, chiến lược và báo cáo
@@ -33,14 +33,14 @@ Phân hệ ghi lại và cho tra cứu mọi quyết định tự động của 
 | FR-DECISION-007 | **Ghi đè quyết định của AI** | Hệ thống phải cho người dùng ghi đè một quyết định bằng giá trị đúng (tối đa 500 ký tự) và lý do bắt buộc (tối đa 2.000 ký tự), lưu thành dòng mới và phát event kaori.feedback.actions. | Must | Đã có | `POST /decisions/{decision_id}/override` |
 | FR-DECISION-008 | **Thu hồi ghi đè** | Hệ thống phải cho thu hồi một ghi đè còn hiệu lực và trả 409 nếu ghi đè đó đã bị thu hồi trước đó. | Should | Đã có | `POST /decisions/{decision_id}/override/{override_id}/revoke` |
 | FR-DECISION-009 | **Giải thích quyết định bằng AI** | Hệ thống phải sinh danh sách top factors, narrative và giải thích độ tin cậy cho một quyết định qua llm-gateway; kết quả không được lưu lại. | Should | Đã có | `POST /explainability/explain` |
-| FR-DECISION-010 | **Quản lý sổ đăng ký rủi ro** | Hệ thống phải cho liệt kê, xem, tạo, sửa, xoá mềm rủi ro theo tenant, lọc theo status, severity, category, và trả số rủi ro theo từng mức độ. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java` |
+| FR-DECISION-010 | **Quản lý sổ đăng ký rủi ro** | Hệ thống phải cho liệt kê, xem, tạo, sửa, xoá mềm rủi ro theo tenant, lọc theo status, severity, category, và trả số rủi ro theo từng mức độ. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-DECISION-011 | **Tự tính điểm và mức rủi ro** | Hệ thống phải tự tính score = likelihood × impact và suy ra severity bằng trigger cơ sở dữ liệu trên mỗi lần thêm hoặc sửa rủi ro. | Must | Đã có | `infrastructure/postgres/migrations/033_risk_items.sql` |
 | FR-DECISION-012 | **Xuất sổ rủi ro ra tệp** | Hệ thống phải cho xuất sổ rủi ro theo bộ lọc và cột đã chọn; hiện chỉ có CSV sinh phía trình duyệt, chưa có endpoint export, PDF và gửi email. | Should | Một phần | `frontend/components/p2/templates/f039-risks-export.tsx` |
-| FR-DECISION-013 | **Quản lý quy tắc cảnh báo** | Hệ thống phải cho liệt kê, tạo, sửa, xoá mềm quy tắc cảnh báo theo tenant và liệt kê lịch sử cảnh báo; hiện quy tắc tự đặt chỉ được lưu, chưa có dispatcher nào đánh giá chúng để bắn cảnh báo. | Must | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseAlertController.java` |
-| FR-DECISION-014 | **Cảnh báo ngưỡng quota billing** | Hệ thống phải gửi email cảnh báo khi tenant lần đầu vượt 80% hoặc 95% quota trong tháng billing, tôn trọng cooldown 6 giờ và ghi alert_events cho cả lần bắn lẫn lần bị chặn. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingAlertService.java` |
+| FR-DECISION-013 | **Quản lý quy tắc cảnh báo** | Hệ thống phải cho liệt kê, tạo, sửa, xoá mềm quy tắc cảnh báo theo tenant và liệt kê lịch sử cảnh báo; hiện quy tắc tự đặt chỉ được lưu, chưa có dispatcher nào đánh giá chúng để bắn cảnh báo. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseAlertController.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| FR-DECISION-014 | **Cảnh báo ngưỡng quota billing** | Hệ thống phải gửi email cảnh báo khi tenant lần đầu vượt 80% hoặc 95% quota trong tháng billing, tôn trọng cooldown 6 giờ và ghi alert_events cho cả lần bắn lẫn lần bị chặn. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingAlertService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-DECISION-015 | **Xử lý từng cảnh báo** | Hệ thống phải cho người dùng xác nhận, đóng, tạm hoãn và bình luận trên một cảnh báo đã bắn. | Could | Chưa có | `frontend/components/p2/templates/63-alert-detail.tsx` |
-| FR-DECISION-016 | **Quản lý OKR theo quý** | Hệ thống phải cho tạo, sửa, xoá mềm objective cùng 1–10 key result theo quý, cập nhật current_value của từng key result và trả tổng quan số objective theo trạng thái. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseOkrController.java` |
-| FR-DECISION-017 | **Tự tính trạng thái OKR** | Hệ thống phải tự tính trạng thái objective (on_track, at_risk, off_track) từ độ trễ giữa phần quý đã trôi qua và tiến độ trung bình của key result mỗi lần lưu. | Should | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java` |
+| FR-DECISION-016 | **Quản lý OKR theo quý** | Hệ thống phải cho tạo, sửa, xoá mềm objective cùng 1–10 key result theo quý, cập nhật current_value của từng key result và trả tổng quan số objective theo trạng thái. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseOkrController.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| FR-DECISION-017 | **Tự tính trạng thái OKR** | Hệ thống phải tự tính trạng thái objective (on_track, at_risk, off_track) từ độ trễ giữa phần quý đã trôi qua và tiến độ trung bình của key result mỗi lần lưu. | Should | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-DECISION-018 | **Liên kết OKR với workflow** | Hệ thống phải cho gắn một workflow vào một OKR kèm trọng số đóng góp; backend đã có nhưng màn hình OKR chưa gọi. | Could | Một phần | `POST /p2/strategy/okr/{okr_id}/link-workflow` |
 | FR-DECISION-019 | **Lộ trình chiến lược và họp đánh giá** | Hệ thống phải hiển thị milestone của các initiative theo thời gian và lịch họp đánh giá kèm gói insight do AI chuẩn bị. | Could | Chưa có | `frontend/components/p2/templates/54-strategy-timeline.tsx` |
 | FR-DECISION-020 | **Sinh báo cáo tự động bằng AI** | Hệ thống phải nhận yêu cầu sinh báo cáo từ một mẫu, trả 202 kèm report_id ngay, chạy nền qua llm-gateway và chuyển trạng thái sang ready hoặc failed. | Must | Đã có | `POST /reports/generate` |
@@ -372,14 +372,14 @@ Mỗi use case có luồng chính, luồng phụ và luồng ngoại lệ. Ca ki
 | FR-DECISION-007 | Ghi đè quyết định của AI | Đã có | UC-DECISION-02 | `/p2/decisions/[id]` | 6 |
 | FR-DECISION-008 | Thu hồi ghi đè | Đã có | UC-DECISION-02 | `/p2/decisions/[id]` | 6 |
 | FR-DECISION-009 | Giải thích quyết định bằng AI | Đã có | UC-DECISION-02 | `/p2/decisions/[id]` | 6 |
-| FR-DECISION-010 | Quản lý sổ đăng ký rủi ro | Đã có | UC-DECISION-04 | `/p2/risks`<br>`/p2/risks/[riskId]` | 6 |
+| FR-DECISION-010 | Quản lý sổ đăng ký rủi ro | Chưa có | UC-DECISION-04 | `/p2/risks`<br>`/p2/risks/[riskId]` | 6 |
 | FR-DECISION-011 | Tự tính điểm và mức rủi ro | Đã có | UC-DECISION-04 | `/p2/risks`<br>`/p2/risks/[riskId]` | 6 |
 | FR-DECISION-012 | Xuất sổ rủi ro ra tệp | Một phần | UC-DECISION-05 | `/p2/risks/export` | 4 |
-| FR-DECISION-013 | Quản lý quy tắc cảnh báo | Một phần | UC-DECISION-06 | `/p2/alerts` | 6 |
-| FR-DECISION-014 | Cảnh báo ngưỡng quota billing | Đã có | UC-DECISION-06 | `/p2/alerts` | 6 |
+| FR-DECISION-013 | Quản lý quy tắc cảnh báo | Chưa có | UC-DECISION-06 | `/p2/alerts` | 6 |
+| FR-DECISION-014 | Cảnh báo ngưỡng quota billing | Chưa có | UC-DECISION-06 | `/p2/alerts` | 6 |
 | FR-DECISION-015 | Xử lý từng cảnh báo | Chưa có | **chưa có use case** | — | — |
-| FR-DECISION-016 | Quản lý OKR theo quý | Đã có | UC-DECISION-07 | `/p2/strategy`<br>`/p2/strategy/okr` | 6 |
-| FR-DECISION-017 | Tự tính trạng thái OKR | Đã có | UC-DECISION-07 | `/p2/strategy`<br>`/p2/strategy/okr` | 6 |
+| FR-DECISION-016 | Quản lý OKR theo quý | Chưa có | UC-DECISION-07 | `/p2/strategy`<br>`/p2/strategy/okr` | 6 |
+| FR-DECISION-017 | Tự tính trạng thái OKR | Chưa có | UC-DECISION-07 | `/p2/strategy`<br>`/p2/strategy/okr` | 6 |
 | FR-DECISION-018 | Liên kết OKR với workflow | Một phần | **chưa có use case** | — | — |
 | FR-DECISION-019 | Lộ trình chiến lược và họp đánh giá | Chưa có | **chưa có use case** | — | — |
 | FR-DECISION-020 | Sinh báo cáo tự động bằng AI | Đã có | UC-DECISION-08 | `/p2/reports/auto`<br>`/p2/reports/hub` | 5 |

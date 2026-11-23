@@ -2,11 +2,11 @@
 code: FDD-ORG
 title: "Thiết kế chức năng: Tổ chức doanh nghiệp"
 doc_type: fdd
-version: 0.2.0
+version: 0.3.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/templates/fdd.md + docs/source/data/modules/ORG.json
-hash: sha256:7827b579814174a14b94830ad2b683688bf3ad621a26f86183553eae5620e4af
+hash: sha256:bf1b974171bb143ebe7b1c9c3841bcac8b3b86a1c55828697837195c4d8553f6
 ---
 
 # Thiết kế chức năng: Tổ chức doanh nghiệp
@@ -100,18 +100,18 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 | FR-ORG-007 | **Liệt kê phòng ban** | Hệ thống phải liệt kê phòng ban của doanh nghiệp kèm loại phòng ban, mức nhạy cảm dữ liệu cá nhân và số workflow. | Must | Đã có | `GET /departments` |
 | FR-ORG-008 | **Tạo phòng ban** | Hệ thống phải cho tạo phòng ban với tên, loại, mô tả, mức nhạy cảm dữ liệu cá nhân, và tự tạo nguồn dữ liệu Manual upload cho phòng ban đó. | Must | Đã có | `POST /departments` |
 | FR-ORG-009 | **Sửa và ngừng phòng ban** | Hệ thống phải cho đổi tên, đổi loại hoặc ngừng một phòng ban; hiện router chỉ có liệt kê, xem và tạo. | Should | Chưa có | `services/ai-orchestrator/routers/workflow_builder.py` |
-| FR-ORG-010 | **Liệt kê người dùng doanh nghiệp** | Hệ thống phải liệt kê người dùng của doanh nghiệp theo trang (tối đa 200 dòng mỗi trang), lọc được theo vai trò và trạng thái, cho mọi vai trò doanh nghiệp. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseUserController.java` |
-| FR-ORG-011 | **Mời người dùng qua email** | Hệ thống phải tạo người dùng với mật khẩu ngẫu nhiên, bật cờ must_change_password và gửi email mời chứa liên kết đặt mật khẩu khi MANAGER mời bằng email và vai trò. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` |
-| FR-ORG-012 | **Đổi vai trò và trạng thái** | Hệ thống phải cho MANAGER đổi vai trò của người dùng trong bốn vai trò và đổi trạng thái giữa active và inactive. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseUserController.java` |
-| FR-ORG-013 | **Xoá mềm người dùng** | Hệ thống phải xử lý lệnh xoá người dùng bằng cách đặt trạng thái deleted, và gọi lại lệnh xoá trên người dùng đã xoá không gây lỗi. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` |
+| FR-ORG-010 | **Liệt kê người dùng doanh nghiệp** | Hệ thống phải liệt kê người dùng của doanh nghiệp theo trang (tối đa 200 dòng mỗi trang), lọc được theo vai trò và trạng thái, cho mọi vai trò doanh nghiệp. | Must | Đã có | `backend/crates/kaori-admin/src/org.rs` |
+| FR-ORG-011 | **Mời người dùng qua email** | Hệ thống phải tạo người dùng với mật khẩu ngẫu nhiên, bật cờ must_change_password và gửi email mời chứa liên kết đặt mật khẩu khi MANAGER mời bằng email và vai trò. | Must | Một phần | `backend/crates/kaori-admin/src/org.rs` |
+| FR-ORG-012 | **Đổi vai trò và trạng thái** | Hệ thống phải cho MANAGER đổi vai trò của người dùng trong bốn vai trò và đổi trạng thái giữa active và inactive. | Must | Một phần | `backend/crates/kaori-admin/src/org.rs` |
+| FR-ORG-013 | **Xoá mềm người dùng** | Hệ thống phải xử lý lệnh xoá người dùng bằng cách đặt trạng thái deleted, và gọi lại lệnh xoá trên người dùng đã xoá không gây lỗi. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-ORG-014 | **Trang chi tiết người dùng** | Hệ thống phải hiện hồ sơ, lịch sử hoạt động và nút gửi lại email đặt mật khẩu của một người dùng; màn hình gọi GET /api/v1/enterprises/users/{id}, /activity và /reset-password, cả ba chưa có ở backend. | Could | Chưa có | `frontend/components/p2/templates/13-user-id-detail.tsx` |
 | FR-ORG-015 | **Gợi ý vai trò theo phòng ban** | Hệ thống phải gợi ý vai trò mặc định theo loại phòng ban và cấp bậc, và cho MANAGER áp dụng gợi ý hoặc ghi đè, có ghi audit; API đã có, giao diện /p2 chưa dùng. | Should | Một phần | `GET /departments/{department_id}/role-template` |
 | FR-ORG-016 | **Onboard nhân viên từ CSV** | Hệ thống phải tạo hàng loạt người dùng trạng thái pending từ tệp CSV nhân sự đã tải lên, không tạo trùng email trong cùng doanh nghiệp; API đã có, giao diện /p2 chưa dùng. | Could | Một phần | `POST /enterprise-users/onboard-from-csv` |
-| FR-ORG-017 | **Xem và sửa cài đặt doanh nghiệp** | Hệ thống phải trả cài đặt của doanh nghiệp cho mọi vai trò và chỉ cho MANAGER sửa theme, consent_external_ai, notification_email, branding_logo_url, branding_accent_color. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java` |
-| FR-ORG-018 | **Thương hiệu doanh nghiệp** | Hệ thống phải cho doanh nghiệp đặt logo, màu, khẩu hiệu trang đăng nhập và tên người gửi email; backend mới lưu URL logo và màu nhấn qua cài đặt, còn màn hình /p2/branding gọi /api/v1/branding chưa tồn tại. | Should | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java` |
+| FR-ORG-017 | **Xem và sửa cài đặt doanh nghiệp** | Hệ thống phải trả cài đặt của doanh nghiệp cho mọi vai trò và chỉ cho MANAGER sửa theme, consent_external_ai, notification_email, branding_logo_url, branding_accent_color. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| FR-ORG-018 | **Thương hiệu doanh nghiệp** | Hệ thống phải cho doanh nghiệp đặt logo, màu, khẩu hiệu trang đăng nhập và tên người gửi email; backend mới lưu URL logo và màu nhấn qua cài đặt, còn màn hình /p2/branding gọi /api/v1/branding chưa tồn tại. | Should | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-ORG-019 | **Mẫu email theo thương hiệu** | Hệ thống phải cho sửa tiêu đề, nội dung các mẫu email và gửi thử; hiện chỉ có màn hình khung với danh sách mẫu viết cứng, chưa có backend. | Could | Chưa có | `frontend/components/p2/templates/74-branding-email.tsx` |
-| FR-ORG-020 | **Xem gói cước và mức dùng** | Hệ thống phải trả gói hiện tại, mức dùng tháng này, dự báo cuối tháng, cờ cảnh báo 80% và 95%, và yêu cầu nâng cấp đang chờ; backend đã có, màn hình /p2/subscription/quota-screen gọi /api/v1/subscription/* chưa tồn tại. | Must | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java` |
-| FR-ORG-021 | **Gửi yêu cầu nâng cấp gói** | Hệ thống phải ghi nhận yêu cầu nâng cấp của MANAGER khi gói đích tồn tại, khác gói hiện tại và chưa có yêu cầu nào đang chờ; backend đã có, màn hình /p2/subscription/upgrade gọi /api/v1/subscription/upgrade chưa tồn tại. | Should | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSubscriptionController.java` |
+| FR-ORG-020 | **Xem gói cước và mức dùng** | Hệ thống phải trả gói hiện tại, mức dùng tháng này, dự báo cuối tháng, cờ cảnh báo 80% và 95%, và yêu cầu nâng cấp đang chờ; backend đã có, màn hình /p2/subscription/quota-screen gọi /api/v1/subscription/* chưa tồn tại. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| FR-ORG-021 | **Gửi yêu cầu nâng cấp gói** | Hệ thống phải ghi nhận yêu cầu nâng cấp của MANAGER khi gói đích tồn tại, khác gói hiện tại và chưa có yêu cầu nào đang chờ; backend đã có, màn hình /p2/subscription/upgrade gọi /api/v1/subscription/upgrade chưa tồn tại. | Should | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSubscriptionController.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-ORG-022 | **Danh mục mẫu ngành** | Hệ thống phải liệt kê các mẫu ngành và trả chi tiết một ngành gồm phòng ban mẫu, workflow gợi ý, KPI, lược đồ dữ liệu và quyền theo vai trò. | Should | Đã có | `GET /industries/{industry_id}` |
 | FR-ORG-023 | **Khởi tạo tổ chức theo ngành** | Hệ thống phải tạo phòng ban và workflow lõi của mẫu ngành cho doanh nghiệp, hỗ trợ chạy thử không ghi dữ liệu và bỏ qua phòng ban không bắt buộc. | Should | Đã có | `POST /enterprises/{enterprise_id}/bootstrap-from-industry` |
 | FR-ORG-024 | **Kiểm tra trạng thái bootstrap** | Hệ thống phải cho biết doanh nghiệp đã bootstrap chưa và theo ngành nào; endpoint đã có ở ai-orchestrator nhưng gateway chưa định tuyến đường dẫn này và chưa có màn hình dùng. | Could | Một phần | `GET /enterprises/{enterprise_id}/bootstrap-status` |
@@ -119,16 +119,16 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
-| RULE-ORG-01 | Mỗi doanh nghiệp luôn có ít nhất một MANAGER đang active. Hạ vai trò, tạm ngừng hoặc xoá MANAGER cuối cùng bị từ chối với mã 409 last-manager. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` |
-| RULE-ORG-02 | Chỉ MANAGER được mời, sửa, xoá người dùng, sửa cài đặt doanh nghiệp và gửi yêu cầu nâng cấp. Các vai trò khác chỉ đọc và nhận 403 khi ghi. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java` |
+| RULE-ORG-01 | Mỗi doanh nghiệp luôn có ít nhất một MANAGER đang active. Hạ vai trò, tạm ngừng hoặc xoá MANAGER cuối cùng bị từ chối với mã 409 last-manager. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| RULE-ORG-02 | Chỉ MANAGER được mời, sửa, xoá người dùng, sửa cài đặt doanh nghiệp và gửi yêu cầu nâng cấp. Các vai trò khác chỉ đọc và nhận 403 khi ghi. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | RULE-ORG-03 | Doanh nghiệp của người gọi lấy từ header X-Enterprise-ID do gateway ghi từ JWT, không nhận từ query hay body. Với bootstrap, enterprise_id trên đường dẫn phải trùng header, sai thì 403. | `services/ai-orchestrator/routers/industry_bootstrap.py` |
-| RULE-ORG-04 | Email người dùng là duy nhất trong một doanh nghiệp; mời trùng email trả 409 user-already-exists. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` |
+| RULE-ORG-04 | Email người dùng là duy nhất trong một doanh nghiệp; mời trùng email trả 409 user-already-exists. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | RULE-ORG-05 | Khi chuyển doanh nghiệp, phải chỉ định đúng một trong ba nút cha (tập đoàn, mảng kinh doanh, doanh nghiệp cha); nút cha phải cùng workspace, không tạo vòng lặp và chuỗi cha không sâu quá 16 cấp. | `services/ai-orchestrator/routers/corporate_tree.py` |
 | RULE-ORG-06 | Không xoá được mảng kinh doanh còn doanh nghiệp đang hoạt động; hệ thống trả 409 kèm số doanh nghiệp còn gắn. | `services/ai-orchestrator/routers/corporate_tree.py` |
 | RULE-ORG-07 | Loại phòng ban thuộc một trong bảy giá trị marketing, sales, customer_service, warehouse, hr, finance, custom. Mức nhạy cảm dữ liệu cá nhân thuộc low, normal, high, restricted và mặc định là normal. | `services/ai-orchestrator/routers/workflow_builder.py` |
 | RULE-ORG-08 | Mỗi doanh nghiệp chỉ bootstrap theo ngành một lần; gọi lại trả 409 trừ khi truyền force=true, khi đó lần bootstrap cũ bị thay thế. Phòng ban bắt buộc của mẫu ngành không bỏ qua được. | `services/ai-orchestrator/routers/industry_bootstrap.py` |
-| RULE-ORG-09 | Mỗi doanh nghiệp chỉ có một yêu cầu nâng cấp đang chờ; gói đích phải có trong subscription_plans và khác gói hiện tại. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java` |
-| RULE-ORG-10 | Cài đặt đồng ý dùng AI bên ngoài (consent_external_ai) mặc định là tắt; bản ghi cài đặt được tạo với giá trị mặc định ở lần đọc đầu tiên. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java` |
+| RULE-ORG-09 | Mỗi doanh nghiệp chỉ có một yêu cầu nâng cấp đang chờ; gói đích phải có trong subscription_plans và khác gói hiện tại. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| RULE-ORG-10 | Cài đặt đồng ý dùng AI bên ngoài (consent_external_ai) mặc định là tắt; bản ghi cài đặt được tạo với giá trị mặc định ở lần đọc đầu tiên. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 ## 6. Dữ liệu
 
 | Bảng | Số cột | RLS | Khoá chính | Tham chiếu tới |

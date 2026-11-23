@@ -2,11 +2,11 @@
 code: VERSIONS
 title: "Phiên bản ngôn ngữ, công cụ và thư viện"
 doc_type: security
-version: 0.2.0
+version: 0.4.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/ops/VERSIONS.md
-hash: sha256:c11940e79444627b8cb4dc81cf4120142dd9a54db509b1b62778725a5014e84a
+hash: sha256:b09049ca64dbca6cedebce1eb9f7cb6dfe75f3f24983ac3c8e25efa133fe243b
 ---
 
 # Phiên bản ngôn ngữ, công cụ và thư viện
@@ -34,10 +34,9 @@ Mức ghim của mỗi mục:
 | Rust (Cargo) | ngôn ngữ, nền chạy 1, thư viện 20 | 238 | 1 | 20 | 0 | 0 |
 | JavaScript/TypeScript (npm) | thư viện 35 | 372 | 3 | 32 | 0 | 0 |
 | Python (pip) | thư viện 117 | — | 117 | 0 | 0 | 0 |
-| Java (Maven) | thư viện 41, ngôn ngữ, nền chạy 2 | — | 17 | 24 | 2 | 0 |
-| Docker | ảnh container 31 | — | 7 | 0 | 18 | 6 |
-| GitHub Actions | github actions 18, ngôn ngữ, nền chạy 8 | — | 0 | 0 | 25 | 1 |
-| **Tổng** | 273 mục | 610 | **145** | **76** | **45** | **7** |
+| Docker | ảnh container 23 | — | 5 | 0 | 15 | 3 |
+| GitHub Actions | github actions 15, ngôn ngữ, nền chạy 6 | — | 0 | 0 | 20 | 1 |
+| **Tổng** | 217 mục | 610 | **126** | **52** | **35** | **4** |
 
 
 ## 2. Ngôn ngữ
@@ -46,7 +45,6 @@ Mỗi ngôn ngữ đang được khai ở nhiều nơi: CI, ảnh container, t�
 
 | Ngôn ngữ | Phiên bản đang khai | Đồng bộ | Ở đâu |
 |---|---|---|---|
-| Java | 21, 25 | ⚠ lệch nhau | **21**: `.github/workflows/ci.yml`, `.github/workflows/docker-smoke.yml`, `services/api-gateway/Dockerfile` (maven:3.9-eclipse-temurin-21), `services/api-gateway/pom.xml`, `services/auth-service/Dockerfile` (eclipse-temurin:21-jre-alpine), `services/auth-service/pom.xml`<br>**25**: `services/api-gateway/Dockerfile` (eclipse-temurin:25-jre-alpine) |
 | Node.js | 20 | khớp | **20**: `.github/workflows/ci.yml`, `.github/workflows/security-audit.yml`, `frontend/Dockerfile` (node:20-alpine) |
 | Python | 3.11, 3.12 | ⚠ lệch nhau | **3.11**: `.github/workflows/ci.yml`, `.github/workflows/migration-test.yml`, `.github/workflows/security-audit.yml`, `services/adoption-intel/Dockerfile` (python:3.11-slim), `services/ai-orchestrator/Dockerfile` (python:3.11-slim), `services/data-pipeline/Dockerfile` (python:3.11-slim), `services/economics/Dockerfile` (python:3.11-slim), `services/llm-gateway/Dockerfile` (python:3.11-slim), `services/process-mining/Dockerfile` (python:3.11-slim), `services/workflow-engine/Dockerfile` (python:3.11-slim)<br>**3.12**: `services/notification-service/Dockerfile` (python:3.12-slim) |
 | Rust | 1, 1.85, stable | ⚠ lệch nhau | **1**: `backend/Dockerfile` (rust:1-slim-bookworm)<br>**1.85**: `backend/Cargo.toml`<br>**stable**: `.github/workflows/backend.yml` |
@@ -54,10 +52,6 @@ Mỗi ngôn ngữ đang được khai ở nhiều nơi: CI, ảnh container, t�
 
 | Thành phần | Phiên bản | Ghim | Khai ở | Ghi chú |
 |---|---|---|---|---|
-| Java (CI) | `21` | ◐ Ghim một phần | `.github/workflows/ci.yml` |  |
-| Java (CI) | `21` | ◐ Ghim một phần | `.github/workflows/docker-smoke.yml` |  |
-| Java (java.version) | `21` | ◐ Ghim một phần | `services/api-gateway/pom.xml` |  |
-| Java (java.version) | `21` | ◐ Ghim một phần | `services/auth-service/pom.xml` |  |
 | Node.js (CI) | `20` | ◐ Ghim một phần | `.github/workflows/ci.yml` |  |
 | Node.js (CI) | `20` | ◐ Ghim một phần | `.github/workflows/security-audit.yml` |  |
 | Python (CI) | `3.11` | ◐ Ghim một phần | `.github/workflows/ci.yml` |  |
@@ -71,23 +65,17 @@ Mỗi ngôn ngữ đang được khai ở nhiều nơi: CI, ảnh container, t�
 
 Những mục này đổi bản mà repo không đổi gì. Bản build hôm nay và bản build tuần sau có thể khác nhau, và sổ này không biết.
 
-Có **7** mục không ghim và **27** ảnh hoặc nền chạy chỉ ghim một phần.
+Có **4** mục không ghim và **20** ảnh hoặc nền chạy chỉ ghim một phần.
 
 | Mức | Loại | Thành phần | Khai báo | Khai ở |
 |---|---|---|---|---|
-| ⚠ Không ghim | Ảnh container | `danielqsj/kafka-exporter` | `latest` | `docker-compose.yml` |
 | ⚠ Không ghim | Ảnh container | `grafana/grafana` | `latest` | `docker-compose.yml` |
 | ⚠ Không ghim | Ảnh container | `ollama/ollama` | `latest` | `docker-compose.yml` |
 | ⚠ Không ghim | Ảnh container | `prom/prometheus` | `latest` | `docker-compose.yml` |
-| ⚠ Không ghim | Ảnh container | `provectuslabs/kafka-ui` | `latest` | `docker-compose.yml` |
-| ⚠ Không ghim | Ảnh container | `swaggerapi/swagger-ui` | `(không ghi)` | `docker-compose.yml` |
 | ⚠ Không ghim | Ngôn ngữ, nền chạy | `Rust (CI)` | `stable` | `.github/workflows/backend.yml` |
 | ◐ Ghim một phần | Ảnh container | `debian` | `bookworm-slim` | `backend/Dockerfile` |
-| ◐ Ghim một phần | Ảnh container | `eclipse-temurin` | `25-jre-alpine` | `services/api-gateway/Dockerfile` |
-| ◐ Ghim một phần | Ảnh container | `eclipse-temurin` | `21-jre-alpine` | `services/auth-service/Dockerfile` |
 | ◐ Ghim một phần | Ảnh container | `hashicorp/vault` | `1.15` | `docker-compose.yml` |
 | ◐ Ghim một phần | Ảnh container | `hashicorp/vault` | `1.15` | `infrastructure/vault/docker-compose.yml` |
-| ◐ Ghim một phần | Ảnh container | `maven` | `3.9-eclipse-temurin-21` | `services/api-gateway/Dockerfile` |
 | ◐ Ghim một phần | Ảnh container | `node` | `20-alpine` | `frontend/Dockerfile` |
 | ◐ Ghim một phần | Ảnh container | `pgvector/pgvector` | `pg15` | `docker-compose.yml` |
 | ◐ Ghim một phần | Ảnh container | `python` | `3.11-slim` | `services/adoption-intel/Dockerfile` |
@@ -100,10 +88,6 @@ Có **7** mục không ghim và **27** ảnh hoặc nền chạy chỉ ghim mộ
 | ◐ Ghim một phần | Ảnh container | `python` | `3.11-slim` | `services/workflow-engine/Dockerfile` |
 | ◐ Ghim một phần | Ảnh container | `redis` | `7-alpine` | `docker-compose.yml` |
 | ◐ Ghim một phần | Ảnh container | `rust` | `1-slim-bookworm` | `backend/Dockerfile` |
-| ◐ Ghim một phần | Ngôn ngữ, nền chạy | `Java (CI)` | `21` | `.github/workflows/ci.yml` |
-| ◐ Ghim một phần | Ngôn ngữ, nền chạy | `Java (CI)` | `21` | `.github/workflows/docker-smoke.yml` |
-| ◐ Ghim một phần | Ngôn ngữ, nền chạy | `Java (java.version)` | `21` | `services/api-gateway/pom.xml` |
-| ◐ Ghim một phần | Ngôn ngữ, nền chạy | `Java (java.version)` | `21` | `services/auth-service/pom.xml` |
 | ◐ Ghim một phần | Ngôn ngữ, nền chạy | `Node.js (CI)` | `20` | `.github/workflows/ci.yml` |
 | ◐ Ghim một phần | Ngôn ngữ, nền chạy | `Node.js (CI)` | `20` | `.github/workflows/security-audit.yml` |
 | ◐ Ghim một phần | Ngôn ngữ, nền chạy | `Python (CI)` | `3.11` | `.github/workflows/ci.yml` |
@@ -115,29 +99,22 @@ Việc nên làm (chờ Product Owner duyệt, xem mục 8):
 
 - Ảnh `latest` hoặc không ghi tag: ghim đúng bản đang chạy.
 - Rust trong CI: ghim bằng `rust-toolchain.toml` ở `backend/`, đồng bộ với ảnh `rust:` trong `backend/Dockerfile`. Rust ra bản mới mỗi 6 tuần; nâng có chủ đích, không để tự trôi.
-- Ảnh nền chạy chính thức (Python, Node, Java, Debian) ghim một phần là chấp nhận được: bản vá bảo mật của hệ điều hành tự vào. Production nên ghim theo digest (`@sha256:…`) và để Dependabot nâng.
+- Ảnh nền chạy chính thức (Python, Node, Debian) ghim một phần là chấp nhận được: bản vá bảo mật của hệ điều hành tự vào. Production nên ghim theo digest (`@sha256:…`) và để Dependabot nâng.
 
 ## 4. Ảnh container
 
 | Thành phần | Phiên bản | Ghim | Khai ở | Ghi chú |
 |---|---|---|---|---|
 | clickhouse/clickhouse-server | `23.8.14` | Ghim đúng bản | `infrastructure/clickhouse/docker-compose.yml` |  |
-| confluentinc/cp-kafka | `7.5.0` | Ghim đúng bản | `docker-compose.yml` |  |
-| confluentinc/cp-zookeeper | `7.5.0` | Ghim đúng bản | `docker-compose.yml` |  |
-| danielqsj/kafka-exporter | `latest` | ⚠ Không ghim | `docker-compose.yml` |  |
 | debian | `bookworm-slim` | ◐ Ghim một phần | `backend/Dockerfile` |  |
-| eclipse-temurin | `25-jre-alpine` | ◐ Ghim một phần | `services/api-gateway/Dockerfile` |  |
-| eclipse-temurin | `21-jre-alpine` | ◐ Ghim một phần | `services/auth-service/Dockerfile` |  |
 | grafana/grafana | `latest` | ⚠ Không ghim | `docker-compose.yml` |  |
 | grafana/tempo | `2.5.0` | Ghim đúng bản | `docker-compose.yml` |  |
 | hashicorp/vault | `1.15` | ◐ Ghim một phần | `docker-compose.yml` |  |
 | hashicorp/vault | `1.15` | ◐ Ghim một phần | `infrastructure/vault/docker-compose.yml` |  |
-| maven | `3.9-eclipse-temurin-21` | ◐ Ghim một phần | `services/api-gateway/Dockerfile` |  |
 | node | `20-alpine` | ◐ Ghim một phần | `frontend/Dockerfile` |  |
 | ollama/ollama | `latest` | ⚠ Không ghim | `docker-compose.yml` |  |
 | pgvector/pgvector | `pg15` | ◐ Ghim một phần | `docker-compose.yml` |  |
 | prom/prometheus | `latest` | ⚠ Không ghim | `docker-compose.yml` |  |
-| provectuslabs/kafka-ui | `latest` | ⚠ Không ghim | `docker-compose.yml` |  |
 | python | `3.11-slim` | ◐ Ghim một phần | `services/adoption-intel/Dockerfile` |  |
 | python | `3.11-slim` | ◐ Ghim một phần | `services/ai-orchestrator/Dockerfile` |  |
 | python | `3.11-slim` | ◐ Ghim một phần | `services/data-pipeline/Dockerfile` |  |
@@ -148,7 +125,6 @@ Việc nên làm (chờ Product Owner duyệt, xem mục 8):
 | python | `3.11-slim` | ◐ Ghim một phần | `services/workflow-engine/Dockerfile` |  |
 | redis | `7-alpine` | ◐ Ghim một phần | `docker-compose.yml` |  |
 | rust | `1-slim-bookworm` | ◐ Ghim một phần | `backend/Dockerfile` |  |
-| swaggerapi/swagger-ui | `(không ghi)` | ⚠ Không ghim | `docker-compose.yml` |  |
 | temporalio/admin-tools | `1.24.2` | Ghim đúng bản | `infrastructure/temporal/docker-compose.yml` |  |
 | temporalio/auto-setup | `1.24.2` | Ghim đúng bản | `infrastructure/temporal/docker-compose.yml` |  |
 | temporalio/ui | `2.27.2` | Ghim đúng bản | `infrastructure/temporal/docker-compose.yml` |  |
@@ -165,14 +141,11 @@ Việc nên làm (chờ Product Owner duyệt, xem mục 8):
 | actions/checkout | `v6` | ◐ Ghim một phần | `.github/workflows/gitleaks.yml` |  |
 | actions/checkout | `v6` | ◐ Ghim một phần | `.github/workflows/migration-test.yml` |  |
 | actions/checkout | `v6` | ◐ Ghim một phần | `.github/workflows/security-audit.yml` |  |
-| actions/setup-java | `v5` | ◐ Ghim một phần | `.github/workflows/ci.yml` |  |
-| actions/setup-java | `v5` | ◐ Ghim một phần | `.github/workflows/docker-smoke.yml` |  |
 | actions/setup-node | `v4` | ◐ Ghim một phần | `.github/workflows/ci.yml` |  |
 | actions/setup-node | `v4` | ◐ Ghim một phần | `.github/workflows/security-audit.yml` |  |
 | actions/setup-python | `v6` | ◐ Ghim một phần | `.github/workflows/ci.yml` |  |
 | actions/setup-python | `v6` | ◐ Ghim một phần | `.github/workflows/migration-test.yml` |  |
 | actions/setup-python | `v6` | ◐ Ghim một phần | `.github/workflows/security-audit.yml` |  |
-| actions/upload-artifact | `v7` | ◐ Ghim một phần | `.github/workflows/ci.yml` |  |
 | docker/build-push-action | `v7` | ◐ Ghim một phần | `.github/workflows/docker-smoke.yml` |  |
 | docker/setup-buildx-action | `v4` | ◐ Ghim một phần | `.github/workflows/docker-smoke.yml` |  |
 | gitleaks/gitleaks-action | `v3` | ◐ Ghim một phần | `.github/workflows/gitleaks.yml` |  |
@@ -423,69 +396,15 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 | `uvicorn` | `==0.30.1` | `0.30.1` | Ghim đúng bản | chạy |  |
 
 
-### 6.4 Các service Java
-
-**Đã gỡ khỏi dự án ngày 23/11/2026** ([BASE](BASE.md) D11, PR gỡ Java). Bảng dưới còn tới khi PR đó được gộp; sau đó mục này trống. Thư viện không ghi bản riêng do `spring-boot-starter-parent` quản (Spring Boot 3.2.x, [ADR-0027](ADR-0027.md)).
-
-#### `services/api-gateway/pom.xml` (16)
-
-| Thư viện | Khai báo | Bản đang dùng | Ghim | Dùng khi | Ghi chú |
-|---|---|---|---|---|---|
-| `io.github.resilience4j:resilience4j-reactor` | `2.2.0` | `2.2.0` | Ghim đúng bản | chạy |  |
-| `io.github.resilience4j:resilience4j-spring-boot3` | `2.2.0` | `2.2.0` | Ghim đúng bản | chạy |  |
-| `io.jsonwebtoken:jjwt-api` | `0.13.0` | `0.13.0` | Ghim đúng bản | chạy |  |
-| `io.jsonwebtoken:jjwt-impl` | `0.13.0` | `0.13.0` | Ghim đúng bản | chạy |  |
-| `io.jsonwebtoken:jjwt-jackson` | `0.13.0` | `0.13.0` | Ghim đúng bản | chạy |  |
-| `io.micrometer:micrometer-tracing-bridge-otel` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `io.opentelemetry:opentelemetry-exporter-otlp` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `net.logstash.logback:logstash-logback-encoder` | `9.0` | `9.0` | Ghim đúng bản | chạy |  |
-| `org.postgresql:r2dbc-postgresql` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.projectlombok:lombok` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-actuator` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-data-r2dbc` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-data-redis-reactive` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-parent (parent)` | `3.2.12` | `3.2.12` | Ghim đúng bản | chạy | Quản phiên bản của các thư viện không ghi bản riêng |
-| `org.springframework.cloud:spring-cloud-starter-gateway` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-test` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | phát triển |  |
-
-#### `services/auth-service/pom.xml` (25)
-
-| Thư viện | Khai báo | Bản đang dùng | Ghim | Dùng khi | Ghi chú |
-|---|---|---|---|---|---|
-| `io.github.resilience4j:resilience4j-spring-boot3` | `2.4.0` | `2.4.0` | Ghim đúng bản | chạy |  |
-| `io.jsonwebtoken:jjwt-api` | `0.13.0` | `0.13.0` | Ghim đúng bản | chạy |  |
-| `io.jsonwebtoken:jjwt-impl` | `0.13.0` | `0.13.0` | Ghim đúng bản | chạy |  |
-| `io.jsonwebtoken:jjwt-jackson` | `0.13.0` | `0.13.0` | Ghim đúng bản | chạy |  |
-| `io.micrometer:micrometer-tracing-bridge-otel` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `io.opentelemetry:opentelemetry-exporter-otlp` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `net.logstash.logback:logstash-logback-encoder` | `9.0` | `9.0` | Ghim đúng bản | chạy |  |
-| `org.flywaydb:flyway-core` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.postgresql:postgresql` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.projectlombok:lombok` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springdoc:springdoc-openapi-starter-webmvc-ui` | `2.5.0` | `2.5.0` | Ghim đúng bản | chạy |  |
-| `org.springframework.boot:spring-boot-starter-actuator` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-aop` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-data-jpa` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-data-redis` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-mail` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-parent (parent)` | `3.2.12` | `3.2.12` | Ghim đúng bản | chạy | Quản phiên bản của các thư viện không ghi bản riêng |
-| `org.springframework.boot:spring-boot-starter-security` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-validation` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-web` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | chạy |  |
-| `org.springframework.boot:spring-boot-starter-test` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | phát triển |  |
-| `org.springframework.security:spring-security-test` | `theo spring-boot-starter-parent 3.2.12` | `3.2.12` | Tệp khoá giữ | phát triển |  |
-| `org.testcontainers:junit-jupiter` | `1.21.4` | `1.21.4` | Ghim đúng bản | phát triển |  |
-| `org.testcontainers:postgresql` | `1.21.4` | `1.21.4` | Ghim đúng bản | phát triển |  |
-| `org.testcontainers:testcontainers` | `1.21.4` | `1.21.4` | Ghim đúng bản | phát triển |  |
-
+Dự án không dùng Java ([BASE](BASE.md) D11): không thêm thư viện hay ảnh chạy trên JVM.
 
 ## 7. Biết tin lỗ hổng
 
 | Kênh | Bao phủ | Trạng thái |
 |---|---|---|
-| Cảnh báo Dependabot (Dependabot alerts) | Mọi hệ GitHub hiểu: Cargo, npm, pip, Maven, GitHub Actions. Kể cả thư viện gián tiếp trong tệp khoá. Nguồn: GitHub Advisory Database (gồm RustSec, PyPA, npm) | Bật ngày 23/11/2026 (trước đó tắt). Xem: tab Security → Dependabot |
+| Cảnh báo Dependabot (Dependabot alerts) | Mọi hệ GitHub hiểu: Cargo, npm, pip, Docker, GitHub Actions. Kể cả thư viện gián tiếp trong tệp khoá. Nguồn: GitHub Advisory Database (gồm RustSec, PyPA, npm) | Bật ngày 23/11/2026 (trước đó tắt). Xem: tab Security → Dependabot |
 | Bản vá bảo mật tự động (Dependabot security updates) | Tự mở PR nâng lên bản đã vá | Bật ngày 23/11/2026. GitHub còn báo `paused`: Dependabot tạm dừng khi lâu không ai xử lý PR của nó; merge hoặc đóng một PR Dependabot thì chạy lại |
-| Dependabot cập nhật định kỳ (`.github/dependabot.yml`) | PR hằng tuần cho từng hệ | Đang chạy cho Maven, pip (3 service), npm, Docker, GitHub Actions. **Chưa có** backend Rust (`cargo`), ảnh `backend/Dockerfile`, service `llm-gateway` |
+| Dependabot cập nhật định kỳ (`.github/dependabot.yml`) | PR hằng tuần cho từng hệ | Chạy cho Cargo (backend Rust), pip (4 service), npm, Docker, GitHub Actions |
 | Quét lỗ hổng trong CI (`security-audit.yml`) | `cargo audit` (Rust), `npm audit` (frontend), `pip-audit` (mọi requirements.txt). Chạy mỗi thứ Hai, khi một PR đổi tệp khai báo, và chạy tay khi có tin | Thêm cùng tài liệu này |
 | Nguồn tin của nhà phát triển | Spring Security, PostgreSQL, Next.js: bản tin bảo mật riêng | Người phụ trách hạ tầng theo dõi |
 
@@ -501,7 +420,7 @@ Chạy cả ba công cụ trên `main` (commit 20003d4). Đây là ảnh chụp 
 
 Các mục này cần một đợt vá theo mục 8, ưu tiên `next` (nghiêm trọng) và các service đang chạy.
 
-Maven và ảnh container chưa có bước quét trong CI. Maven dựa vào cảnh báo Dependabot. Ảnh container cần một máy quét ảnh, ví dụ Trivy; làm khi dựng bản triển khai production (B7).
+Ảnh container chưa có bước quét trong CI. Ảnh container cần một máy quét ảnh, ví dụ Trivy; làm khi dựng bản triển khai production (B7).
 
 ## 8. Xử lý một lỗ hổng
 
@@ -531,7 +450,6 @@ Các bước:
 | Rust | `cargo update -p <crate> --precise <bản>`; đổi khoảng trong `[workspace.dependencies]` nếu bản vá nằm ngoài khoảng | `backend/` |
 | npm | `npm install <gói>@<bản>`; gói gián tiếp: thêm `overrides` trong package.json | `frontend/` |
 | pip | Sửa `==<bản>` trong requirements.txt của service, build lại ảnh | `services/<tên>/` |
-| Maven | Sửa `<version>` của dependency; thư viện do Spring Boot quản: đặt property `<tên>.version` trong pom.xml, hoặc nâng bản vá của Spring Boot | `services/<tên>/pom.xml` |
 | Ảnh container | Sửa tag ở `FROM` hoặc `image:` | Dockerfile, docker-compose |
 | GitHub Actions | Sửa `@<bản>` | `.github/workflows/` |
 
@@ -541,6 +459,7 @@ Mỗi dòng là một lần `kdocs sync` có phiên bản đổi. "Bản ghi tà
 
 | Lúc | Người thực hiện | Lý do | Bản ghi tài liệu | Thay đổi |
 |---|---|---|---|---|
+| 2026-11-23 23:07 | Kaori | Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git | CHG-0025 | confluentinc/cp-kafka (docker-compose.yml): gỡ<br>confluentinc/cp-zookeeper (docker-compose.yml): gỡ<br>danielqsj/kafka-exporter (docker-compose.yml): gỡ<br>provectuslabs/kafka-ui (docker-compose.yml): gỡ<br>swaggerapi/swagger-ui (docker-compose.yml): gỡ<br>eclipse-temurin (services/api-gateway/Dockerfile): gỡ<br>maven (services/api-gateway/Dockerfile): gỡ<br>eclipse-temurin (services/auth-service/Dockerfile): gỡ<br>Java (CI) (.github/workflows/ci.yml): gỡ<br>actions/setup-java (.github/workflows/ci.yml): gỡ<br>actions/upload-artifact (.github/workflows/ci.yml): gỡ<br>Java (CI) (.github/workflows/docker-smoke.yml): gỡ<br>… và 44 mục nữa |
 | 2026-11-23 23:02 | Kaori | VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án | CHG-0023 | mốc đầu tiên: 273 mục |
 
 
@@ -548,4 +467,4 @@ Cập nhật định kỳ, ngoài vá lỗ hổng:
 
 - Hằng tuần: xem và merge PR của Dependabot. PR nào đổi phiên bản thì bước G11 của CI đỏ cho tới khi có người chạy `kdocs sync -m "Dependabot: <gói> <cũ> → <mới>"` trên nhánh đó và đẩy lên: đó là chỗ lần nâng bản được ghi vào nhật ký.
 - Hằng tháng: xem mục 3. Ghim dần những gì còn trôi.
-- Hằng quý: xem bản ngôn ngữ ở mục 2 (Rust, Python, Node, Java, PostgreSQL) so với lịch hết hỗ trợ của từng bản, và lên kế hoạch nâng trước khi bản đang dùng hết hỗ trợ.
+- Hằng quý: xem bản ngôn ngữ ở mục 2 (Rust, Python, Node, PostgreSQL) so với lịch hết hỗ trợ của từng bản, và lên kế hoạch nâng trước khi bản đang dùng hết hỗ trợ.

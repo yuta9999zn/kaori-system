@@ -61,6 +61,9 @@ def scope(ctx, page, a):
 
 def _src(s):
     s = s or ""
+    if s.startswith("GIT:"):
+        commit, _, path = s[4:].partition(":")
+        return f"`{path}` (đã gỡ, xem commit `{commit}`)"
     return f"`{s[4:].strip()}`" if s.startswith("API:") else f"`{s}`"
 
 

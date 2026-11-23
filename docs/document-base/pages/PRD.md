@@ -15,17 +15,17 @@ Mỗi phân hệ có một tài liệu yêu cầu sản phẩm (tính năng, use
 
 | Mã | Tài liệu | Phiên bản | Trạng thái |
 |---|---|---|---|
-| [PRD-IDENTITY](PRD-IDENTITY.md) | Yêu cầu sản phẩm: Định danh và truy cập | 0.2.0 | Đang duyệt |
-| [PRD-ORG](PRD-ORG.md) | Yêu cầu sản phẩm: Tổ chức doanh nghiệp | 0.1.0 | Đang duyệt |
+| [PRD-IDENTITY](PRD-IDENTITY.md) | Yêu cầu sản phẩm: Định danh và truy cập | 0.3.0 | Đang duyệt |
+| [PRD-ORG](PRD-ORG.md) | Yêu cầu sản phẩm: Tổ chức doanh nghiệp | 0.2.0 | Đang duyệt |
 | [PRD-DATA](PRD-DATA.md) | Yêu cầu sản phẩm: Dữ liệu và pipeline | 0.1.0 | Đang duyệt |
 | [PRD-ANALYSIS](PRD-ANALYSIS.md) | Yêu cầu sản phẩm: Phân tích và insight | 0.1.0 | Đang duyệt |
 | [PRD-AI](PRD-AI.md) | Yêu cầu sản phẩm: Trợ lý AI và cửa LLM | 0.1.0 | Đang duyệt |
 | [PRD-DOCS](PRD-DOCS.md) | Yêu cầu sản phẩm: Tài liệu, hợp đồng và phê duyệt | 0.1.0 | Đang duyệt |
 | [PRD-WORKFLOW](PRD-WORKFLOW.md) | Yêu cầu sản phẩm: Quy trình | 0.1.0 | Đang duyệt |
-| [PRD-DECISION](PRD-DECISION.md) | Yêu cầu sản phẩm: Quyết định, rủi ro, chiến lược và báo cáo | 0.1.0 | Đang duyệt |
+| [PRD-DECISION](PRD-DECISION.md) | Yêu cầu sản phẩm: Quyết định, rủi ro, chiến lược và báo cáo | 0.2.0 | Đang duyệt |
 | [PRD-CUSTOMER](PRD-CUSTOMER.md) | Yêu cầu sản phẩm: Khách hàng và đối tác | 0.1.0 | Đang duyệt |
 | [PRD-COMPLIANCE](PRD-COMPLIANCE.md) | Yêu cầu sản phẩm: Tuân thủ và kiểm toán | 0.1.0 | Đang duyệt |
-| [PRD-PLATFORM](PRD-PLATFORM.md) | Yêu cầu sản phẩm: Quản trị nền tảng | 0.2.0 | Đang duyệt |
+| [PRD-PLATFORM](PRD-PLATFORM.md) | Yêu cầu sản phẩm: Quản trị nền tảng | 0.3.0 | Đang duyệt |
 ## Toàn bộ màn hình
 
 | Mã | Địa chỉ | Màn hình | Tác nhân | Hiện trạng | Số API |

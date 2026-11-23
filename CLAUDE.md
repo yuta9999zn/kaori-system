@@ -58,8 +58,8 @@ Chi tiết feature từng sprint: `docs/BACKLOG_V4.md`.
 
 | Service | Technology | Port | State |
 |---|---|---|---|
-| API Gateway | Java Spring Cloud Gateway (Spring Boot 3.2.5, Java 21 pom / Java 25 base image) | 8080 | ✅ chạy (ADR-0010); SB 4.x + Java 25 pom Phase 3 (ADR-0027) |
-| Auth Service | Java Spring Boot + Spring Security 3.2.5 (Java 21) | 8091 | ✅ chạy (MFA + sessions Phase 3 hardening); SB 4.x + Java 25 Phase 3 (ADR-0027) |
+| API Gateway | ~~Java Spring Cloud Gateway~~ | 8080 | ❌ **đã xoá 23/11/2026** (BASE D11: không dùng Java). Thay bằng lớp cửa vào của `backend/` (Rust `kaori-server`) |
+| Auth Service | ~~Java Spring Boot~~ | 8091 | ❌ **đã xoá 23/11/2026** (BASE D11). Đăng nhập, MFA, phiên, quản trị nền tảng nay ở `backend/crates/kaori-auth`, `kaori-admin` (Rust) |
 | Data Pipeline | Python FastAPI 0.111.0 | 8092 | ✅ chạy — Phase B internal split `ingestion/` · `data_plane/` · `quality/` |
 | AI Orchestrator | Python FastAPI 0.111.0 | 8093 | ✅ chạy — Phase B internal split `reasoning/` · `workflow_runtime/` · `org_intel/` |
 | LLM Gateway | Python FastAPI | 8095 | ✅ chạy (output_schema validation, tool calling); ADR-0015 Qwen-first |
@@ -73,7 +73,7 @@ Chi tiết feature từng sprint: `docs/BACKLOG_V4.md`.
 |---|---|---|
 | PostgreSQL 15 + pgvector | ✅ chạy | RLS multi-tenancy cutover (ADR-0013); 139 mig files (max 142) tại 2026-07-11 (134-137 EU AI Act; 138 doc_date; 139 ADR-0042 doc templates; 140 authored docs; 141 doc notes; 142 llm routing narrative tasks — data-only) |
 | Redis 7 | ✅ chạy | cache + idempotency 24h + rate limit; Redis Streams (ADR-0017) |
-| Kafka Confluent 7.5 | ✅ chạy | topic v3 legacy; Phase 2 mở rộng |
+| Kafka Confluent 7.5 | ❌ đã xoá 23/11/2026 | chạy trên JVM; BASE D11 + quyết định R3 (hàng đợi trong Postgres) |
 | Ollama / Qwen 2.5 14B | ✅ chạy | **default LLM cho mọi tenant** + BGE-M3 embedding + Qwen2-VL OCR (ADR-0015) |
 | MinIO distributed | 🔵 P1-S3 | Bronze object storage |
 | ClickHouse 3-node | 🔵 P15-S10 (infra-gated) | Silver tier columnar + OTel trace + NOV time-series (ADR-0012) |

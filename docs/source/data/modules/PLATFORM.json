@@ -91,7 +91,7 @@
    "description": "Hệ thống phải xác thực platform admin qua POST /auth/platform/login trên bảng platform_admins, tạo một phiên trong admin_sessions và cấp token mang token_kind=platform cùng session_id.",
    "priority": "Must",
    "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformAuthController.java"
+   "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
    "code": "FR-PLATFORM-002",
@@ -99,7 +99,7 @@
    "description": "Hệ thống phải trả mfa_challenge_token thay cho phiên khi admin đã bật MFA, và chỉ tạo phiên sau khi POST /auth/platform/mfa/verify nhận đúng mã TOTP 6 chữ số.",
    "priority": "Must",
    "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAuthService.java"
+   "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
    "code": "FR-PLATFORM-003",
@@ -107,23 +107,23 @@
    "description": "Hệ thống phải sinh secret TOTP cùng otpauth URL, và chỉ bật MFA sau khi admin xác minh một mã đúng; sau 5 lần sai phải khoá xác minh 900 giây và trả mã 423.",
    "priority": "Must",
    "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java"
+   "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
    "code": "FR-PLATFORM-004",
    "title": "Bắt buộc MFA với SUPER_ADMIN",
    "description": "Hệ thống phải từ chối phiên của SUPER_ADMIN chưa bật MFA (FR-PLT-02); mã nguồn hiện chỉ hỏi MFA khi admin đã tự bật, tài khoản mới mời có mfa_enabled=false vẫn đăng nhập được.",
    "priority": "Must",
-   "status": "Chưa có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAdminService.java"
+   "status": "Đã có",
+   "source": "backend/crates/kaori-auth/src/extract.rs"
   },
   {
    "code": "FR-PLATFORM-005",
    "title": "Xem và thu hồi phiên đăng nhập",
    "description": "Hệ thống phải cho admin liệt kê các phiên đang hoạt động của mình, thu hồi một phiên và thu hồi mọi phiên khác ngoài phiên hiện tại.",
    "priority": "Must",
-   "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java"
+   "status": "Chưa có",
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java"
   },
   {
    "code": "FR-PLATFORM-006",
@@ -131,7 +131,7 @@
    "description": "Hệ thống phải tự thu hồi phiên admin không hoạt động quá 1800 giây hoặc tồn tại quá 86400 giây, và trả 401 cho request dùng phiên đã thu hồi.",
    "priority": "Must",
    "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/SessionValidator.java"
+   "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
    "code": "FR-PLATFORM-007",
@@ -139,7 +139,7 @@
    "description": "Hệ thống phải cấp cặp token mới qua POST /auth/platform/refresh khi phiên còn sống, và trả mã AUTH.TOKEN_REPLAYED khi cùng một refresh token được dùng lần thứ hai.",
    "priority": "Must",
    "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformAuthController.java"
+   "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
    "code": "FR-PLATFORM-008",
@@ -147,7 +147,7 @@
    "description": "Hệ thống phải trả 403 cho mọi request tới /api/v1/platform/** khi vai trò không thuộc SUPER_ADMIN, ADMIN, SUPPORT hoặc token không có token_kind=platform.",
    "priority": "Must",
    "status": "Đã có",
-   "source": "services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java"
+   "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
    "code": "FR-PLATFORM-009",
@@ -155,15 +155,15 @@
    "description": "Hệ thống phải cho tạo workspace với name, plan_code, industry và liệt kê workspace theo cursor với limit tối đa 500.",
    "priority": "Must",
    "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/WorkspaceController.java"
+   "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
    "code": "FR-PLATFORM-010",
    "title": "Sửa và ngừng workspace",
    "description": "Hệ thống phải cho đổi tên, gói cước, trạng thái của workspace, và xử lý lệnh xoá bằng cách chuyển trạng thái sang inactive thay vì xoá dữ liệu.",
    "priority": "Must",
-   "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"
+   "status": "Chưa có",
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"
   },
   {
    "code": "FR-PLATFORM-011",
@@ -171,39 +171,39 @@
    "description": "Hệ thống phải cho admin liệt kê, mời, đổi vai trò và gỡ người dùng doanh nghiệp của một workspace; giao diện hiện có liệt kê, mời và gỡ, chưa có thao tác đổi vai trò.",
    "priority": "Should",
    "status": "Một phần",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceMemberService.java"
+   "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
    "code": "FR-PLATFORM-012",
    "title": "Sinh và thu hồi activation key",
    "description": "Hệ thống phải sinh key dạng KAORI-XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX, trả key gốc đúng một lần, chỉ lưu băm SHA-256, và cho thu hồi key theo workspace.",
    "priority": "Must",
-   "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java"
+   "status": "Chưa có",
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java"
   },
   {
    "code": "FR-PLATFORM-013",
    "title": "Nhật ký audit của workspace",
    "description": "Hệ thống phải ghi sự kiện mời, đổi vai trò, gỡ thành viên, sinh và thu hồi key vào workspace_audit_log và cho xem theo cursor.",
    "priority": "Should",
-   "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceKeyService.java"
+   "status": "Một phần",
+   "source": "backend/crates/kaori-db/src/audit.rs"
   },
   {
    "code": "FR-PLATFORM-014",
    "title": "Billing theo từng workspace",
    "description": "Hệ thống phải trả tóm tắt mức dùng, hạn mức, overage và trạng thái của workspace trong tháng qua GET /api/v1/platform/workspaces/{id}/billing.",
    "priority": "Should",
-   "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/WorkspaceController.java"
+   "status": "Chưa có",
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/WorkspaceController.java"
   },
   {
    "code": "FR-PLATFORM-015",
    "title": "Mời và quản lý platform admin",
    "description": "Hệ thống phải cho liệt kê, xem, mời admin mới với vai trò SUPER_ADMIN, ADMIN hoặc SUPPORT, đổi tên, đổi vai trò và bật tắt trạng thái hoạt động.",
    "priority": "Must",
-   "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformAdminController.java"
+   "status": "Một phần",
+   "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
    "code": "FR-PLATFORM-016",
@@ -211,47 +211,47 @@
    "description": "Hệ thống phải cho admin được mời hoặc được reset đặt mật khẩu qua liên kết email; hiện token được ghi vào platform_admin_password_resets và email được gửi, nhưng không có endpoint nào tiêu thụ token này.",
    "priority": "Must",
    "status": "Một phần",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAdminService.java"
+   "source": "backend/crates/kaori-auth/src/invitation.rs"
   },
   {
    "code": "FR-PLATFORM-017",
    "title": "Tổng quan billing nền tảng",
    "description": "Hệ thống phải trả số liệu billing tổng hợp của tháng hiện tại cho toàn nền tảng qua GET /api/v1/platform/billing/overview.",
    "priority": "Must",
-   "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java"
+   "status": "Chưa có",
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java"
   },
   {
    "code": "FR-PLATFORM-018",
    "title": "Danh sách quota theo doanh nghiệp",
    "description": "Hệ thống phải liệt kê mức dùng của từng doanh nghiệp theo cursor, lọc được theo plan và status, và cho xem chi tiết một doanh nghiệp.",
    "priority": "Must",
-   "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformBillingService.java"
+   "status": "Chưa có",
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformBillingService.java"
   },
   {
    "code": "FR-PLATFORM-019",
    "title": "Xuất CSV billing",
    "description": "Hệ thống phải xuất billing của một tháng thành tệp CSV UTF-8 có BOM, xuống dòng CRLF, tên tệp kaori-billing-<tháng>.csv, lọc được theo plan và status.",
    "priority": "Should",
-   "status": "Đã có",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java"
+   "status": "Chưa có",
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java"
   },
   {
    "code": "FR-PLATFORM-020",
    "title": "Chạy tổng hợp billing thủ công",
    "description": "Hệ thống phải cho chạy ngay phép tổng hợp billing hằng ngày qua POST /api/v1/platform/billing/aggregate-now và trả 409 khi một lượt khác đang chạy; chưa có nút trên giao diện.",
    "priority": "Could",
-   "status": "Một phần",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java"
+   "status": "Chưa có",
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java"
   },
   {
    "code": "FR-PLATFORM-021",
    "title": "Bảng số liệu nền tảng",
    "description": "Hệ thống phải trả tổng số workspace, workspace active, người dùng, lượt chạy, lượt chạy hôm nay và trạng thái Ollama; hai trường kafka_lag và p95_latency_ms hiện là giá trị cố định.",
    "priority": "Should",
-   "status": "Một phần",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformStatsService.java"
+   "status": "Chưa có",
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformStatsService.java"
   },
   {
    "code": "FR-PLATFORM-022",
@@ -266,8 +266,8 @@
    "title": "Ghi audit hành động của admin",
    "description": "Hệ thống phải ghi sự kiện bật MFA, xác minh MFA, thách thức MFA khi đăng nhập và thu hồi phiên vào platform_admin_audit_log; chưa có endpoint hay màn hình để đọc nhật ký này.",
    "priority": "Should",
-   "status": "Một phần",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAdminAuditService.java"
+   "status": "Đã có",
+   "source": "backend/crates/kaori-db/src/audit.rs"
   },
   {
    "code": "FR-PLATFORM-024",
@@ -306,52 +306,52 @@
   {
    "code": "RULE-PLATFORM-01",
    "rule": "Mọi đường dẫn /api/v1/platform/** chỉ nhận JWT có vai trò SUPER_ADMIN, ADMIN hoặc SUPPORT và token_kind=platform; token của người dùng doanh nghiệp bị từ chối với mã AUTH.FORBIDDEN_ROLE hoặc AUTH.WRONG_TOKEN_KIND.",
-   "source": "services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java"
+   "source": "GIT:20003d49d6e3:services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java"
   },
   {
    "code": "RULE-PLATFORM-02",
    "rule": "Activation key gốc chỉ hiển thị một lần khi sinh; hệ thống chỉ lưu băm SHA-256 nên không thể xem lại key.",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java"
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java"
   },
   {
    "code": "RULE-PLATFORM-03",
    "rule": "Mỗi workspace sinh tối đa 20 activation key trong một giờ; vượt ngưỡng trả mã 429.",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java"
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java"
   },
   {
    "code": "RULE-PLATFORM-04",
    "rule": "Workspace chỉ có ba trạng thái active, inactive, suspended. Xoá workspace là xoá mềm: trạng thái chuyển sang inactive, dữ liệu giữ nguyên.",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"
   },
   {
    "code": "RULE-PLATFORM-05",
    "rule": "plan_code của workspace phải tồn tại trong bảng subscription_plans; mã không tồn tại bị từ chối với lỗi invalid-plan-code.",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"
   },
   {
    "code": "RULE-PLATFORM-06",
    "rule": "Bản ghi doanh nghiệp chỉ được tạo cùng workspace khi có khai báo ngành. Workspace chưa có bản ghi doanh nghiệp thì không mời được thành viên (409 enterprise-not-provisioned) và activation key của nó không kích hoạt được.",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java"
   },
   {
    "code": "RULE-PLATFORM-07",
    "rule": "MFA challenge token có hiệu lực 5 phút, cho tối đa 5 lần nhập mã và chỉ dùng được một lần; hết hạn hoặc hết lượt thì admin phải đăng nhập lại từ đầu.",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAuthService.java"
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAuthService.java"
   },
   {
    "code": "RULE-PLATFORM-08",
    "rule": "Admin chỉ xem và thu hồi được phiên của chính mình; lệnh thu hồi lọc theo cả session_id và admin_id.",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java"
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java"
   },
   {
    "code": "RULE-PLATFORM-09",
    "rule": "Trạng thái mức dùng xếp theo thứ tự: có overage thì là overage; từ 95% hạn mức là critical; từ 80% là warn; còn lại là normal. Cùng một hàm dùng cho trang billing nền tảng và tab billing của workspace.",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingMath.java"
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingMath.java"
   },
   {
    "code": "RULE-PLATFORM-10",
    "rule": "Không gỡ hoặc hạ vai trò MANAGER cuối cùng của một workspace từ phía platform; hệ thống trả 409 last-manager.",
-   "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceMemberService.java"
+   "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceMemberService.java"
   },
   {
    "code": "RULE-PLATFORM-11",

@@ -11,8 +11,21 @@ sinh sáu tài liệu (FDD, PRD, SRD, ENT, API, TC). Dữ liệu viết tay nên
 
 Nhờ vậy tài liệu nghiệp vụ không thể nói về thứ không tồn tại trong mã.
 """
+import functools
 import re
+import subprocess
 from .core import ROOT, SRC, read_json, read_text
+
+
+@functools.lru_cache(maxsize=None)
+def git_files(commit):
+    """Tệp có ở một commit (cho nguồn `GIT:<commit>:<đường dẫn>`: mã đã gỡ khỏi repo)."""
+    try:
+        out = subprocess.run(["git", "-c", f"safe.directory={ROOT.as_posix()}", "ls-tree", "-r", "--name-only", commit],
+                             cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return frozenset(out.splitlines())
 
 SNAPSHOT = ROOT / "infrastructure" / "postgres" / "schema_snapshot.txt"
 FE_APP = ROOT / "frontend" / "app"
@@ -116,6 +129,13 @@ def data_errors(model):
             errs.append(f"{where}: thiếu `source`")
         elif s.startswith("API:"):
             api(s[4:], where)
+        elif s.startswith("GIT:"):
+            commit, _, path = s[4:].partition(":")
+            files = git_files(commit)
+            if files is None:
+                errs.append(f"{where}: không đọc được commit `{commit}` (cần lịch sử git đầy đủ)")
+            elif path not in files:
+                errs.append(f"{where}: `{path}` không có ở commit `{commit}`")
         elif not (ROOT / s).exists():
             errs.append(f"{where}: nguồn không tồn tại `{s}`")
 

@@ -776,12 +776,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "373fb48079d9dcd00602e2c7f3ad7b6999f9697b9e67a06c058e1e9c45648676"
+  "updated": "2026-11-23",
+  "hash": "26c7892f9d10179617a54ff498bd91a6babcbed47b72aef76f0611839c013cfa"
  },
  "API-AI": {
   "history": [
@@ -1232,12 +1240,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-010 đã duyệt: thứ tự thực hiện (PLAN-GAPS mục 5); dọn chữ 'hoãn' còn sót về phần phân tích (REBUILD-RUST, GAP-022, R-02, ANALYSIS)",
     "change": "CHG-0008"
+   },
+   {
+    "version": "0.6.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.5.0",
+  "version": "0.6.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "1b8219ec5bba7a5975ce241e5c9ea0ca635f1a4fe554459b7d6d26849a67ef9c"
+  "updated": "2026-11-23",
+  "hash": "f8b6001a32abf26d92ab34355c5ab96a38212696eb5787d8e97339cb492d7605"
  },
  "CR": {
   "history": [
@@ -1880,12 +1896,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "045dd42bd04823f5c0204f60a8ac93bc604439f8eca31a7c33e678c5efd3792a"
+  "updated": "2026-11-23",
+  "hash": "9ad40bfe6a479858e6e0c7f461ff8222731b99088978fb705a49f2c3d618db8e"
  },
  "FDD-DOCS": {
   "history": [
@@ -1960,12 +1984,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "02d9765adaacabf9320a494a8b95db70e0531d13abbc03149e2954a91a402ef0"
+  "updated": "2026-11-23",
+  "hash": "45ef2955e64bb3cd3a556168a077f950fdb27c2364864a47bae230e3b98054bb"
  },
  "FDD-ORG": {
   "history": [
@@ -1992,12 +2024,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "7827b579814174a14b94830ad2b683688bf3ad621a26f86183553eae5620e4af"
+  "updated": "2026-11-23",
+  "hash": "bf1b974171bb143ebe7b1c9c3841bcac8b3b86a1c55828697837195c4d8553f6"
  },
  "FDD-PLATFORM": {
   "history": [
@@ -2032,12 +2072,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "e893a11a78a6ba992a82be79af6ede6573d94da9cb9a0a359de48963ed2a183f"
+  "updated": "2026-11-23",
+  "hash": "eff2282c9254c74acdf57c369614d2b001482c29b253ab097e042f0192d13fcb"
  },
  "FDD-WORKFLOW": {
   "history": [
@@ -2392,12 +2440,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "dc97bdccec53f89e9cf374bd20f2370c52b1640943d9170e494c3471e4421364"
+  "updated": "2026-11-23",
+  "hash": "6e9963a09dfd41679501ae9855ed16eeb691175d82ed6977a9a1b50fda41bb29"
  },
  "PLAN-GAPS": {
   "history": [
@@ -2592,12 +2648,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "56ff89f2b3fa1adb55d3cdae1d1ef4c675df0f063434d6b9bd5f09d28523c5ef"
+  "updated": "2026-11-23",
+  "hash": "736009b1efdd2349485c95b7dc7d86966e7a4776cbac5e558094ae3843f9dda1"
  },
  "PRD-DOCS": {
   "history": [
@@ -2632,12 +2696,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "f9182f31941523ad875a567e8a7830c2dcbd9e3b03e361b12e7e32651efdb746"
+  "updated": "2026-11-23",
+  "hash": "e7360c687d88e4d896bbed1aeb849bc1976fadbd0c83ba774054b2e399a3d4a0"
  },
  "PRD-ORG": {
   "history": [
@@ -2648,12 +2720,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "f227c431b60c42ffd8da0fd7e33965e3b08bbdd7003143f144d232a6d1123e2c"
+  "updated": "2026-11-23",
+  "hash": "631a59a92cf312376478f177cba595bb15a4748c699205dc1cb2746680ee5696"
  },
  "PRD-PLATFORM": {
   "history": [
@@ -2672,12 +2752,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "0b913c98281a6eb6a6cc27131e0e20998215c1f4d95a1dea72708c57b1670713"
+  "updated": "2026-11-23",
+  "hash": "ec4311fccb2be2537b0ef2ed7a475bc5437972575d968f03153653e41fc1cfb3"
  },
  "PRD-WORKFLOW": {
   "history": [
@@ -2832,12 +2920,20 @@
     "by": "Kaori",
     "note": "BASE B4b sửa theo hai lượt rà soát: kiểm hợp đồng thêm tham số truy vấn, Content-Type, 401; ghi chú nội bộ không lên đặc tả",
     "change": "CHG-0022"
+   },
+   {
+    "version": "0.10.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.9.0",
+  "version": "0.10.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "ab03afebde3c4338cab6383ce28f614f6f31f76365e79dd07709c15486eead05"
+  "hash": "853ae806d71a4b96477c55c6329d5ff8717ecaf1f690e95db29cd6afa0812abc"
  },
  "RELEASES": {
   "history": [
@@ -2896,12 +2992,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "417caba349adc5e1897d4dd4f557e664a58cccecc9b8655c17353d3d9ba43b65"
+  "updated": "2026-11-23",
+  "hash": "a139f37c43a559a600273e84c02e2703abae7b9327d5a6c699e5c3ae6b4f1f3e"
  },
  "SEC": {
   "history": [
@@ -3168,12 +3272,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "710f772017103daaab6b55c29e3d1ae51539ce9ba26fadb5ce8487478344f995"
+  "updated": "2026-11-23",
+  "hash": "f63383a5eb6429aadd72942ffe38372bb364f22fcb4c316d889130cdf42e2784"
  },
  "STAKEHOLDERS": {
   "history": [
@@ -3640,12 +3752,28 @@
     "by": "Kaori",
     "note": "VERSIONS: Product Owner duyệt thời hạn xử lý lỗ hổng",
     "change": "CHG-0024"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
+    "change": "CHG-0025"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: bỏ mục Java và Maven sau khi gỡ Java",
+    "change": "CHG-0026"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.4.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "c11940e79444627b8cb4dc81cf4120142dd9a54db509b1b62778725a5014e84a"
+  "hash": "b09049ca64dbca6cedebce1eb9f7cb6dfe75f3f24983ac3c8e25efa133fe243b"
  },
  "VR": {
   "history": [

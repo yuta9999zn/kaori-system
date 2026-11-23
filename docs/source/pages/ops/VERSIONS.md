@@ -43,7 +43,7 @@ Việc nên làm (chờ Product Owner duyệt, xem mục 8):
 
 - Ảnh `latest` hoặc không ghi tag: ghim đúng bản đang chạy.
 - Rust trong CI: ghim bằng `rust-toolchain.toml` ở `backend/`, đồng bộ với ảnh `rust:` trong `backend/Dockerfile`. Rust ra bản mới mỗi 6 tuần; nâng có chủ đích, không để tự trôi.
-- Ảnh nền chạy chính thức (Python, Node, Java, Debian) ghim một phần là chấp nhận được: bản vá bảo mật của hệ điều hành tự vào. Production nên ghim theo digest (`@sha256:…`) và để Dependabot nâng.
+- Ảnh nền chạy chính thức (Python, Node, Debian) ghim một phần là chấp nhận được: bản vá bảo mật của hệ điều hành tự vào. Production nên ghim theo digest (`@sha256:…`) và để Dependabot nâng.
 
 ## 4. Ảnh container
 
@@ -69,19 +69,15 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 
 {{macro:versions kind=library ecosystem=pip}}
 
-### 6.4 Các service Java
-
-**Đã gỡ khỏi dự án ngày 23/11/2026** ([[page:BASE]] D11, PR gỡ Java). Bảng dưới còn tới khi PR đó được gộp; sau đó mục này trống. Thư viện không ghi bản riêng do `spring-boot-starter-parent` quản (Spring Boot 3.2.x, [[page:ADR-0027]]).
-
-{{macro:versions kind=library ecosystem=maven}}
+Dự án không dùng Java ([[page:BASE]] D11): không thêm thư viện hay ảnh chạy trên JVM.
 
 ## 7. Biết tin lỗ hổng
 
 | Kênh | Bao phủ | Trạng thái |
 |---|---|---|
-| Cảnh báo Dependabot (Dependabot alerts) | Mọi hệ GitHub hiểu: Cargo, npm, pip, Maven, GitHub Actions. Kể cả thư viện gián tiếp trong tệp khoá. Nguồn: GitHub Advisory Database (gồm RustSec, PyPA, npm) | Bật ngày 23/11/2026 (trước đó tắt). Xem: tab Security → Dependabot |
+| Cảnh báo Dependabot (Dependabot alerts) | Mọi hệ GitHub hiểu: Cargo, npm, pip, Docker, GitHub Actions. Kể cả thư viện gián tiếp trong tệp khoá. Nguồn: GitHub Advisory Database (gồm RustSec, PyPA, npm) | Bật ngày 23/11/2026 (trước đó tắt). Xem: tab Security → Dependabot |
 | Bản vá bảo mật tự động (Dependabot security updates) | Tự mở PR nâng lên bản đã vá | Bật ngày 23/11/2026. GitHub còn báo `paused`: Dependabot tạm dừng khi lâu không ai xử lý PR của nó; merge hoặc đóng một PR Dependabot thì chạy lại |
-| Dependabot cập nhật định kỳ (`.github/dependabot.yml`) | PR hằng tuần cho từng hệ | Đang chạy cho Maven, pip (3 service), npm, Docker, GitHub Actions. **Chưa có** backend Rust (`cargo`), ảnh `backend/Dockerfile`, service `llm-gateway` |
+| Dependabot cập nhật định kỳ (`.github/dependabot.yml`) | PR hằng tuần cho từng hệ | Chạy cho Cargo (backend Rust), pip (4 service), npm, Docker, GitHub Actions |
 | Quét lỗ hổng trong CI (`security-audit.yml`) | `cargo audit` (Rust), `npm audit` (frontend), `pip-audit` (mọi requirements.txt). Chạy mỗi thứ Hai, khi một PR đổi tệp khai báo, và chạy tay khi có tin | Thêm cùng tài liệu này |
 | Nguồn tin của nhà phát triển | Spring Security, PostgreSQL, Next.js: bản tin bảo mật riêng | Người phụ trách hạ tầng theo dõi |
 
@@ -97,7 +93,7 @@ Chạy cả ba công cụ trên `main` (commit 20003d4). Đây là ảnh chụp 
 
 Các mục này cần một đợt vá theo mục 8, ưu tiên `next` (nghiêm trọng) và các service đang chạy.
 
-Maven và ảnh container chưa có bước quét trong CI. Maven dựa vào cảnh báo Dependabot. Ảnh container cần một máy quét ảnh, ví dụ Trivy; làm khi dựng bản triển khai production (B7).
+Ảnh container chưa có bước quét trong CI. Ảnh container cần một máy quét ảnh, ví dụ Trivy; làm khi dựng bản triển khai production (B7).
 
 ## 8. Xử lý một lỗ hổng
 
@@ -127,7 +123,6 @@ Các bước:
 | Rust | `cargo update -p <crate> --precise <bản>`; đổi khoảng trong `[workspace.dependencies]` nếu bản vá nằm ngoài khoảng | `backend/` |
 | npm | `npm install <gói>@<bản>`; gói gián tiếp: thêm `overrides` trong package.json | `frontend/` |
 | pip | Sửa `==<bản>` trong requirements.txt của service, build lại ảnh | `services/<tên>/` |
-| Maven | Sửa `<version>` của dependency; thư viện do Spring Boot quản: đặt property `<tên>.version` trong pom.xml, hoặc nâng bản vá của Spring Boot | `services/<tên>/pom.xml` |
 | Ảnh container | Sửa tag ở `FROM` hoặc `image:` | Dockerfile, docker-compose |
 | GitHub Actions | Sửa `@<bản>` | `.github/workflows/` |
 
@@ -141,4 +136,4 @@ Cập nhật định kỳ, ngoài vá lỗ hổng:
 
 - Hằng tuần: xem và merge PR của Dependabot. PR nào đổi phiên bản thì bước G11 của CI đỏ cho tới khi có người chạy `kdocs sync -m "Dependabot: <gói> <cũ> → <mới>"` trên nhánh đó và đẩy lên: đó là chỗ lần nâng bản được ghi vào nhật ký.
 - Hằng tháng: xem mục 3. Ghim dần những gì còn trôi.
-- Hằng quý: xem bản ngôn ngữ ở mục 2 (Rust, Python, Node, Java, PostgreSQL) so với lịch hết hỗ trợ của từng bản, và lên kế hoạch nâng trước khi bản đang dùng hết hỗ trợ.
+- Hằng quý: xem bản ngôn ngữ ở mục 2 (Rust, Python, Node, PostgreSQL) so với lịch hết hỗ trợ của từng bản, và lên kế hoạch nâng trước khi bản đang dùng hết hỗ trợ.

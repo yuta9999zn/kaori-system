@@ -2,11 +2,11 @@
 code: SRS-CONSENT
 title: "Đặc tả: đồng ý chính sách trước khi có tài khoản"
 doc_type: srs
-version: 0.2.0
+version: 0.3.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/pages/spec/SRS-CONSENT.md
-hash: sha256:710f772017103daaab6b55c29e3d1ae51539ce9ba26fadb5ce8487478344f995
+hash: sha256:f63383a5eb6429aadd72942ffe38372bb364f22fcb4c316d889130cdf42e2784
 ---
 
 # Đặc tả: đồng ý chính sách trước khi có tài khoản
@@ -125,7 +125,7 @@ Mã lỗi mới, theo [ERR-LOG](ERR-LOG.md): `POLICY.CONSENT_REQUIRED` (lớp `f
 | Phát hành phiên bản ở cổng quản trị | S2 |
 | Rút lại sự đồng ý, xuất bằng chứng | S3 |
 
-Tính năng nằm ở lớp xác thực nên được cài đặt một lần trong bản Rust, không cài vào auth-service Java sắp bị xoá. Nếu cần bật sớm trên hệ thống hiện tại, đó là một change request riêng.
+Tính năng nằm ở lớp xác thực nên được cài đặt một lần trong bản Rust, không cài vào auth-service Java (đã xoá ngày 23/11/2026). Nếu cần bật sớm trên hệ thống hiện tại, đó là một change request riêng.
 
 ## 9. Câu hỏi mở
 

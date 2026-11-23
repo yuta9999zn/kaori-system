@@ -2,11 +2,11 @@
 code: REBUILD-RUST
 title: "Kế hoạch xây lại: backend Rust, frontend Next.js"
 doc_type: plan
-version: 0.9.0
+version: 0.10.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/architecture/REBUILD-RUST.md
-hash: sha256:ab03afebde3c4338cab6383ce28f614f6f31f76365e79dd07709c15486eead05
+hash: sha256:853ae806d71a4b96477c55c6329d5ff8717ecaf1f690e95db29cd6afa0812abc
 ---
 
 # Kế hoạch xây lại: backend Rust, frontend Next.js
@@ -21,8 +21,8 @@ hash: sha256:ab03afebde3c4338cab6383ce28f614f6f31f76365e79dd07709c15486eead05
 
 | Service | Ngôn ngữ | Dòng mã | Dòng kiểm thử | Việc |
 |---|---|---|---|---|
-| api-gateway | Java | 1.114 | 1.376 | Kiểm JWT, định tuyến, phân quyền cổng admin |
-| auth-service | Java | 13.915 | 13.147 | Đăng nhập, MFA, SSO, workspace, admin nền tảng, billing |
+| api-gateway | Java (đã xoá 23/11/2026, [BASE](BASE.md) D11) | 1.114 | 1.376 | Kiểm JWT, định tuyến, phân quyền cổng admin |
+| auth-service | Java (đã xoá 23/11/2026, [BASE](BASE.md) D11) | 13.915 | 13.147 | Đăng nhập, MFA, SSO, workspace, admin nền tảng, billing |
 | data-pipeline | Python | 14.549 | 13.280 | Tải lên, Bronze, nhận diện cột, làm sạch, chất lượng |
 | ai-orchestrator | Python | 73.517 | 55.151 | Phân tích, workflow, tài liệu, chat, tuân thủ, báo cáo |
 | llm-gateway | Python | 6.324 | 5.524 | Cửa duy nhất gọi LLM |
@@ -182,6 +182,6 @@ Product Owner chốt theo đề xuất:
 |---|---|---|
 | R1 | Mã Rust đặt ở đâu? | Cùng repo, thư mục `backend/`; `services/` bị xoá dần theo lát cắt |
 | R2 | Một tiến trình hay nhiều service? | Một chương trình (modular monolith), ranh giới giữ bằng crate. Khi triển khai, cùng một image chạy ở hai vai `api` và `worker`; xem [DEPLOY-AWS](DEPLOY-AWS.md) |
-| R3 | Có giữ Kafka không? | Bỏ. Sự kiện đi qua bảng hàng đợi trong Postgres, Redis Streams, và SQS khi lên AWS |
+| R3 | Có giữ Kafka không? | Bỏ. Sự kiện đi qua bảng hàng đợi trong Postgres, Redis Streams, và SQS khi lên AWS. Kafka, ZooKeeper, kafka-ui đã gỡ khỏi `docker-compose` ngày 23/11/2026 ([BASE](BASE.md) D11) |
 | R4 | Schema: giữ 148 tệp migration hay gộp? | Gộp thành một bản gốc tại MIG-151 cho hệ thống mới; tệp cũ đưa vào lưu trữ. **Đã thay bởi [BASE](BASE.md) D2 (23/11/2026): schema mới từ cơ sở dữ liệu trống, không gộp** |
 | R5 | Phần phân tích xây sau bằng gì? | Rust với polars; xác nhận lại khi tới lát đó |

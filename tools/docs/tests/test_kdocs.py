@@ -147,7 +147,8 @@ class Inventory(unittest.TestCase):
 
     def test_the_repository_scan_finds_every_ecosystem(self):
         ecos = {i["ecosystem"] for i in INV.scan()}
-        self.assertTrue({"rust", "npm", "pip", "maven", "docker", "github"} <= ecos, ecos)
+        self.assertTrue({"rust", "npm", "pip", "docker", "github"} <= ecos, ecos)
+        self.assertNotIn("maven", ecos, "dự án không dùng Java (BASE D11)")
 
 
 if __name__ == "__main__":

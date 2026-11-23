@@ -28,65 +28,334 @@
     "Danh sách khách hàng có rủi ro và chỉ số North Star — thuộc phân hệ CUSTOMER"
   ],
   "actors": [
-    {"role": "MANAGER", "can": "Xem nhật ký quyết định, ghi đè và thu hồi ghi đè; tạo/sửa/xoá rủi ro, quy tắc cảnh báo và OKR; sinh và phân phối báo cáo"},
-    {"role": "OPERATOR", "can": "Xem nhật ký quyết định, đánh dấu đã hành động; xem rủi ro, cảnh báo, OKR (chỉ đọc); sinh và xem báo cáo"},
-    {"role": "ANALYST", "can": "Tra cứu và xuất nhật ký quyết định ra CSV, yêu cầu AI giải thích quyết định; xuất sổ rủi ro ra CSV; xem OKR và báo cáo"},
-    {"role": "VIEWER", "can": "Xem nhật ký quyết định, sổ rủi ro, lịch sử cảnh báo, OKR và báo cáo (chỉ đọc đối với rủi ro, cảnh báo, OKR)"}
+    {
+      "role": "MANAGER",
+      "can": "Xem nhật ký quyết định, ghi đè và thu hồi ghi đè; tạo/sửa/xoá rủi ro, quy tắc cảnh báo và OKR; sinh và phân phối báo cáo"
+    },
+    {
+      "role": "OPERATOR",
+      "can": "Xem nhật ký quyết định, đánh dấu đã hành động; xem rủi ro, cảnh báo, OKR (chỉ đọc); sinh và xem báo cáo"
+    },
+    {
+      "role": "ANALYST",
+      "can": "Tra cứu và xuất nhật ký quyết định ra CSV, yêu cầu AI giải thích quyết định; xuất sổ rủi ro ra CSV; xem OKR và báo cáo"
+    },
+    {
+      "role": "VIEWER",
+      "can": "Xem nhật ký quyết định, sổ rủi ro, lịch sử cảnh báo, OKR và báo cáo (chỉ đọc đối với rủi ro, cảnh báo, OKR)"
+    }
   ],
   "process": [
-    {"actor": "Hệ thống", "step": "Mỗi khi pipeline hoặc AI ra một quyết định tự động, ghi một dòng vào decision_audit_log kèm confidence, method, alternatives và reasoning", "ref": "UC-DECISION-01"},
-    {"actor": "Người dùng", "step": "Mở nhật ký quyết định, lọc theo loại / thời gian / từ khoá để tìm quyết định cần xem", "ref": "/p2/decisions"},
-    {"actor": "Người dùng", "step": "Mở chi tiết một quyết định, xem độ tin cậy, phương án thay thế và yêu cầu AI giải thích", "ref": "/p2/decisions/[id]"},
-    {"actor": "Người dùng", "step": "Nếu không đồng ý, ghi đè bằng giá trị đúng kèm lý do; nếu đã xử lý, đánh dấu đã hành động", "ref": "UC-DECISION-02"},
-    {"actor": "Hệ thống", "step": "Lưu ghi đè vào decision_overrides (chỉ thêm) và phát event kaori.feedback.actions", "ref": "UC-DECISION-02"},
-    {"actor": "Người dùng", "step": "Ghi nhận rủi ro phát sinh vào sổ rủi ro với likelihood, impact, người phụ trách và kế hoạch giảm thiểu", "ref": "/p2/risks"},
-    {"actor": "Hệ thống", "step": "Tính điểm và mức độ rủi ro, hiển thị trên ma trận 5×5", "ref": "UC-DECISION-04"},
-    {"actor": "Người dùng", "step": "Đặt mục tiêu OKR theo quý và cập nhật tiến độ key result", "ref": "/p2/strategy/okr"},
-    {"actor": "AI", "step": "Sinh báo cáo từ mẫu và các lần phân tích gần nhất qua llm-gateway", "ref": "UC-DECISION-08"},
-    {"actor": "Người dùng", "step": "Gửi báo cáo đã hoàn tất cho người nhận qua email", "ref": "/p2/reports/distribution"}
+    {
+      "actor": "Hệ thống",
+      "step": "Mỗi khi pipeline hoặc AI ra một quyết định tự động, ghi một dòng vào decision_audit_log kèm confidence, method, alternatives và reasoning",
+      "ref": "UC-DECISION-01"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Mở nhật ký quyết định, lọc theo loại / thời gian / từ khoá để tìm quyết định cần xem",
+      "ref": "/p2/decisions"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Mở chi tiết một quyết định, xem độ tin cậy, phương án thay thế và yêu cầu AI giải thích",
+      "ref": "/p2/decisions/[id]"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Nếu không đồng ý, ghi đè bằng giá trị đúng kèm lý do; nếu đã xử lý, đánh dấu đã hành động",
+      "ref": "UC-DECISION-02"
+    },
+    {
+      "actor": "Hệ thống",
+      "step": "Lưu ghi đè vào decision_overrides (chỉ thêm) và phát event kaori.feedback.actions",
+      "ref": "UC-DECISION-02"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Ghi nhận rủi ro phát sinh vào sổ rủi ro với likelihood, impact, người phụ trách và kế hoạch giảm thiểu",
+      "ref": "/p2/risks"
+    },
+    {
+      "actor": "Hệ thống",
+      "step": "Tính điểm và mức độ rủi ro, hiển thị trên ma trận 5×5",
+      "ref": "UC-DECISION-04"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Đặt mục tiêu OKR theo quý và cập nhật tiến độ key result",
+      "ref": "/p2/strategy/okr"
+    },
+    {
+      "actor": "AI",
+      "step": "Sinh báo cáo từ mẫu và các lần phân tích gần nhất qua llm-gateway",
+      "ref": "UC-DECISION-08"
+    },
+    {
+      "actor": "Người dùng",
+      "step": "Gửi báo cáo đã hoàn tất cho người nhận qua email",
+      "ref": "/p2/reports/distribution"
+    }
   ],
   "requirements": [
-    {"code": "FR-DECISION-001", "title": "Ghi nhật ký mọi quyết định tự động", "description": "Hệ thống phải ghi một dòng vào decision_audit_log cho mỗi quyết định tự động, gồm decision_type, subject, chosen_value, confidence, method, alternatives và reasoning.", "priority": "Must", "status": "Đã có", "source": "services/ai-orchestrator/shared/audit.py"},
-    {"code": "FR-DECISION-002", "title": "Nhật ký quyết định bất biến", "description": "Hệ thống phải chặn mọi lệnh UPDATE và DELETE trên decision_audit_log ở tầng cơ sở dữ liệu.", "priority": "Must", "status": "Đã có", "source": "infrastructure/postgres/migrations/001_init.sql"},
-    {"code": "FR-DECISION-003", "title": "Liệt kê quyết định phân trang cursor", "description": "Hệ thống phải trả danh sách quyết định của tenant theo cursor (mặc định 50, tối đa 500 dòng mỗi trang), lọc được theo type, from, to và từ khoá q.", "priority": "Must", "status": "Đã có", "source": "API: GET /decisions"},
-    {"code": "FR-DECISION-004", "title": "Xuất nhật ký quyết định ra CSV", "description": "Hệ thống phải xuất nhật ký quyết định theo bộ lọc hiện tại ra CSV UTF-8 có BOM, tối đa 10.000 dòng, và gắn header X-Export-Truncated khi bị cắt.", "priority": "Should", "status": "Đã có", "source": "API: GET /decisions/export.csv"},
-    {"code": "FR-DECISION-005", "title": "Xem chi tiết quyết định", "description": "Hệ thống phải trả chi tiết một quyết định kèm toàn bộ lịch sử ghi đè, và trả 404 khi quyết định không thuộc tenant.", "priority": "Must", "status": "Đã có", "source": "API: GET /decisions/{decision_id}"},
-    {"code": "FR-DECISION-006", "title": "Đánh dấu quyết định đã hành động", "description": "Hệ thống phải cho bật/tắt cờ is_actioned của một quyết định kèm ghi chú tối đa 2.000 ký tự, lưu theo kiểu UPSERT vào decision_actions.", "priority": "Should", "status": "Đã có", "source": "API: POST /decisions/{decision_id}/action"},
-    {"code": "FR-DECISION-007", "title": "Ghi đè quyết định của AI", "description": "Hệ thống phải cho người dùng ghi đè một quyết định bằng giá trị đúng (tối đa 500 ký tự) và lý do bắt buộc (tối đa 2.000 ký tự), lưu thành dòng mới và phát event kaori.feedback.actions.", "priority": "Must", "status": "Đã có", "source": "API: POST /decisions/{decision_id}/override"},
-    {"code": "FR-DECISION-008", "title": "Thu hồi ghi đè", "description": "Hệ thống phải cho thu hồi một ghi đè còn hiệu lực và trả 409 nếu ghi đè đó đã bị thu hồi trước đó.", "priority": "Should", "status": "Đã có", "source": "API: POST /decisions/{decision_id}/override/{override_id}/revoke"},
-    {"code": "FR-DECISION-009", "title": "Giải thích quyết định bằng AI", "description": "Hệ thống phải sinh danh sách top factors, narrative và giải thích độ tin cậy cho một quyết định qua llm-gateway; kết quả không được lưu lại.", "priority": "Should", "status": "Đã có", "source": "API: POST /explainability/explain"},
-    {"code": "FR-DECISION-010", "title": "Quản lý sổ đăng ký rủi ro", "description": "Hệ thống phải cho liệt kê, xem, tạo, sửa, xoá mềm rủi ro theo tenant, lọc theo status, severity, category, và trả số rủi ro theo từng mức độ.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java"},
-    {"code": "FR-DECISION-011", "title": "Tự tính điểm và mức rủi ro", "description": "Hệ thống phải tự tính score = likelihood × impact và suy ra severity bằng trigger cơ sở dữ liệu trên mỗi lần thêm hoặc sửa rủi ro.", "priority": "Must", "status": "Đã có", "source": "infrastructure/postgres/migrations/033_risk_items.sql"},
-    {"code": "FR-DECISION-012", "title": "Xuất sổ rủi ro ra tệp", "description": "Hệ thống phải cho xuất sổ rủi ro theo bộ lọc và cột đã chọn; hiện chỉ có CSV sinh phía trình duyệt, chưa có endpoint export, PDF và gửi email.", "priority": "Should", "status": "Một phần", "source": "frontend/components/p2/templates/f039-risks-export.tsx"},
-    {"code": "FR-DECISION-013", "title": "Quản lý quy tắc cảnh báo", "description": "Hệ thống phải cho liệt kê, tạo, sửa, xoá mềm quy tắc cảnh báo theo tenant và liệt kê lịch sử cảnh báo; hiện quy tắc tự đặt chỉ được lưu, chưa có dispatcher nào đánh giá chúng để bắn cảnh báo.", "priority": "Must", "status": "Một phần", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseAlertController.java"},
-    {"code": "FR-DECISION-014", "title": "Cảnh báo ngưỡng quota billing", "description": "Hệ thống phải gửi email cảnh báo khi tenant lần đầu vượt 80% hoặc 95% quota trong tháng billing, tôn trọng cooldown 6 giờ và ghi alert_events cho cả lần bắn lẫn lần bị chặn.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingAlertService.java"},
-    {"code": "FR-DECISION-015", "title": "Xử lý từng cảnh báo", "description": "Hệ thống phải cho người dùng xác nhận, đóng, tạm hoãn và bình luận trên một cảnh báo đã bắn.", "priority": "Could", "status": "Chưa có", "source": "frontend/components/p2/templates/63-alert-detail.tsx"},
-    {"code": "FR-DECISION-016", "title": "Quản lý OKR theo quý", "description": "Hệ thống phải cho tạo, sửa, xoá mềm objective cùng 1–10 key result theo quý, cập nhật current_value của từng key result và trả tổng quan số objective theo trạng thái.", "priority": "Must", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseOkrController.java"},
-    {"code": "FR-DECISION-017", "title": "Tự tính trạng thái OKR", "description": "Hệ thống phải tự tính trạng thái objective (on_track, at_risk, off_track) từ độ trễ giữa phần quý đã trôi qua và tiến độ trung bình của key result mỗi lần lưu.", "priority": "Should", "status": "Đã có", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java"},
-    {"code": "FR-DECISION-018", "title": "Liên kết OKR với workflow", "description": "Hệ thống phải cho gắn một workflow vào một OKR kèm trọng số đóng góp; backend đã có nhưng màn hình OKR chưa gọi.", "priority": "Could", "status": "Một phần", "source": "API: POST /p2/strategy/okr/{okr_id}/link-workflow"},
-    {"code": "FR-DECISION-019", "title": "Lộ trình chiến lược và họp đánh giá", "description": "Hệ thống phải hiển thị milestone của các initiative theo thời gian và lịch họp đánh giá kèm gói insight do AI chuẩn bị.", "priority": "Could", "status": "Chưa có", "source": "frontend/components/p2/templates/54-strategy-timeline.tsx"},
-    {"code": "FR-DECISION-020", "title": "Sinh báo cáo tự động bằng AI", "description": "Hệ thống phải nhận yêu cầu sinh báo cáo từ một mẫu, trả 202 kèm report_id ngay, chạy nền qua llm-gateway và chuyển trạng thái sang ready hoặc failed.", "priority": "Must", "status": "Đã có", "source": "API: POST /reports/generate"},
-    {"code": "FR-DECISION-021", "title": "Danh sách và chi tiết báo cáo", "description": "Hệ thống phải trả danh sách báo cáo của tenant theo cursor và chi tiết từng báo cáo kèm trạng thái.", "priority": "Must", "status": "Đã có", "source": "API: GET /reports"},
-    {"code": "FR-DECISION-022", "title": "Xuất báo cáo PDF", "description": "Hệ thống phải xuất báo cáo ở trạng thái ready ra PDF và trả 409 với báo cáo chưa hoàn tất; backend đã có nhưng chưa màn hình nào gọi.", "priority": "Should", "status": "Một phần", "source": "API: GET /reports/{report_id}/export.pdf"},
-    {"code": "FR-DECISION-023", "title": "Phân phối báo cáo qua email", "description": "Hệ thống phải gửi một báo cáo đã ready tới tối đa 50 địa chỉ email mỗi lần, ghi một dòng report_distributions cho mỗi người nhận và trả lịch sử gửi kèm trạng thái outbox.", "priority": "Should", "status": "Đã có", "source": "API: POST /reports/{report_id}/distribute"},
-    {"code": "FR-DECISION-024", "title": "Trình dựng báo cáo và thư viện mẫu", "description": "Hệ thống phải cho người dùng dựng báo cáo từ các khối, lưu thành mẫu của workspace và nhân bản mẫu có sẵn.", "priority": "Could", "status": "Chưa có", "source": "frontend/components/p2/templates/49-report-builder.tsx"},
-    {"code": "FR-DECISION-025", "title": "Lập lịch báo cáo định kỳ", "description": "Hệ thống phải tự chạy lại báo cáo theo chu kỳ người dùng chọn; hiện tham số cadence chỉ được chuyển vào prompt, chưa có scheduler.", "priority": "Could", "status": "Chưa có", "source": "frontend/components/p2/templates/48-report-auto.tsx"}
+    {
+      "code": "FR-DECISION-001",
+      "title": "Ghi nhật ký mọi quyết định tự động",
+      "description": "Hệ thống phải ghi một dòng vào decision_audit_log cho mỗi quyết định tự động, gồm decision_type, subject, chosen_value, confidence, method, alternatives và reasoning.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "services/ai-orchestrator/shared/audit.py"
+    },
+    {
+      "code": "FR-DECISION-002",
+      "title": "Nhật ký quyết định bất biến",
+      "description": "Hệ thống phải chặn mọi lệnh UPDATE và DELETE trên decision_audit_log ở tầng cơ sở dữ liệu.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "infrastructure/postgres/migrations/001_init.sql"
+    },
+    {
+      "code": "FR-DECISION-003",
+      "title": "Liệt kê quyết định phân trang cursor",
+      "description": "Hệ thống phải trả danh sách quyết định của tenant theo cursor (mặc định 50, tối đa 500 dòng mỗi trang), lọc được theo type, from, to và từ khoá q.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: GET /decisions"
+    },
+    {
+      "code": "FR-DECISION-004",
+      "title": "Xuất nhật ký quyết định ra CSV",
+      "description": "Hệ thống phải xuất nhật ký quyết định theo bộ lọc hiện tại ra CSV UTF-8 có BOM, tối đa 10.000 dòng, và gắn header X-Export-Truncated khi bị cắt.",
+      "priority": "Should",
+      "status": "Đã có",
+      "source": "API: GET /decisions/export.csv"
+    },
+    {
+      "code": "FR-DECISION-005",
+      "title": "Xem chi tiết quyết định",
+      "description": "Hệ thống phải trả chi tiết một quyết định kèm toàn bộ lịch sử ghi đè, và trả 404 khi quyết định không thuộc tenant.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: GET /decisions/{decision_id}"
+    },
+    {
+      "code": "FR-DECISION-006",
+      "title": "Đánh dấu quyết định đã hành động",
+      "description": "Hệ thống phải cho bật/tắt cờ is_actioned của một quyết định kèm ghi chú tối đa 2.000 ký tự, lưu theo kiểu UPSERT vào decision_actions.",
+      "priority": "Should",
+      "status": "Đã có",
+      "source": "API: POST /decisions/{decision_id}/action"
+    },
+    {
+      "code": "FR-DECISION-007",
+      "title": "Ghi đè quyết định của AI",
+      "description": "Hệ thống phải cho người dùng ghi đè một quyết định bằng giá trị đúng (tối đa 500 ký tự) và lý do bắt buộc (tối đa 2.000 ký tự), lưu thành dòng mới và phát event kaori.feedback.actions.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: POST /decisions/{decision_id}/override"
+    },
+    {
+      "code": "FR-DECISION-008",
+      "title": "Thu hồi ghi đè",
+      "description": "Hệ thống phải cho thu hồi một ghi đè còn hiệu lực và trả 409 nếu ghi đè đó đã bị thu hồi trước đó.",
+      "priority": "Should",
+      "status": "Đã có",
+      "source": "API: POST /decisions/{decision_id}/override/{override_id}/revoke"
+    },
+    {
+      "code": "FR-DECISION-009",
+      "title": "Giải thích quyết định bằng AI",
+      "description": "Hệ thống phải sinh danh sách top factors, narrative và giải thích độ tin cậy cho một quyết định qua llm-gateway; kết quả không được lưu lại.",
+      "priority": "Should",
+      "status": "Đã có",
+      "source": "API: POST /explainability/explain"
+    },
+    {
+      "code": "FR-DECISION-010",
+      "title": "Quản lý sổ đăng ký rủi ro",
+      "description": "Hệ thống phải cho liệt kê, xem, tạo, sửa, xoá mềm rủi ro theo tenant, lọc theo status, severity, category, và trả số rủi ro theo từng mức độ.",
+      "priority": "Must",
+      "status": "Chưa có",
+      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java"
+    },
+    {
+      "code": "FR-DECISION-011",
+      "title": "Tự tính điểm và mức rủi ro",
+      "description": "Hệ thống phải tự tính score = likelihood × impact và suy ra severity bằng trigger cơ sở dữ liệu trên mỗi lần thêm hoặc sửa rủi ro.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "infrastructure/postgres/migrations/033_risk_items.sql"
+    },
+    {
+      "code": "FR-DECISION-012",
+      "title": "Xuất sổ rủi ro ra tệp",
+      "description": "Hệ thống phải cho xuất sổ rủi ro theo bộ lọc và cột đã chọn; hiện chỉ có CSV sinh phía trình duyệt, chưa có endpoint export, PDF và gửi email.",
+      "priority": "Should",
+      "status": "Một phần",
+      "source": "frontend/components/p2/templates/f039-risks-export.tsx"
+    },
+    {
+      "code": "FR-DECISION-013",
+      "title": "Quản lý quy tắc cảnh báo",
+      "description": "Hệ thống phải cho liệt kê, tạo, sửa, xoá mềm quy tắc cảnh báo theo tenant và liệt kê lịch sử cảnh báo; hiện quy tắc tự đặt chỉ được lưu, chưa có dispatcher nào đánh giá chúng để bắn cảnh báo.",
+      "priority": "Must",
+      "status": "Chưa có",
+      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseAlertController.java"
+    },
+    {
+      "code": "FR-DECISION-014",
+      "title": "Cảnh báo ngưỡng quota billing",
+      "description": "Hệ thống phải gửi email cảnh báo khi tenant lần đầu vượt 80% hoặc 95% quota trong tháng billing, tôn trọng cooldown 6 giờ và ghi alert_events cho cả lần bắn lẫn lần bị chặn.",
+      "priority": "Must",
+      "status": "Chưa có",
+      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingAlertService.java"
+    },
+    {
+      "code": "FR-DECISION-015",
+      "title": "Xử lý từng cảnh báo",
+      "description": "Hệ thống phải cho người dùng xác nhận, đóng, tạm hoãn và bình luận trên một cảnh báo đã bắn.",
+      "priority": "Could",
+      "status": "Chưa có",
+      "source": "frontend/components/p2/templates/63-alert-detail.tsx"
+    },
+    {
+      "code": "FR-DECISION-016",
+      "title": "Quản lý OKR theo quý",
+      "description": "Hệ thống phải cho tạo, sửa, xoá mềm objective cùng 1–10 key result theo quý, cập nhật current_value của từng key result và trả tổng quan số objective theo trạng thái.",
+      "priority": "Must",
+      "status": "Chưa có",
+      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseOkrController.java"
+    },
+    {
+      "code": "FR-DECISION-017",
+      "title": "Tự tính trạng thái OKR",
+      "description": "Hệ thống phải tự tính trạng thái objective (on_track, at_risk, off_track) từ độ trễ giữa phần quý đã trôi qua và tiến độ trung bình của key result mỗi lần lưu.",
+      "priority": "Should",
+      "status": "Chưa có",
+      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java"
+    },
+    {
+      "code": "FR-DECISION-018",
+      "title": "Liên kết OKR với workflow",
+      "description": "Hệ thống phải cho gắn một workflow vào một OKR kèm trọng số đóng góp; backend đã có nhưng màn hình OKR chưa gọi.",
+      "priority": "Could",
+      "status": "Một phần",
+      "source": "API: POST /p2/strategy/okr/{okr_id}/link-workflow"
+    },
+    {
+      "code": "FR-DECISION-019",
+      "title": "Lộ trình chiến lược và họp đánh giá",
+      "description": "Hệ thống phải hiển thị milestone của các initiative theo thời gian và lịch họp đánh giá kèm gói insight do AI chuẩn bị.",
+      "priority": "Could",
+      "status": "Chưa có",
+      "source": "frontend/components/p2/templates/54-strategy-timeline.tsx"
+    },
+    {
+      "code": "FR-DECISION-020",
+      "title": "Sinh báo cáo tự động bằng AI",
+      "description": "Hệ thống phải nhận yêu cầu sinh báo cáo từ một mẫu, trả 202 kèm report_id ngay, chạy nền qua llm-gateway và chuyển trạng thái sang ready hoặc failed.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: POST /reports/generate"
+    },
+    {
+      "code": "FR-DECISION-021",
+      "title": "Danh sách và chi tiết báo cáo",
+      "description": "Hệ thống phải trả danh sách báo cáo của tenant theo cursor và chi tiết từng báo cáo kèm trạng thái.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "API: GET /reports"
+    },
+    {
+      "code": "FR-DECISION-022",
+      "title": "Xuất báo cáo PDF",
+      "description": "Hệ thống phải xuất báo cáo ở trạng thái ready ra PDF và trả 409 với báo cáo chưa hoàn tất; backend đã có nhưng chưa màn hình nào gọi.",
+      "priority": "Should",
+      "status": "Một phần",
+      "source": "API: GET /reports/{report_id}/export.pdf"
+    },
+    {
+      "code": "FR-DECISION-023",
+      "title": "Phân phối báo cáo qua email",
+      "description": "Hệ thống phải gửi một báo cáo đã ready tới tối đa 50 địa chỉ email mỗi lần, ghi một dòng report_distributions cho mỗi người nhận và trả lịch sử gửi kèm trạng thái outbox.",
+      "priority": "Should",
+      "status": "Đã có",
+      "source": "API: POST /reports/{report_id}/distribute"
+    },
+    {
+      "code": "FR-DECISION-024",
+      "title": "Trình dựng báo cáo và thư viện mẫu",
+      "description": "Hệ thống phải cho người dùng dựng báo cáo từ các khối, lưu thành mẫu của workspace và nhân bản mẫu có sẵn.",
+      "priority": "Could",
+      "status": "Chưa có",
+      "source": "frontend/components/p2/templates/49-report-builder.tsx"
+    },
+    {
+      "code": "FR-DECISION-025",
+      "title": "Lập lịch báo cáo định kỳ",
+      "description": "Hệ thống phải tự chạy lại báo cáo theo chu kỳ người dùng chọn; hiện tham số cadence chỉ được chuyển vào prompt, chưa có scheduler.",
+      "priority": "Could",
+      "status": "Chưa có",
+      "source": "frontend/components/p2/templates/48-report-auto.tsx"
+    }
   ],
   "rules": [
-    {"code": "RULE-DECISION-01", "rule": "decision_audit_log chỉ được thêm, không được sửa hay xoá; RULE của Postgres biến UPDATE/DELETE thành không làm gì.", "source": "infrastructure/postgres/migrations/001_init.sql"},
-    {"code": "RULE-DECISION-02", "rule": "Ghi audit là best-effort: lỗi khi ghi chỉ được log, không làm hỏng luồng nghiệp vụ chính; lời gọi không có enterprise_id thì bỏ qua không ghi; văn bản dài bị cắt còn 4.000 ký tự.", "source": "services/ai-orchestrator/shared/audit.py"},
-    {"code": "RULE-DECISION-03", "rule": "Ghi đè là chỉ-thêm: một quyết định có thể có nhiều ghi đè, bản mới nhất chưa bị thu hồi là bản có hiệu lực; mỗi ghi đè chỉ thu hồi được một lần (lần sau trả 409).", "source": "services/ai-orchestrator/routers/decisions.py"},
-    {"code": "RULE-DECISION-04", "rule": "Lỗi phát event Kafka không làm huỷ dòng ghi đè hay dòng đã-hành-động đã lưu.", "source": "services/ai-orchestrator/routers/decisions.py"},
-    {"code": "RULE-DECISION-05", "rule": "Một lần xuất CSV nhật ký quyết định tối đa 10.000 dòng; vượt ngưỡng thì cắt và báo qua header X-Export-Truncated.", "source": "services/ai-orchestrator/routers/decisions.py"},
-    {"code": "RULE-DECISION-06", "rule": "Rủi ro: likelihood và impact là số nguyên 1–5; score = likelihood × impact; severity = critical khi score ≥ 15, high khi ≥ 9, medium khi ≥ 5, còn lại low. Ứng dụng không tự đặt score/severity.", "source": "infrastructure/postgres/migrations/033_risk_items.sql"},
-    {"code": "RULE-DECISION-07", "rule": "Chỉ vai trò MANAGER được tạo, sửa, xoá rủi ro, quy tắc cảnh báo và OKR; các vai trò khác chỉ đọc. Xoá là xoá mềm.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java"},
-    {"code": "RULE-DECISION-08", "rule": "Quy tắc cảnh báo v0 chỉ nhận metric billing_quota_pct, kênh email, toán tử gt/gte/lt/lte/eq, ngưỡng ≥ 0, cooldown 0–86.400 giây, tên ≤ 120 ký tự.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/AlertRuleService.java"},
-    {"code": "RULE-DECISION-09", "rule": "OKR: quý viết dạng 'Q[1-4] YYYY'; mỗi objective có 1–10 key result với target > 0; trạng thái theo độ trễ = phần quý đã trôi qua − tiến độ trung bình: ≤ 5% on_track, ≤ 15% at_risk, lớn hơn là off_track.", "source": "services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java"},
-    {"code": "RULE-DECISION-10", "rule": "Chỉ báo cáo ở trạng thái ready mới được phân phối hoặc xuất PDF; mỗi lần phân phối tối đa 50 người nhận sau khi khử trùng lặp.", "source": "services/ai-orchestrator/reports/service.py"}
+    {
+      "code": "RULE-DECISION-01",
+      "rule": "decision_audit_log chỉ được thêm, không được sửa hay xoá; RULE của Postgres biến UPDATE/DELETE thành không làm gì.",
+      "source": "infrastructure/postgres/migrations/001_init.sql"
+    },
+    {
+      "code": "RULE-DECISION-02",
+      "rule": "Ghi audit là best-effort: lỗi khi ghi chỉ được log, không làm hỏng luồng nghiệp vụ chính; lời gọi không có enterprise_id thì bỏ qua không ghi; văn bản dài bị cắt còn 4.000 ký tự.",
+      "source": "services/ai-orchestrator/shared/audit.py"
+    },
+    {
+      "code": "RULE-DECISION-03",
+      "rule": "Ghi đè là chỉ-thêm: một quyết định có thể có nhiều ghi đè, bản mới nhất chưa bị thu hồi là bản có hiệu lực; mỗi ghi đè chỉ thu hồi được một lần (lần sau trả 409).",
+      "source": "services/ai-orchestrator/routers/decisions.py"
+    },
+    {
+      "code": "RULE-DECISION-04",
+      "rule": "Lỗi phát event Kafka không làm huỷ dòng ghi đè hay dòng đã-hành-động đã lưu.",
+      "source": "services/ai-orchestrator/routers/decisions.py"
+    },
+    {
+      "code": "RULE-DECISION-05",
+      "rule": "Một lần xuất CSV nhật ký quyết định tối đa 10.000 dòng; vượt ngưỡng thì cắt và báo qua header X-Export-Truncated.",
+      "source": "services/ai-orchestrator/routers/decisions.py"
+    },
+    {
+      "code": "RULE-DECISION-06",
+      "rule": "Rủi ro: likelihood và impact là số nguyên 1–5; score = likelihood × impact; severity = critical khi score ≥ 15, high khi ≥ 9, medium khi ≥ 5, còn lại low. Ứng dụng không tự đặt score/severity.",
+      "source": "infrastructure/postgres/migrations/033_risk_items.sql"
+    },
+    {
+      "code": "RULE-DECISION-07",
+      "rule": "Chỉ vai trò MANAGER được tạo, sửa, xoá rủi ro, quy tắc cảnh báo và OKR; các vai trò khác chỉ đọc. Xoá là xoá mềm.",
+      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java"
+    },
+    {
+      "code": "RULE-DECISION-08",
+      "rule": "Quy tắc cảnh báo v0 chỉ nhận metric billing_quota_pct, kênh email, toán tử gt/gte/lt/lte/eq, ngưỡng ≥ 0, cooldown 0–86.400 giây, tên ≤ 120 ký tự.",
+      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/AlertRuleService.java"
+    },
+    {
+      "code": "RULE-DECISION-09",
+      "rule": "OKR: quý viết dạng 'Q[1-4] YYYY'; mỗi objective có 1–10 key result với target > 0; trạng thái theo độ trễ = phần quý đã trôi qua − tiến độ trung bình: ≤ 5% on_track, ≤ 15% at_risk, lớn hơn là off_track.",
+      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java"
+    },
+    {
+      "code": "RULE-DECISION-10",
+      "rule": "Chỉ báo cáo ở trạng thái ready mới được phân phối hoặc xuất PDF; mỗi lần phân phối tối đa 50 người nhận sau khi khử trùng lặp.",
+      "source": "services/ai-orchestrator/reports/service.py"
+    }
   ],
   "use_cases": [
     {
-      "code": "UC-DECISION-01", "name": "Tra cứu nhật ký quyết định", "actor": "ANALYST",
+      "code": "UC-DECISION-01",
+      "name": "Tra cứu nhật ký quyết định",
+      "actor": "ANALYST",
       "goal": "Tìm các quyết định tự động của hệ thống trong một khoảng thời gian hoặc theo từ khoá để kiểm tra.",
       "trigger": "Người dùng mở mục 'Nhật ký quyết định' trên sidebar.",
       "preconditions": "Đã đăng nhập vào workspace; tenant đã có quyết định trong decision_audit_log.",
@@ -106,11 +375,20 @@
         "EX-01: cursor không hợp lệ → hệ thống trả 400 'Invalid cursor'.",
         "EX-02: from lớn hơn to → hệ thống trả 400 'from must be ≤ to'."
       ],
-      "requirements": ["FR-DECISION-001", "FR-DECISION-003", "FR-DECISION-006"],
-      "screens": ["/p2/decisions", "/p2/decisions/log"]
+      "requirements": [
+        "FR-DECISION-001",
+        "FR-DECISION-003",
+        "FR-DECISION-006"
+      ],
+      "screens": [
+        "/p2/decisions",
+        "/p2/decisions/log"
+      ]
     },
     {
-      "code": "UC-DECISION-02", "name": "Ghi đè quyết định của AI", "actor": "MANAGER",
+      "code": "UC-DECISION-02",
+      "name": "Ghi đè quyết định của AI",
+      "actor": "MANAGER",
       "goal": "Sửa một quyết định mà AI chọn sai và để lại lý do cho việc cải thiện về sau.",
       "trigger": "Người dùng mở chi tiết một quyết định và thấy giá trị AI chọn không đúng.",
       "preconditions": "Quyết định tồn tại và thuộc tenant của người dùng.",
@@ -131,11 +409,20 @@
         "EX-02: Ghi đè đã bị thu hồi trước đó → hệ thống trả 409 kèm thời điểm thu hồi đầu tiên.",
         "EX-03: Kafka không sẵn sàng → hệ thống vẫn lưu ghi đè, chỉ ghi log lỗi phát event."
       ],
-      "requirements": ["FR-DECISION-005", "FR-DECISION-007", "FR-DECISION-008", "FR-DECISION-009"],
-      "screens": ["/p2/decisions/[id]"]
+      "requirements": [
+        "FR-DECISION-005",
+        "FR-DECISION-007",
+        "FR-DECISION-008",
+        "FR-DECISION-009"
+      ],
+      "screens": [
+        "/p2/decisions/[id]"
+      ]
     },
     {
-      "code": "UC-DECISION-03", "name": "Xuất nhật ký quyết định ra CSV", "actor": "ANALYST",
+      "code": "UC-DECISION-03",
+      "name": "Xuất nhật ký quyết định ra CSV",
+      "actor": "ANALYST",
       "goal": "Lấy nhật ký quyết định ra tệp để kiểm toán hoặc phân tích ngoài hệ thống.",
       "trigger": "Người dùng bấm nút xuất CSV trên màn hình nhật ký.",
       "preconditions": "Đã đăng nhập; đang ở màn hình nhật ký quyết định.",
@@ -153,11 +440,17 @@
         "EX-01: Kết quả vượt 10.000 dòng → hệ thống chỉ xuất 10.000 dòng đầu và gắn header X-Export-Truncated: true.",
         "EX-02: from lớn hơn to → hệ thống trả 400."
       ],
-      "requirements": ["FR-DECISION-004"],
-      "screens": ["/p2/decisions"]
+      "requirements": [
+        "FR-DECISION-004"
+      ],
+      "screens": [
+        "/p2/decisions"
+      ]
     },
     {
-      "code": "UC-DECISION-04", "name": "Ghi nhận và theo dõi rủi ro", "actor": "MANAGER",
+      "code": "UC-DECISION-04",
+      "name": "Ghi nhận và theo dõi rủi ro",
+      "actor": "MANAGER",
       "goal": "Đưa một rủi ro vào sổ, giao người phụ trách và theo dõi tiến độ giảm thiểu.",
       "trigger": "Lãnh đạo nhận ra một rủi ro mới từ insight, cảnh báo hoặc cuộc họp.",
       "preconditions": "Người dùng có vai trò MANAGER trong workspace.",
@@ -178,11 +471,19 @@
         "EX-02: likelihood hoặc impact ngoài 1–5, tiến độ ngoài 0–100, hoặc status/category không hợp lệ → hệ thống trả lỗi 400 dạng problem+json.",
         "EX-03: Gửi yêu cầu sửa không có trường nào → hệ thống từ chối 'at least one field must be provided'."
       ],
-      "requirements": ["FR-DECISION-010", "FR-DECISION-011"],
-      "screens": ["/p2/risks", "/p2/risks/[riskId]"]
+      "requirements": [
+        "FR-DECISION-010",
+        "FR-DECISION-011"
+      ],
+      "screens": [
+        "/p2/risks",
+        "/p2/risks/[riskId]"
+      ]
     },
     {
-      "code": "UC-DECISION-05", "name": "Xuất sổ rủi ro ra CSV", "actor": "ANALYST",
+      "code": "UC-DECISION-05",
+      "name": "Xuất sổ rủi ro ra CSV",
+      "actor": "ANALYST",
       "goal": "Có tệp sổ rủi ro để đưa vào báo cáo hoặc gửi cho bên ngoài.",
       "trigger": "Người dùng mở mục 'Xuất' của nhóm Rủi ro.",
       "preconditions": "Đã đăng nhập; tenant có rủi ro trong sổ.",
@@ -200,11 +501,17 @@
         "EX-01: Lỗi khi lấy danh sách → màn hình hiển thị thông báo lỗi, không sinh tệp.",
         "EX-02: Người dùng cần PDF hoặc gửi email → chưa hỗ trợ."
       ],
-      "requirements": ["FR-DECISION-012"],
-      "screens": ["/p2/risks/export"]
+      "requirements": [
+        "FR-DECISION-012"
+      ],
+      "screens": [
+        "/p2/risks/export"
+      ]
     },
     {
-      "code": "UC-DECISION-06", "name": "Thiết lập quy tắc cảnh báo", "actor": "MANAGER",
+      "code": "UC-DECISION-06",
+      "name": "Thiết lập quy tắc cảnh báo",
+      "actor": "MANAGER",
       "goal": "Khai báo ngưỡng cảnh báo riêng của doanh nghiệp và xem các cảnh báo hệ thống đã bắn.",
       "trigger": "Người dùng mở tab 'Quy tắc' trên màn hình Cảnh báo.",
       "preconditions": "Người dùng có vai trò MANAGER.",
@@ -224,11 +531,18 @@
         "EX-02: metric, toán tử hoặc kênh ngoài danh sách cho phép → hệ thống từ chối kèm danh sách giá trị hợp lệ.",
         "EX-03: Cảnh báo quota billing lặp lại trong cooldown 6 giờ → hệ thống ghi một dòng alert_events suppressed, không gửi email."
       ],
-      "requirements": ["FR-DECISION-013", "FR-DECISION-014"],
-      "screens": ["/p2/alerts"]
+      "requirements": [
+        "FR-DECISION-013",
+        "FR-DECISION-014"
+      ],
+      "screens": [
+        "/p2/alerts"
+      ]
     },
     {
-      "code": "UC-DECISION-07", "name": "Quản lý OKR theo quý", "actor": "MANAGER",
+      "code": "UC-DECISION-07",
+      "name": "Quản lý OKR theo quý",
+      "actor": "MANAGER",
       "goal": "Đặt mục tiêu của quý và biết mục tiêu nào đang chậm so với thời gian.",
       "trigger": "Đầu quý hoặc sau buổi họp chiến lược.",
       "preconditions": "Người dùng có vai trò MANAGER.",
@@ -249,11 +563,19 @@
         "EX-02: Không có key result hoặc quá 10 key result → hệ thống từ chối.",
         "EX-03: Người dùng không phải MANAGER → hệ thống trả 403."
       ],
-      "requirements": ["FR-DECISION-016", "FR-DECISION-017"],
-      "screens": ["/p2/strategy", "/p2/strategy/okr"]
+      "requirements": [
+        "FR-DECISION-016",
+        "FR-DECISION-017"
+      ],
+      "screens": [
+        "/p2/strategy",
+        "/p2/strategy/okr"
+      ]
     },
     {
-      "code": "UC-DECISION-08", "name": "Sinh báo cáo tự động", "actor": "MANAGER",
+      "code": "UC-DECISION-08",
+      "name": "Sinh báo cáo tự động",
+      "actor": "MANAGER",
       "goal": "Có một báo cáo tổng hợp do AI viết từ các kết quả phân tích gần nhất.",
       "trigger": "Người dùng mở 'Báo cáo → Tự động' và điền biểu mẫu.",
       "preconditions": "Đã đăng nhập. Nên có ít nhất một lần phân tích ở trạng thái complete; nếu chưa có, báo cáo chỉ dựa trên khung mặc định của mẫu.",
@@ -273,11 +595,20 @@
         "EX-02: LLM lỗi hoặc đầu ra không đạt schema → báo cáo chuyển sang failed, không mất dấu.",
         "EX-03: Endpoint danh sách Gold dataset chưa có → màn hình dùng danh sách dataset mẫu viết cứng."
       ],
-      "requirements": ["FR-DECISION-020", "FR-DECISION-021", "FR-DECISION-025"],
-      "screens": ["/p2/reports/auto", "/p2/reports/hub"]
+      "requirements": [
+        "FR-DECISION-020",
+        "FR-DECISION-021",
+        "FR-DECISION-025"
+      ],
+      "screens": [
+        "/p2/reports/auto",
+        "/p2/reports/hub"
+      ]
     },
     {
-      "code": "UC-DECISION-09", "name": "Gửi báo cáo cho người nhận", "actor": "MANAGER",
+      "code": "UC-DECISION-09",
+      "name": "Gửi báo cáo cho người nhận",
+      "actor": "MANAGER",
       "goal": "Chuyển một báo cáo đã hoàn tất tới những người cần đọc qua email.",
       "trigger": "Người dùng bấm biểu tượng gửi trên một báo cáo ở /p2/reports/hub.",
       "preconditions": "Báo cáo ở trạng thái ready.",
@@ -297,32 +628,224 @@
         "EX-02: Danh sách rỗng hoặc quá 50 địa chỉ → hệ thống trả 400.",
         "EX-03: Báo cáo không thuộc tenant → hệ thống trả 404."
       ],
-      "requirements": ["FR-DECISION-023"],
-      "screens": ["/p2/reports/distribution", "/p2/reports/hub"]
+      "requirements": [
+        "FR-DECISION-023"
+      ],
+      "screens": [
+        "/p2/reports/distribution",
+        "/p2/reports/hub"
+      ]
     }
   ],
   "screens": [
-    {"route": "/p2/decisions", "name": "Nhật ký quyết định", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Tra cứu, lọc, đánh dấu đã hành động và xuất CSV các quyết định tự động.", "state": "wired", "apis": ["GET /decisions", "POST /decisions/{decision_id}/action", "GET /decisions/export.csv"], "notes": "Component 31-decision-log.tsx. Màn hình gửi thêm tham số framework, risk, actioned nhưng GET /decisions không xử lý các tham số này."},
-    {"route": "/p2/decisions/log", "name": "Nhật ký quyết định (đường dẫn cũ)", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Cùng nội dung với /p2/decisions.", "state": "wired", "apis": ["GET /decisions", "POST /decisions/{decision_id}/action", "GET /decisions/export.csv"], "notes": "Dùng chung component 31-decision-log.tsx; sidebar chỉ trỏ tới /p2/decisions."},
-    {"route": "/p2/decisions/[id]", "name": "Chi tiết quyết định và ghi đè", "actor": "MANAGER, OPERATOR, ANALYST", "goal": "Xem đầy đủ một quyết định, ghi đè, thu hồi ghi đè, đánh dấu đã hành động, yêu cầu AI giải thích.", "state": "wired", "apis": ["GET /decisions/{decision_id}", "POST /decisions/{decision_id}/action", "POST /decisions/{decision_id}/override", "POST /decisions/{decision_id}/override/{override_id}/revoke", "POST /explainability/explain"], "notes": "Component 32b-decisions-id-wired.tsx."},
-    {"route": "/p2/decisions/id", "name": "Chi tiết quyết định (bản mẫu cũ)", "actor": "Không dùng cho người dùng cuối", "goal": "Bản mẫu giữ lại để tham chiếu thiết kế (SHAP, phản hồi hữu ích/không hữu ích).", "state": "mock", "apis": [], "notes": "Component 32-decisions-id.tsx. Route tĩnh tên 'id' nên gọi quyết định có mã 'id' và gọi endpoint /decisions/{id}/feedback không tồn tại. Nên xoá khi tái cấu trúc frontend."},
-    {"route": "/p2/risks", "name": "Sổ đăng ký rủi ro", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem thẻ tổng hợp, ma trận 5×5, bảng rủi ro; MANAGER thêm rủi ro mới.", "state": "wired", "apis": [], "notes": "Component f039-risks-hub.tsx gọi auth-service: GET và POST /api/v1/enterprises/risks, GET /api/v1/enterprises/risks/severity-rollup (EnterpriseRiskController.java) — không có trong OpenAPI."},
-    {"route": "/p2/risks/[riskId]", "name": "Chi tiết rủi ro", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem một rủi ro; MANAGER cập nhật trạng thái, tiến độ giảm thiểu hoặc xoá mềm.", "state": "wired", "apis": [], "notes": "Component f039-risks-detail.tsx gọi auth-service: GET, PATCH, DELETE /api/v1/enterprises/risks/{riskId}. Chưa có tab bằng chứng và lịch sử."},
-    {"route": "/p2/risks/export", "name": "Xuất sổ rủi ro", "actor": "MANAGER, ANALYST", "goal": "Chọn bộ lọc, chọn cột và tải sổ rủi ro dạng CSV.", "state": "wired", "apis": [], "notes": "Component f039-risks-export.tsx gọi auth-service GET /api/v1/enterprises/risks rồi dựng CSV phía trình duyệt; không có endpoint export, PDF, email."},
-    {"route": "/p2/alerts", "name": "Cảnh báo: lịch sử và quy tắc", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem lịch sử cảnh báo đã bắn; MANAGER tạo, sửa, xoá quy tắc cảnh báo.", "state": "wired", "apis": [], "notes": "Component 62b-alerts-f037.tsx gọi auth-service: /api/v1/enterprises/alerts và /api/v1/enterprises/alerts/events (EnterpriseAlertController.java)."},
-    {"route": "/p2/alerts/detail", "name": "Chi tiết cảnh báo", "actor": "MANAGER, OPERATOR", "goal": "Xem một cảnh báo và xác nhận, đóng, tạm hoãn, bình luận.", "state": "mock", "apis": [], "notes": "Component 63-alert-detail.tsx dùng dữ liệu mẫu và gọi cứng /api/v1/alerts/al_201 — endpoint này chưa tồn tại ở backend. Không có trên sidebar."},
-    {"route": "/p2/strategy", "name": "Tổng quan chiến lược", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem số objective theo trạng thái của một quý và đi tới OKR.", "state": "wired", "apis": [], "notes": "Component fnew40-strategy-hub.tsx gọi auth-service GET /api/v1/enterprises/strategy/summary (EnterpriseOkrController.java). Thẻ Lộ trình và Họp đánh giá ghi 'Sắp ra mắt'."},
-    {"route": "/p2/strategy/okr", "name": "OKR theo quý", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem objective và key result; MANAGER tạo, sửa, xoá và cập nhật tiến độ.", "state": "wired", "apis": [], "notes": "Component fnew40-strategy-okr.tsx gọi auth-service /api/v1/enterprises/strategy/okr. Không dùng bộ endpoint /p2/strategy/okr của ai-orchestrator."},
-    {"route": "/p2/strategy/timeline", "name": "Lộ trình chiến lược", "actor": "MANAGER", "goal": "Xem milestone của các initiative trên dải thời gian.", "state": "mock", "apis": [], "notes": "Component 54-strategy-timeline.tsx không gọi API nào; backend chưa có thực thể."},
-    {"route": "/p2/strategy/review-meeting", "name": "Họp đánh giá chiến lược", "actor": "MANAGER", "goal": "Xem lịch họp đánh giá và gói insight chuẩn bị trước cuộc họp.", "state": "mock", "apis": [], "notes": "Component 55-strategy-review-meeting.tsx không gọi API nào. Sidebar trỏ /p2/strategy/review-meetings (có 's') — route này không tồn tại."},
-    {"route": "/p2/reports/hub", "name": "Trung tâm báo cáo", "actor": "MANAGER, OPERATOR, ANALYST, VIEWER", "goal": "Xem mọi báo cáo, lọc, tìm, đi tới sinh tự động hoặc phân phối.", "state": "wired", "apis": ["GET /reports"], "notes": "Component 47-reports-hub.tsx; khi gọi API lỗi thì rơi về danh sách mẫu MOCK_REPORTS. Sidebar và nhiều liên kết trỏ /p2/reports — route này không có page.tsx."},
-    {"route": "/p2/reports/auto", "name": "Báo cáo tự động", "actor": "MANAGER, ANALYST", "goal": "Cấu hình và chạy sinh báo cáo bằng AI.", "state": "partial", "apis": ["POST /reports/generate"], "notes": "Component 48-report-auto.tsx. Danh sách Gold dataset gọi /api/v1/data/gold/datasets chưa tồn tại nên luôn dùng MOCK_DATASETS; chu kỳ chạy không được lập lịch."},
-    {"route": "/p2/reports/builder", "name": "Trình dựng báo cáo", "actor": "MANAGER, ANALYST", "goal": "Dựng báo cáo từ các khối và xem trước.", "state": "mock", "apis": [], "notes": "Component 49-report-builder.tsx; nút lưu gọi POST /api/v1/reports và /api/v1/reports/templates chưa tồn tại."},
-    {"route": "/p2/reports/template", "name": "Thư viện mẫu báo cáo", "actor": "MANAGER, ANALYST", "goal": "Duyệt mẫu báo cáo theo ngành và nhân bản vào trình dựng.", "state": "mock", "apis": [], "notes": "Component 50-report-template.tsx; gọi /api/v1/reports/templates chưa tồn tại nên hiển thị MOCK_TEMPLATES. Sidebar trỏ /p2/reports/templates (có 's') — route này không tồn tại."},
-    {"route": "/p2/reports/distribution", "name": "Phân phối báo cáo", "actor": "MANAGER", "goal": "Chọn báo cáo đã hoàn tất, gửi qua email và xem lịch sử gửi.", "state": "wired", "apis": ["GET /reports", "GET /reports/{report_id}", "POST /reports/{report_id}/distribute", "GET /reports/{report_id}/distributions"], "notes": "Component 51b-report-distribution-wired.tsx. Gửi một lần, thủ công; chưa có lịch, nhóm người nhận, chọn định dạng."}
+    {
+      "route": "/p2/decisions",
+      "name": "Nhật ký quyết định",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Tra cứu, lọc, đánh dấu đã hành động và xuất CSV các quyết định tự động.",
+      "state": "wired",
+      "apis": [
+        "GET /decisions",
+        "POST /decisions/{decision_id}/action",
+        "GET /decisions/export.csv"
+      ],
+      "notes": "Component 31-decision-log.tsx. Màn hình gửi thêm tham số framework, risk, actioned nhưng GET /decisions không xử lý các tham số này."
+    },
+    {
+      "route": "/p2/decisions/log",
+      "name": "Nhật ký quyết định (đường dẫn cũ)",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Cùng nội dung với /p2/decisions.",
+      "state": "wired",
+      "apis": [
+        "GET /decisions",
+        "POST /decisions/{decision_id}/action",
+        "GET /decisions/export.csv"
+      ],
+      "notes": "Dùng chung component 31-decision-log.tsx; sidebar chỉ trỏ tới /p2/decisions."
+    },
+    {
+      "route": "/p2/decisions/[id]",
+      "name": "Chi tiết quyết định và ghi đè",
+      "actor": "MANAGER, OPERATOR, ANALYST",
+      "goal": "Xem đầy đủ một quyết định, ghi đè, thu hồi ghi đè, đánh dấu đã hành động, yêu cầu AI giải thích.",
+      "state": "wired",
+      "apis": [
+        "GET /decisions/{decision_id}",
+        "POST /decisions/{decision_id}/action",
+        "POST /decisions/{decision_id}/override",
+        "POST /decisions/{decision_id}/override/{override_id}/revoke",
+        "POST /explainability/explain"
+      ],
+      "notes": "Component 32b-decisions-id-wired.tsx."
+    },
+    {
+      "route": "/p2/decisions/id",
+      "name": "Chi tiết quyết định (bản mẫu cũ)",
+      "actor": "Không dùng cho người dùng cuối",
+      "goal": "Bản mẫu giữ lại để tham chiếu thiết kế (SHAP, phản hồi hữu ích/không hữu ích).",
+      "state": "mock",
+      "apis": [],
+      "notes": "Component 32-decisions-id.tsx. Route tĩnh tên 'id' nên gọi quyết định có mã 'id' và gọi endpoint /decisions/{id}/feedback không tồn tại. Nên xoá khi tái cấu trúc frontend."
+    },
+    {
+      "route": "/p2/risks",
+      "name": "Sổ đăng ký rủi ro",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Xem thẻ tổng hợp, ma trận 5×5, bảng rủi ro; MANAGER thêm rủi ro mới.",
+      "state": "wired",
+      "apis": [],
+      "notes": "Component f039-risks-hub.tsx gọi auth-service: GET và POST /api/v1/enterprises/risks, GET /api/v1/enterprises/risks/severity-rollup (EnterpriseRiskController.java) — không có trong OpenAPI."
+    },
+    {
+      "route": "/p2/risks/[riskId]",
+      "name": "Chi tiết rủi ro",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Xem một rủi ro; MANAGER cập nhật trạng thái, tiến độ giảm thiểu hoặc xoá mềm.",
+      "state": "wired",
+      "apis": [],
+      "notes": "Component f039-risks-detail.tsx gọi auth-service: GET, PATCH, DELETE /api/v1/enterprises/risks/{riskId}. Chưa có tab bằng chứng và lịch sử."
+    },
+    {
+      "route": "/p2/risks/export",
+      "name": "Xuất sổ rủi ro",
+      "actor": "MANAGER, ANALYST",
+      "goal": "Chọn bộ lọc, chọn cột và tải sổ rủi ro dạng CSV.",
+      "state": "wired",
+      "apis": [],
+      "notes": "Component f039-risks-export.tsx gọi auth-service GET /api/v1/enterprises/risks rồi dựng CSV phía trình duyệt; không có endpoint export, PDF, email."
+    },
+    {
+      "route": "/p2/alerts",
+      "name": "Cảnh báo: lịch sử và quy tắc",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Xem lịch sử cảnh báo đã bắn; MANAGER tạo, sửa, xoá quy tắc cảnh báo.",
+      "state": "wired",
+      "apis": [],
+      "notes": "Component 62b-alerts-f037.tsx gọi auth-service: /api/v1/enterprises/alerts và /api/v1/enterprises/alerts/events (EnterpriseAlertController.java)."
+    },
+    {
+      "route": "/p2/alerts/detail",
+      "name": "Chi tiết cảnh báo",
+      "actor": "MANAGER, OPERATOR",
+      "goal": "Xem một cảnh báo và xác nhận, đóng, tạm hoãn, bình luận.",
+      "state": "mock",
+      "apis": [],
+      "notes": "Component 63-alert-detail.tsx dùng dữ liệu mẫu và gọi cứng /api/v1/alerts/al_201 — endpoint này chưa tồn tại ở backend. Không có trên sidebar."
+    },
+    {
+      "route": "/p2/strategy",
+      "name": "Tổng quan chiến lược",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Xem số objective theo trạng thái của một quý và đi tới OKR.",
+      "state": "wired",
+      "apis": [],
+      "notes": "Component fnew40-strategy-hub.tsx gọi auth-service GET /api/v1/enterprises/strategy/summary (EnterpriseOkrController.java). Thẻ Lộ trình và Họp đánh giá ghi 'Sắp ra mắt'."
+    },
+    {
+      "route": "/p2/strategy/okr",
+      "name": "OKR theo quý",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Xem objective và key result; MANAGER tạo, sửa, xoá và cập nhật tiến độ.",
+      "state": "wired",
+      "apis": [],
+      "notes": "Component fnew40-strategy-okr.tsx gọi auth-service /api/v1/enterprises/strategy/okr. Không dùng bộ endpoint /p2/strategy/okr của ai-orchestrator."
+    },
+    {
+      "route": "/p2/strategy/timeline",
+      "name": "Lộ trình chiến lược",
+      "actor": "MANAGER",
+      "goal": "Xem milestone của các initiative trên dải thời gian.",
+      "state": "mock",
+      "apis": [],
+      "notes": "Component 54-strategy-timeline.tsx không gọi API nào; backend chưa có thực thể."
+    },
+    {
+      "route": "/p2/strategy/review-meeting",
+      "name": "Họp đánh giá chiến lược",
+      "actor": "MANAGER",
+      "goal": "Xem lịch họp đánh giá và gói insight chuẩn bị trước cuộc họp.",
+      "state": "mock",
+      "apis": [],
+      "notes": "Component 55-strategy-review-meeting.tsx không gọi API nào. Sidebar trỏ /p2/strategy/review-meetings (có 's') — route này không tồn tại."
+    },
+    {
+      "route": "/p2/reports/hub",
+      "name": "Trung tâm báo cáo",
+      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+      "goal": "Xem mọi báo cáo, lọc, tìm, đi tới sinh tự động hoặc phân phối.",
+      "state": "wired",
+      "apis": [
+        "GET /reports"
+      ],
+      "notes": "Component 47-reports-hub.tsx; khi gọi API lỗi thì rơi về danh sách mẫu MOCK_REPORTS. Sidebar và nhiều liên kết trỏ /p2/reports — route này không có page.tsx."
+    },
+    {
+      "route": "/p2/reports/auto",
+      "name": "Báo cáo tự động",
+      "actor": "MANAGER, ANALYST",
+      "goal": "Cấu hình và chạy sinh báo cáo bằng AI.",
+      "state": "partial",
+      "apis": [
+        "POST /reports/generate"
+      ],
+      "notes": "Component 48-report-auto.tsx. Danh sách Gold dataset gọi /api/v1/data/gold/datasets chưa tồn tại nên luôn dùng MOCK_DATASETS; chu kỳ chạy không được lập lịch."
+    },
+    {
+      "route": "/p2/reports/builder",
+      "name": "Trình dựng báo cáo",
+      "actor": "MANAGER, ANALYST",
+      "goal": "Dựng báo cáo từ các khối và xem trước.",
+      "state": "mock",
+      "apis": [],
+      "notes": "Component 49-report-builder.tsx; nút lưu gọi POST /api/v1/reports và /api/v1/reports/templates chưa tồn tại."
+    },
+    {
+      "route": "/p2/reports/template",
+      "name": "Thư viện mẫu báo cáo",
+      "actor": "MANAGER, ANALYST",
+      "goal": "Duyệt mẫu báo cáo theo ngành và nhân bản vào trình dựng.",
+      "state": "mock",
+      "apis": [],
+      "notes": "Component 50-report-template.tsx; gọi /api/v1/reports/templates chưa tồn tại nên hiển thị MOCK_TEMPLATES. Sidebar trỏ /p2/reports/templates (có 's') — route này không tồn tại."
+    },
+    {
+      "route": "/p2/reports/distribution",
+      "name": "Phân phối báo cáo",
+      "actor": "MANAGER",
+      "goal": "Chọn báo cáo đã hoàn tất, gửi qua email và xem lịch sử gửi.",
+      "state": "wired",
+      "apis": [
+        "GET /reports",
+        "GET /reports/{report_id}",
+        "POST /reports/{report_id}/distribute",
+        "GET /reports/{report_id}/distributions"
+      ],
+      "notes": "Component 51b-report-distribution-wired.tsx. Gửi một lần, thủ công; chưa có lịch, nhóm người nhận, chọn định dạng."
+    }
   ],
-  "api_tags": ["Decisions", "Explainability", "Reports", "OKR"],
-  "tables": ["decision_audit_log", "decision_actions", "decision_overrides", "risk_items", "alert_rules", "alert_events", "okr_objectives", "okr_key_results", "okrs", "key_results", "workflow_okr_links", "reports", "report_templates", "report_distributions"],
+  "api_tags": [
+    "Decisions",
+    "Explainability",
+    "Reports",
+    "OKR"
+  ],
+  "tables": [
+    "decision_audit_log",
+    "decision_actions",
+    "decision_overrides",
+    "risk_items",
+    "alert_rules",
+    "alert_events",
+    "okr_objectives",
+    "okr_key_results",
+    "okrs",
+    "key_results",
+    "workflow_okr_links",
+    "reports",
+    "report_templates",
+    "report_distributions"
+  ],
   "open_questions": [
     "OKR đang có hai bản song song: auth-service (bảng okr_objectives / okr_key_results, màn hình đang dùng) và ai-orchestrator /p2/strategy/okr (bảng okrs / key_results / workflow_okr_links, chưa màn hình nào dùng). Bản nào là chuẩn, bản nào bỏ?",
     "Các endpoint ghi đè, thu hồi ghi đè và đánh dấu đã hành động không kiểm tra vai trò. Vai trò nào được phép ghi đè quyết định của AI — chỉ MANAGER hay cả OPERATOR/ANALYST?",

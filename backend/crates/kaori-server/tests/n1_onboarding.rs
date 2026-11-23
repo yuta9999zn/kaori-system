@@ -101,7 +101,6 @@ async fn fixture() -> Fixture {
             db: db.clone(),
             grant: grant.clone(),
             auth,
-            queue: std::sync::Arc::new(kaori_db::PgQueue::new(db.clone(), 3)),
         }),
     };
     let app = kaori_server::app(
@@ -1753,10 +1752,48 @@ async fn only_a_super_admin_sees_the_queue_and_handles_dead_jobs_with_an_audit_t
     ] {
         let n = f
             .count(&format!(
-                "SELECT count(*) FROM audit_log WHERE action = '{action}' AND details->>'job_id' = '{job}'"
+                "SELECT count(*) FROM audit_log WHERE action = '{action}' AND details->>'job_id' = '{job}' \
+                 AND details->>'tenant_id' = '{}' AND details->>'kind' = 'test.dead'",
+                o.p
             ))
             .await;
         assert_eq!(n, 1, "{action}");
     }
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn k6_concurrent_queue_actions_do_not_exhaust_the_admin_pool() {
+    // Kho quản trị của fixture chỉ có 2 kết nối. Mỗi thao tác giao lại phải chạy
+    // trên MỘT kết nối (kiểm toán và thao tác cùng giao dịch); giữ một kết nối
+    // rồi xin thêm kết nối thứ hai thì bốn lệnh song song kẹt nhau tới hết hạn chờ.
+    use kaori_infra::{JobQueue, NewJob};
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let q = kaori_db::PgQueue::new(f.db.clone(), 1);
+    let mut dead = Vec::new();
+    for _ in 0..4 {
+        let id = ok(q.enqueue(NewJob::new(o.p.clone(), "test.dead", json!({}))).await);
+        let job = ok(ok(q.receive(Duration::from_secs(30)).await).ok_or("không nhận được việc"));
+        ok(q.nack(&job, "lỗi thử").await);
+        dead.push(id);
+    }
+    let started = Instant::now();
+    let path = |i: usize| format!("/api/v1/platform/queue/dead/{}/requeue", dead[i]);
+    let (p0, p1, p2, p3) = (path(0), path(1), path(2), path(3));
+    let (a, b, c, d) = tokio::join!(
+        f.post(&p0, Some(&o.root), Value::Null),
+        f.post(&p1, Some(&o.root), Value::Null),
+        f.post(&p2, Some(&o.root), Value::Null),
+        f.post(&p3, Some(&o.root), Value::Null),
+    );
+    let statuses = [a.0, b.0, c.0, d.0];
+    assert!(statuses.iter().all(|s| *s == StatusCode::NO_CONTENT), "{statuses:?}");
+    assert!(
+        started.elapsed() < Duration::from_secs(3),
+        "không kẹt kho kết nối: {:?}",
+        started.elapsed()
+    );
     f.drop_schema().await;
 }

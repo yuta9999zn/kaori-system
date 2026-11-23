@@ -3,17 +3,22 @@
 //!
 //! Chỉ `SUPER_ADMIN`: hàng đợi chứa việc của mọi tenant. Danh sách việc lỗi
 //! không trả nội dung việc (có thể mang dữ liệu của khách), chỉ loại việc,
-//! tenant, số lần thử và lý do lỗi. Giao lại hay bỏ một việc lỗi đều ghi nhật
-//! ký kiểm toán (K-6).
+//! tenant, số lần thử và lý do (mã lỗi kèm `error_id`, tra nguyên nhân trong
+//! log). Giao lại hay bỏ một việc lỗi ghi nhật ký kiểm toán (K-6) trong CÙNG
+//! giao dịch với thao tác: một kết nối, cùng commit hoặc cùng huỷ.
+//!
+//! Trang đọc bảng hàng đợi trong Postgres (`kaori_db::queue`). Tiến trình chạy
+//! `KAORI_QUEUE=memory` (chỉ để phát triển) giữ việc trong bộ nhớ, trang này
+//! không thấy.
 
 use axum::extract::State;
 use axum::http::StatusCode;
 use kaori_auth::{Client, PlatformAuth, PlatformRole};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, AuditEntry, Outcome};
+use kaori_db::queue as pgq;
 use kaori_http::openapi::Envelope;
 use kaori_http::{data, ApiPath, ApiResult, Data};
-use kaori_infra::QueueStats;
 use serde::Serialize;
 use serde_json::json;
 use utoipa_axum::router::OpenApiRouter;
@@ -38,13 +43,29 @@ struct DeadJobView {
     tenant_id: String,
     kind: String,
     attempt: u32,
+    /// Mã lỗi và `error_id` của lần thất bại cuối; nguyên nhân gốc tra trong log.
     reason: String,
+}
+
+/// Số liệu hàng đợi; thay cho độ trễ consumer của Kafka.
+#[derive(Serialize, utoipa::ToSchema)]
+struct QueueStatsView {
+    /// Việc chờ giao, đã tới giờ.
+    ready: u64,
+    /// Việc hẹn giờ hoặc đang chờ giãn cách trước lần thử lại.
+    delayed: u64,
+    /// Việc đang có worker giữ, còn hạn.
+    running: u64,
+    /// Việc trong hàng đợi lỗi (danh sách `dead` chỉ trả 200 việc cũ nhất).
+    dead: u64,
+    /// Tuổi (giây) của việc chờ lâu nhất; null khi không có việc chờ.
+    oldest_ready_s: Option<f64>,
 }
 
 /// Tình trạng hàng đợi.
 #[derive(Serialize, utoipa::ToSchema)]
 struct QueueOverview {
-    stats: QueueStats,
+    stats: QueueStatsView,
     /// Việc lỗi, cũ nhất trước (tối đa 200).
     dead: Vec<DeadJobView>,
 }
@@ -63,51 +84,66 @@ fn not_found() -> Problem {
 )]
 async fn queue_overview(State(state): State<AdminState>, pa: PlatformAuth) -> ApiResult<Data> {
     pa.require_role(&[PlatformRole::SuperAdmin])?;
-    let stats = state.queue.stats().await?;
-    let dead = state
-        .queue
-        .dead_letters(DEAD_LIMIT)
-        .await?
-        .into_iter()
-        .map(|d| DeadJobView {
-            id: d.job.id,
-            tenant_id: d.job.tenant_id,
-            kind: d.job.kind,
-            attempt: d.job.attempt,
-            reason: d.reason,
-        })
-        .collect();
-    Ok(data(QueueOverview { stats, dead }))
+    let mut tx = state.db.admin(&state.grant, "platform.queue_view").await?;
+    let s = pgq::stats_in(tx.conn()).await?;
+    let dead = pgq::dead_letters_in(tx.conn(), DEAD_LIMIT).await?;
+    tx.commit().await?;
+    Ok(data(QueueOverview {
+        stats: QueueStatsView {
+            ready: s.ready,
+            delayed: s.delayed,
+            running: s.running,
+            dead: s.dead,
+            oldest_ready_s: s.oldest_ready_s,
+        },
+        dead: dead
+            .into_iter()
+            .map(|d| DeadJobView {
+                id: d.id,
+                tenant_id: d.tenant_id,
+                kind: d.kind,
+                attempt: d.attempt,
+                reason: d.reason,
+            })
+            .collect(),
+    }))
 }
 
-/// Ghi kiểm toán rồi mới làm `op`, cùng một giao dịch quản trị (K-6): dòng
-/// kiểm toán đã ghi xong trước khi hàng đợi đổi, và chỉ được commit khi `op`
-/// thành công. Không có việc thì huỷ dòng kiểm toán, trả 404. Hàng đợi có thể
-/// không nằm trong Postgres (SQS), nên không gộp được vào một giao dịch; cửa sổ
-/// còn lại là commit lỗi sau khi `op` đã chạy.
-async fn audited<F>(
+#[derive(Clone, Copy)]
+enum Op {
+    Requeue,
+    Discard,
+}
+
+/// Làm `op` trên việc lỗi `job` và ghi kiểm toán trong cùng một giao dịch quản
+/// trị. Không có việc thì không ghi gì, trả 404.
+async fn audited(
     state: &AdminState,
     pa: &PlatformAuth,
-    action: &'static str,
+    op: Op,
     job: &str,
     request_id: Option<&str>,
-    op: F,
-) -> Result<(), Problem>
-where
-    F: std::future::Future<Output = Result<bool, Problem>>,
-{
+) -> Result<(), Problem> {
+    let action = match op {
+        Op::Requeue => "platform.queue_requeue",
+        Op::Discard => "platform.queue_discard",
+    };
     let mut tx = state.db.admin(&state.grant, action).await?;
+    let got = match op {
+        Op::Requeue => pgq::requeue_dead_in(tx.conn(), job).await?,
+        Op::Discard => pgq::discard_dead_in(tx.conn(), job).await?,
+    };
+    let Some(d) = got else {
+        tx.rollback().await?;
+        return Err(not_found());
+    };
     audit::record(
         tx.conn(),
         &AuditEntry::new(Actor::PlatformAdmin(pa.admin_id()), action, Outcome::Success)
-            .details(json!({ "job_id": job }))
+            .details(json!({ "job_id": d.id, "tenant_id": d.tenant_id, "kind": d.kind, "attempt": d.attempt }))
             .request(request_id),
     )
     .await?;
-    if !op.await? {
-        tx.rollback().await?;
-        return Err(not_found());
-    }
     tx.commit().await
 }
 
@@ -127,15 +163,7 @@ async fn requeue_dead(
     ApiPath(job): ApiPath<String>,
 ) -> ApiResult<StatusCode> {
     pa.require_role(&[PlatformRole::SuperAdmin])?;
-    audited(
-        &state,
-        &pa,
-        "platform.queue_requeue",
-        &job,
-        client.request_id.as_deref(),
-        state.queue.requeue_dead(&job),
-    )
-    .await?;
+    audited(&state, &pa, Op::Requeue, &job, client.request_id.as_deref()).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -155,14 +183,6 @@ async fn discard_dead(
     ApiPath(job): ApiPath<String>,
 ) -> ApiResult<StatusCode> {
     pa.require_role(&[PlatformRole::SuperAdmin])?;
-    audited(
-        &state,
-        &pa,
-        "platform.queue_discard",
-        &job,
-        client.request_id.as_deref(),
-        state.queue.discard_dead(&job),
-    )
-    .await?;
+    audited(&state, &pa, Op::Discard, &job, client.request_id.as_deref()).await?;
     Ok(StatusCode::NO_CONTENT)
 }

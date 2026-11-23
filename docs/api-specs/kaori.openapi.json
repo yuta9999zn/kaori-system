@@ -2029,7 +2029,8 @@
             "type": "string"
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "description": "Mã lỗi và `error_id` của lần thất bại cuối; nguyên nhân gốc tra trong log."
           },
           "tenant_id": {
             "type": "string"
@@ -2651,7 +2652,7 @@
                 "description": "Việc lỗi, cũ nhất trước (tối đa 200)."
               },
               "stats": {
-                "$ref": "#/components/schemas/QueueStats"
+                "$ref": "#/components/schemas/QueueStatsView"
               }
             }
           },
@@ -3968,13 +3969,13 @@
             "description": "Việc lỗi, cũ nhất trước (tối đa 200)."
           },
           "stats": {
-            "$ref": "#/components/schemas/QueueStats"
+            "$ref": "#/components/schemas/QueueStatsView"
           }
         }
       },
-      "QueueStats": {
+      "QueueStatsView": {
         "type": "object",
-        "description": "Số liệu của hàng đợi; thay cho độ trễ consumer (lag) của Kafka.",
+        "description": "Số liệu hàng đợi; thay cho độ trễ consumer của Kafka.",
         "required": [
           "ready",
           "delayed",
@@ -3985,7 +3986,7 @@
           "dead": {
             "type": "integer",
             "format": "int64",
-            "description": "Việc trong hàng đợi lỗi.",
+            "description": "Việc trong hàng đợi lỗi (danh sách `dead` chỉ trả 200 việc cũ nhất).",
             "minimum": 0
           },
           "delayed": {
@@ -4011,7 +4012,7 @@
           "running": {
             "type": "integer",
             "format": "int64",
-            "description": "Việc đang có worker giữ.",
+            "description": "Việc đang có worker giữ, còn hạn.",
             "minimum": 0
           }
         }

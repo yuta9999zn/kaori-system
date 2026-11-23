@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use kaori_core::ErrorClass;
 use kaori_db::{map_error, Db, DbConfig, PgQueue, TenantContext};
-use kaori_infra::contract::job_queue_contract;
+use kaori_infra::contract::{job_queue_contract, job_queue_lease_contract};
 use kaori_infra::{JobQueue, NewJob};
 use sqlx::{Connection, PgConnection};
 use uuid::Uuid;
@@ -95,6 +95,15 @@ impl Fixture {
         db
     }
 
+    async fn db_with_grant(&mut self, max_connections: u32) -> (Db, kaori_db::AdminGrant) {
+        let cfg = DbConfig::new(self.app_url.clone(), max_connections).with_admin(admin_url_for(Some(&self.schema)));
+        let (db, grant) = Db::connect(&cfg)
+            .await
+            .unwrap_or_else(|e| panic!("mở kho kết nối: {e:?}"));
+        self.dbs.push(db.clone());
+        (db, grant.unwrap_or_else(|| panic!("thiếu kho quản trị")))
+    }
+
     async fn drop_schema(&self) {
         for db in &self.dbs {
             db.close().await;
@@ -119,6 +128,110 @@ async fn pg_queue_meets_the_job_queue_contract() {
     let mut f = fixture().await;
     let db = f.db(2).await;
     job_queue_contract(&PgQueue::new(db, 2).with_backoff(Duration::ZERO)).await;
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn pg_queue_meets_the_lease_contract() {
+    // Mã thuê cũ thật (UUID của lần giao trước) chạm tới câu lệnh ack/nack.
+    let mut f = fixture().await;
+    let db = f.db(2).await;
+    job_queue_lease_contract(&PgQueue::new(db, 2), Duration::from_millis(600)).await;
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn k1_a_tenant_transaction_cannot_queue_for_another_tenant_or_queue_platform_jobs() {
+    use kaori_db::queue::enqueue_in;
+    let mut f = fixture().await;
+    let db = f.db(2).await;
+    let ent = Uuid::now_v7();
+    let other = Uuid::now_v7().to_string();
+    let ctx = TenantContext::single(Uuid::now_v7(), ent).unwrap_or_else(|e| panic!("{e:?}"));
+    let blocked = |r: Result<String, kaori_core::Problem>, code: &str| matches!(&r, Err(p) if p.code == code && p.class == ErrorClass::Internal);
+
+    // Tự bật cờ quản trị: hàm kiểm tài khoản đăng nhập, không chỉ biến phiên.
+    let mut tx = db.tenant(&ctx).await.unwrap_or_else(|e| panic!("{e:?}"));
+    let _ = sqlx::query("SELECT set_config('app.is_admin', 'true', true)")
+        .execute(tx.conn())
+        .await;
+    assert!(blocked(
+        enqueue_in(tx.conn(), job(&other, "x.y"), 3).await,
+        "QUEUE.TENANT_MISMATCH"
+    ));
+    let _ = tx.rollback().await;
+
+    // Pháp nhân đang làm việc rỗng: không xếp được cho ai.
+    let mut tx = db.tenant(&ctx).await.unwrap_or_else(|e| panic!("{e:?}"));
+    let _ = sqlx::query("SELECT set_config('app.enterprise_id', '', true)")
+        .execute(tx.conn())
+        .await;
+    assert!(blocked(
+        enqueue_in(tx.conn(), job("", "x.y"), 3).await,
+        "QUEUE.INVALID_JOB"
+    ));
+    assert!(blocked(
+        enqueue_in(tx.conn(), job(&ent.to_string(), "x.y"), 3).await,
+        "QUEUE.TENANT_MISMATCH"
+    ));
+    let _ = tx.rollback().await;
+
+    // Việc của nền tảng: giao dịch tenant không xếp được, kể cả cho chính mình.
+    let mut tx = db.tenant(&ctx).await.unwrap_or_else(|e| panic!("{e:?}"));
+    assert!(blocked(
+        enqueue_in(tx.conn(), job(&ent.to_string(), "platform.tenant_purge"), 3).await,
+        "QUEUE.KIND_NOT_ALLOWED"
+    ));
+    let _ = tx.rollback().await;
+    // Giao dịch quản trị thì được.
+    let q = PgQueue::new(db.clone(), 3);
+    assert!(q.enqueue(job(&ent.to_string(), "platform.tenant_purge")).await.is_ok());
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn the_enqueue_function_refuses_oversized_jobs_and_caps_attempts_even_when_called_directly() {
+    // Lớp phòng thủ thứ hai, khi mã gọi thẳng hàm SQL mà không qua NewJob::check.
+    let mut f = fixture().await;
+    let (db, grant) = f.db_with_grant(2).await;
+    let call = |payload: serde_json::Value, delay_s: f64, max: i32| {
+        let (db, grant) = (db.clone(), grant.clone());
+        async move {
+            let mut tx = db
+                .admin(&grant, "test.enqueue")
+                .await
+                .unwrap_or_else(|e| panic!("{e:?}"));
+            let r: Result<Uuid, sqlx::Error> =
+                sqlx::query_scalar("SELECT kaori_enqueue($1, 't-a', 'x.y', $2, NULL, $3, $4)")
+                    .bind(Uuid::now_v7())
+                    .bind(payload)
+                    .bind(delay_s)
+                    .bind(max)
+                    .fetch_one(tx.conn())
+                    .await;
+            let _ = tx.commit().await;
+            r
+        }
+    };
+    let big = serde_json::json!({ "s": "x".repeat(600 * 1024) });
+    assert!(call(big, 0.0, 3).await.is_err(), "nội dung quá lớn");
+    assert!(
+        call(serde_json::json!({}), 8.0 * 24.0 * 3600.0, 3).await.is_err(),
+        "hẹn quá 7 ngày"
+    );
+    assert!(call(serde_json::json!({}), 0.0, 1_000_000).await.is_ok());
+    let q = PgQueue::new(db.clone(), 3);
+    let Ok(Some(j)) = q.receive(Duration::from_secs(30)).await else {
+        panic!("phải nhận được việc")
+    };
+    assert_eq!(
+        j.max_attempts,
+        kaori_infra::MAX_ATTEMPTS_CAP,
+        "số lần thử bị hạ về trần"
+    );
     f.drop_schema().await;
 }
 
@@ -165,8 +278,8 @@ async fn a_job_whose_worker_died_on_the_last_attempt_goes_to_the_dead_letter_que
     );
     let dead = q.dead_letters(100).await.unwrap_or_default();
     assert_eq!(dead.len(), 1);
-    assert_eq!(dead[0].job.id, id);
-    assert!(dead[0].reason.contains("quá thời gian ẩn"), "lý do: {}", dead[0].reason);
+    assert_eq!(dead[0].id, id);
+    assert_eq!(dead[0].reason, kaori_infra::EXPIRED_REASON);
     f.drop_schema().await;
 }
 
@@ -305,7 +418,7 @@ async fn a_tenant_transaction_publishes_only_for_its_own_enterprise_and_only_if_
     // Huỷ giao dịch: sự kiện cũng không còn (outbox giao dịch).
     let mut tx = db.tenant(&ctx).await.unwrap_or_else(|e| panic!("{e:?}"));
     let ev = CleanDone { run_id: "r1".into() };
-    assert!(publish_in(tx.conn(), &subs, &ent.to_string(), Some("silver:r1"), &ev)
+    assert!(publish_in(tx.conn(), &subs, &ent.to_string(), "silver:r1", &ev)
         .await
         .is_ok());
     let _ = tx.rollback().await;
@@ -317,24 +430,24 @@ async fn a_tenant_transaction_publishes_only_for_its_own_enterprise_and_only_if_
 
     // Commit: hai người nhận, hai việc; phát lại cùng mã không thêm việc.
     let mut tx = db.tenant(&ctx).await.unwrap_or_else(|e| panic!("{e:?}"));
-    assert!(publish_in(tx.conn(), &subs, &ent.to_string(), Some("silver:r1"), &ev)
+    assert!(publish_in(tx.conn(), &subs, &ent.to_string(), "silver:r1", &ev)
         .await
         .is_ok());
-    assert!(publish_in(tx.conn(), &subs, &ent.to_string(), Some("silver:r1"), &ev)
+    assert!(publish_in(tx.conn(), &subs, &ent.to_string(), "silver:r1", &ev)
         .await
         .is_ok());
     // Xếp việc cho pháp nhân khác: bị chặn.
     let other = enqueue_in(tx.conn(), job(&Uuid::now_v7().to_string(), "x.y"), 3).await;
     assert!(
-        matches!(&other, Err(p) if p.code == "QUEUE.TENANT_MISMATCH"),
-        "{other:?}"
+        matches!(&other, Err(p) if p.code == "QUEUE.TENANT_MISMATCH" && p.class == ErrorClass::Internal),
+        "lệch tenant là lỗi của mã Kaori, phải báo động: {other:?}"
     );
     let _ = tx.rollback().await;
     let mut tx = db.tenant(&ctx).await.unwrap_or_else(|e| panic!("{e:?}"));
-    assert!(publish_in(tx.conn(), &subs, &ent.to_string(), Some("silver:r1"), &ev)
+    assert!(publish_in(tx.conn(), &subs, &ent.to_string(), "silver:r1", &ev)
         .await
         .is_ok());
-    assert!(publish_in(tx.conn(), &subs, &ent.to_string(), Some("silver:r1"), &ev)
+    assert!(publish_in(tx.conn(), &subs, &ent.to_string(), "silver:r1", &ev)
         .await
         .is_ok());
     assert!(tx.commit().await.is_ok());

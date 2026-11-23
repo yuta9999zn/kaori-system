@@ -2,11 +2,11 @@
 code: BASE
 title: "Nền dựng module: vào doanh nghiệp là xây được ngay"
 doc_type: plan
-version: 0.15.0
+version: 0.16.0
 status: in_review
 updated: 2026-11-24
 source: docs/source/pages/architecture/BASE.md
-hash: sha256:cbf98e81ac4aaba895ea865b2867b59ad65124e80eeffc9fcdf168d71a2f6287
+hash: sha256:9eb422675575dd387357ad8d1c7a410430fea4e479c1d58524017595fa0058c4
 ---
 
 # Nền dựng module: vào doanh nghiệp là xây được ngay
@@ -245,15 +245,27 @@ Product Owner yêu cầu phân tích Kafka và ZooKeeper đang làm gì rồi l�
 
 | Việc | Cách làm | Ghi chú |
 |---|---|---|
-| Sự kiện có kiểu | Mỗi sự kiện là một kiểu Rust cài `Event`, có tên kèm phiên bản (`pipeline.silver_completed.v1`). Thân đi trong phong bì `{ event, id, tenant_id, occurred_at, data }` | Đổi nghĩa thì ra `v2`; thêm trường thì giữ tên (nguyên tắc 8 của CLAUDE.md) |
+| Sự kiện có kiểu | Mỗi sự kiện là một kiểu Rust cài `Event`, có tên kèm phiên bản (`pipeline.silver_completed.v1`). Thân đi trong phong bì `{ event_id, kind, tenant_id, occurred_at, data }` | Đổi nghĩa thì ra `v2`; thêm trường thì giữ tên (nguyên tắc 8 của CLAUDE.md) |
 | Phát tới nhiều nơi | `Subscriptions::on::<E>("loại_việc")` khai ai nhận; phát một sự kiện xếp một việc cho mỗi bên đăng ký. Bên nhận đăng ký handler bằng `Handlers::on_event::<E>` | Thay nhóm consumer của Kafka; mỗi bên nhận thử lại và lỗi riêng |
-| Phát cùng giao dịch | `kaori_db::queue::publish_in(tx, …)` và `enqueue_in` xếp việc TRONG giao dịch đang ghi dữ liệu, qua hàm `kaori_enqueue` (migration 0158) | Ghi dữ liệu và sự kiện cùng commit hoặc cùng huỷ. Kafka cũ mất sự kiện khi bước phát lỗi sau khi đã ghi. Giao dịch tenant chỉ xếp việc cho pháp nhân đang làm việc (`QUEUE.TENANT_MISMATCH`) |
-| Chống trùng | Mỗi bên nhận có khoá chống trùng theo `(tenant_id, loại việc, mã sự kiện)` | Phát lại cùng sự kiện không sinh việc thứ hai |
-| Giao ít nhất một lần | Worker nhận việc kèm mã thuê; báo xong hay báo lỗi phải đúng mã thuê. Thời hạn thuê = thời gian tối đa của việc cộng một phần tư | Worker đã hết hạn thuê không xoá được việc vừa giao cho worker khác (lỗi có sẵn ở bản trước, đã sửa). Việc phải idempotent (K-13) |
-| Thử lại | Lùi dần `cơ sở · 2^(lần−1)`, tối đa 300 giây; hết lượt (mặc định 5) thì vào hàng đợi lỗi. `NewJob::after(d)` hẹn giờ chạy | |
-| Quan sát | Worker ghi số việc chờ, hẹn giờ, đang chạy, lỗi và tuổi việc chờ lâu nhất vào log mỗi nhịp | Thay chỉ số độ trễ consumer của Kafka |
-| Trang quản trị | `GET /api/v1/platform/queue`: số liệu và tối đa 200 việc lỗi (cũ nhất trước). `POST /api/v1/platform/queue/dead/{job}/requeue` giao lại với lượt thử mới; `DELETE /api/v1/platform/queue/dead/{job}` bỏ hẳn | Thay kafka-ui. Chỉ `SUPER_ADMIN`, vì hàng đợi chứa việc của mọi tenant. Không trả nội dung việc (có thể mang dữ liệu khách). Mỗi lần giao lại hay bỏ ghi kiểm toán (K-6): dòng kiểm toán ghi trước, chỉ commit khi thao tác thành công |
+| Phát cùng giao dịch | `kaori_db::queue::publish_in(tx, …)` và `enqueue_in` xếp việc TRONG giao dịch đang ghi dữ liệu, qua hàm `kaori_enqueue` (migration 0158) | Ghi dữ liệu và sự kiện cùng commit hoặc cùng huỷ. Kafka cũ mất sự kiện khi bước phát lỗi sau khi đã ghi. Giao dịch tenant chỉ xếp việc cho pháp nhân đang làm việc (`QUEUE.TENANT_MISMATCH`) và không xếp được việc của nền tảng `platform.*` (`QUEUE.KIND_NOT_ALLOWED`). Cả hai là lỗi lớp `internal`: tenant và loại việc do mã Kaori đặt (K-12), bị chặn là lỗi lập trình hoặc dấu hiệu bị khai thác, nên phải báo động |
+| Chống trùng | Mỗi bên nhận có khoá chống trùng theo `(tenant_id, loại việc, mã sự kiện)`. Mã sự kiện bắt buộc, do người phát đặt và giữ nguyên qua các lần thử lại (ví dụ `silver:<mã lần chạy>`) | Có hiệu lực khi việc còn sống: phát lại lúc việc đang chờ hoặc đang chạy không sinh việc thứ hai. Trùng với việc đã vào hàng đợi lỗi thì việc mới thay việc lỗi. Việc đã xong rời bảng, nên phát lại sau đó sinh việc mới: người nhận phải idempotent |
+| Giao ít nhất một lần | Worker nhận việc kèm mã thuê; báo xong hay báo lỗi phải đúng mã thuê. Thời hạn thuê = thời gian tối đa của việc cộng một phần tư. Worker chỉ nhận loại việc nó có người xử lý | Worker đã hết hạn thuê không xoá được việc vừa giao cho worker khác (lỗi có sẵn ở bản trước, đã sửa). Việc hết hạn thuê được giao lại ngay; ở lần cuối thì vào hàng đợi lỗi (`JOB.LEASE_EXPIRED`). Khi triển khai cuốn chiếu, worker bản cũ không lấy và đốt lượt thử của loại việc chỉ bản mới biết làm. Việc phải idempotent (K-13) |
+| Thử lại | Lùi dần `cơ sở · 2^(lần−1)`, tối đa 300 giây; hết lượt (mặc định 5, trần 20) thì vào hàng đợi lỗi và ghi log `job.dead` mức error. `NewJob::after(d)` hẹn giờ chạy | Lý do lưu trong hàng đợi lỗi chỉ gồm mã lỗi và `error_id`; nguyên nhân gốc (có thể chép nguyên dữ liệu khách, ví dụ lỗi giải mã) chỉ vào log, tra bằng `error_id` |
+| Giới hạn | Nội dung việc tối đa 256 KiB, hẹn giờ tối đa 7 ngày, loại việc tối đa 100 ký tự, khoá chống trùng 1–300 ký tự. Sai thì `QUEUE.INVALID_JOB` (lớp `internal`) | Hàm `kaori_enqueue` chặn lại lần nữa (512 KiB, 7 ngày, trần 20 lần thử) khi mã gọi thẳng SQL |
+| Quan sát | Một tác vụ riêng của worker ghi số việc chờ, hẹn giờ, đang chạy, lỗi và tuổi việc chờ lâu nhất vào log mỗi nhịp | Thay chỉ số độ trễ consumer của Kafka. Chạy riêng nên một việc dài không làm nhịp tim vắng mặt |
+| Trang quản trị | `GET /api/v1/platform/queue`: số liệu và tối đa 200 việc lỗi (cũ nhất trước). `POST /api/v1/platform/queue/dead/{job}/requeue` giao lại với lượt thử mới; `DELETE /api/v1/platform/queue/dead/{job}` bỏ hẳn | Thay kafka-ui. Chỉ `SUPER_ADMIN`, vì hàng đợi chứa việc của mọi tenant. Không trả nội dung việc (có thể mang dữ liệu khách). Mỗi lần giao lại hay bỏ ghi kiểm toán (K-6) kèm tenant, loại việc và số lần thử, trong CÙNG giao dịch với thao tác, trên một kết nối. Trang đọc bảng hàng đợi Postgres; tiến trình `KAORI_QUEUE=memory` (chỉ để phát triển) không hiện ở đây |
 
-Cổng `JobQueue` giữ nguyên, nên lên AWS có thể thay bằng SQS mà module không đổi; khi đó outbox giao dịch cần một bước chuyển từ bảng sang SQS.
+Cổng `JobQueue` giữ nguyên, nên lên AWS có thể thay bằng SQS mà module không đổi. `publish_in` và `enqueue_in` là API riêng của bộ nối Postgres (outbox giao dịch): trước khi đổi `KAORI_QUEUE` sang SQS cần một bước chuyển từ bảng sang SQS.
+
+Người xử lý dựng ngữ cảnh tenant từ cột `tenant_id` của việc, không tin trường nào trong nội dung. Chốt tenant của `kaori_enqueue` dựa vào biến phiên `app.enterprise_id`, cùng mức tin cậy với mọi chính sách RLS; khác ở hậu quả: nếu có lỗi tiêm SQL, việc kẻ tấn công xếp sẽ chạy dưới ngữ cảnh của tenant nạn nhân. Vì vậy giao dịch tenant không xếp được việc `platform.*`.
+
+Còn nợ, làm trước khi module đầu tiên phát việc từ request của tenant:
+
+| Việc | Vì sao |
+|---|---|
+| Hạn mức số việc sống theo tenant (`QUEUE.TENANT_QUOTA`) và chọn việc công bằng giữa các tenant | Hiện nhận việc theo thứ tự xếp toàn cục: một tenant xếp dồn thì việc của tenant khác chờ sau (VC-10) |
+| Hạn lưu cho việc lỗi; phân trang danh sách việc lỗi | Trang chỉ hiện 200 việc cũ nhất; việc lỗi giữ vô thời hạn |
+| Xoá tenant phải xoá cả `job_queue` | `tenant_id` là văn bản, không có khoá ngoại |
+| Lỗi không thử lại được (nội dung sai hình dạng) đi thẳng vào hàng đợi lỗi | Hiện vẫn thử đủ số lần |
 
 Chưa làm: service Python cũ còn mã phát và nhận Kafka (`kafka_producer.py`, `pipeline_consumer.py`, `gold/consumer.py`). Từ khi gỡ Kafka (D11) các luồng đó không chạy; phần thay là module dựng lại bằng Rust (B5 trở đi), không vá mã Python. ClickHouse, khi triển khai, dùng ClickHouse Keeper (C++) thay ZooKeeper.

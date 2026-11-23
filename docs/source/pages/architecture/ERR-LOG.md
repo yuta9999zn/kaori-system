@@ -228,8 +228,13 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `HTTP.BODY_READ_FAILED` | `validation` (400) | Không đọc được thân request (khách ngắt kết nối giữa chừng) |
 | `PAGE.CURSOR_INVALID` | `validation` | Con trỏ phân trang hỏng |
 | `HTTP.BODY_TOO_LARGE` | `validation` (413) | Thân request quá lớn: 64 KB ở `/auth/*`, 1 MiB ở route chống gửi trùng |
-| `QUEUE.INVALID_JOB` | `validation` | Việc thiếu tenant hoặc loại việc, hoặc khoá chống trùng dài quá 300 ký tự |
-| `QUEUE.TENANT_MISMATCH` | `forbidden` | Giao dịch tenant xếp việc cho pháp nhân khác pháp nhân đang làm việc |
+| `QUEUE.INVALID_JOB` | `internal` | Việc do mã Kaori dựng bị sai: thiếu tenant hay loại việc, khoá chống trùng ngoài 1–300 ký tự, hẹn quá 7 ngày, nội dung quá 256 KiB |
+| `QUEUE.TENANT_MISMATCH` | `internal` | Giao dịch tenant xếp việc cho pháp nhân khác pháp nhân đang làm việc (lỗi lập trình hoặc dấu hiệu bị khai thác) |
+| `QUEUE.KIND_NOT_ALLOWED` | `internal` | Giao dịch tenant xếp việc của nền tảng (`platform.*`) |
 | `QUEUE.DEAD_JOB_NOT_FOUND` | `not_found` | Giao lại hoặc bỏ một việc không có trong hàng đợi lỗi |
+| `EVENT.INVALID_ID` | `internal` | Mã sự kiện rỗng hoặc dài quá 200 ký tự |
+| `EVENT.INVALID_PAYLOAD`, `EVENT.KIND_MISMATCH` | `validation` | Worker đọc nội dung việc không đúng hình dạng sự kiện người nhận đã đăng ký; việc đi theo đường thử lại rồi hàng đợi lỗi |
+| `JOB.TIMEOUT` | `timeout` | Người xử lý chạy quá thời hạn của worker |
+| `JOB.LEASE_EXPIRED` | (chỉ trong lý do của hàng đợi lỗi) | Worker giữ việc ở lần thử cuối rồi không báo kết quả (tiến trình chết) |
 | `AUTH.RATE_LIMITED` | `rate_limited` (429) | Một địa chỉ IP gửi quá nhiều request tới đăng nhập, MFA, làm mới token hoặc nhận lời mời; có `Retry-After` |
 | `HTTP.INVALID_PATH`, `HTTP.INVALID_QUERY` | `validation` (400) | Tham số trên đường dẫn hoặc truy vấn sai kiểu; dùng `ApiPath`, `ApiQuery` của `kaori-http` |

@@ -30,8 +30,6 @@ pub struct AdminState {
     pub db: Db,
     pub grant: AdminGrant,
     pub auth: AuthService,
-    /// Hàng đợi việc nền, cho route `/platform/queue*`.
-    pub queue: std::sync::Arc<dyn kaori_infra::JobQueue>,
 }
 
 impl FromRef<AdminState> for AuthVerifier {

@@ -134,7 +134,6 @@ async fn main() -> ExitCode {
             db: db.clone(),
             grant,
             auth: auth.clone(),
-            queue: queue.clone(),
         }),
         _ => None,
     };

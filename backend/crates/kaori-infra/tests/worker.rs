@@ -94,7 +94,16 @@ async fn a_failing_job_is_retried_then_parked_in_the_dead_letter_queue() {
     let dead = queue.dead_letters(100).await.unwrap_or_default();
     assert_eq!(dead.len(), 1);
     assert!(dead[0].reason.contains("LLM.UNAVAILABLE"));
-    assert_eq!(events(&lines, "job.failed").len(), 3);
+    assert_eq!(events(&lines, "job.failed").len(), 2, "hai lần còn lượt: cảnh báo");
+    let dead_log = events(&lines, "job.dead");
+    assert_eq!(dead_log.len(), 1, "lần cuối: lỗi hẳn ghi mức error");
+    assert_eq!(dead_log[0]["level"], "error");
+    assert!(
+        dead[0]
+            .reason
+            .ends_with(dead_log[0]["error_id"].as_str().unwrap_or("?")),
+        "lý do nối được với log bằng error_id"
+    );
 }
 
 async fn boom(_job: kaori_infra::Job) -> Result<(), Problem> {
@@ -148,17 +157,21 @@ async fn a_job_that_overruns_its_time_limit_fails_instead_of_hanging() {
 }
 
 #[tokio::test]
-async fn a_job_of_an_unknown_kind_goes_to_the_dead_letter_queue_with_the_reason() {
+async fn a_worker_leaves_a_job_it_cannot_handle_for_a_worker_that_can() {
+    // Triển khai cuốn chiếu: worker bản cũ không có người xử lý cho loại việc mới,
+    // nên không được lấy việc đó và đốt hết lượt thử.
     let queue = Arc::new(MemoryQueue::new(1).with_backoff(Duration::ZERO));
-    let Ok(_) = queue.enqueue(job("nobody.handles")).await else {
+    let Ok(_) = queue.enqueue(job("chi.ban.moi")).await else {
         panic!("không xếp được việc")
     };
+    let old = Handlers::new().on("loai.cu", |_job| async { Ok(()) });
+    run_for(queue.clone(), old, 40).await;
+    let stats = queue.stats().await.unwrap_or_default();
+    assert_eq!((stats.ready, stats.dead), (1, 0), "việc còn nguyên cho bản mới");
 
-    run_for(queue.clone(), Handlers::new(), 40).await;
-
-    let dead = queue.dead_letters(100).await.unwrap_or_default();
-    assert_eq!(dead.len(), 1);
-    assert!(dead[0].reason.contains("nobody.handles"));
+    let new = Handlers::new().on("chi.ban.moi", |_job| async { Ok(()) });
+    run_for(queue.clone(), new, 40).await;
+    assert_eq!(queue.stats().await.ok(), Some(kaori_infra::QueueStats::default()));
 }
 
 #[tokio::test]
@@ -194,13 +207,14 @@ async fn an_event_reaches_every_subscriber_typed_and_a_malformed_one_ends_in_the
         .on::<SilverCompleted>("analysis.run_queued")
         .on::<SilverCompleted>("gold.aggregate");
     let ev = SilverCompleted { run_id: "r1".into() };
-    let published = kaori_infra::events::publish(queue.as_ref(), &subs, "ent-1", Some("silver:r1"), &ev).await;
+    let published = kaori_infra::events::publish(queue.as_ref(), &subs, "ent-1", "silver:r1", &ev).await;
     assert!(published.is_ok());
-    // Một việc "nhận sự kiện" mang nội dung sai hình dạng.
-    assert!(queue
-        .enqueue(NewJob::new("ent-1", "gold.aggregate", Value::Null))
-        .await
-        .is_ok());
+    // Một việc "nhận sự kiện" mang nội dung sai hình dạng, có dữ liệu cá nhân ở chỗ sai kiểu:
+    // lỗi giải mã chép nguyên giá trị, nên lý do trong hàng đợi lỗi không được mang nó.
+    let pii = "Nguyen Van A, 0912345678, so nha 12 Le Loi";
+    let bad = serde_json::json!({ "event_id": "x", "kind": "pipeline.silver_completed.v1",
+        "tenant_id": "ent-1", "occurred_at": "2026-11-24T00:00:00Z", "data": pii });
+    assert!(queue.enqueue(NewJob::new("ent-1", "gold.aggregate", bad)).await.is_ok());
 
     let got = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
     let (a, b) = (got.clone(), got.clone());
@@ -227,5 +241,17 @@ async fn an_event_reaches_every_subscriber_typed_and_a_malformed_one_ends_in_the
     assert_eq!(seen, vec!["analysis:r1", "gold:r1"]);
     let dead = queue.dead_letters(10).await.unwrap_or_default();
     assert_eq!(dead.len(), 1, "nội dung sai hình dạng vào hàng đợi lỗi");
-    assert!(dead[0].reason.contains("EVENT.INVALID_PAYLOAD"), "{}", dead[0].reason);
+    assert!(
+        dead[0].reason.starts_with("EVENT.INVALID_PAYLOAD: "),
+        "{}",
+        dead[0].reason
+    );
+    assert!(
+        !dead[0].reason.contains("0912345678"),
+        "lý do không mang dữ liệu khách: {}",
+        dead[0].reason
+    );
+    // Nguyên nhân gốc chỉ có trong log, tra bằng error_id.
+    let error_id = dead[0].reason.trim_start_matches("EVENT.INVALID_PAYLOAD: ").to_string();
+    assert!(!error_id.is_empty());
 }

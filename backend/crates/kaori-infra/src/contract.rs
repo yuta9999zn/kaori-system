@@ -13,7 +13,7 @@ use kaori_core::ErrorClass;
 use serde_json::json;
 
 use crate::object_store::{ObjectKey, ObjectStore, PutMode};
-use crate::queue::{JobQueue, NewJob, QueueStats};
+use crate::queue::{JobQueue, NewJob, QueueStats, MAX_DELAY, MAX_PAYLOAD_BYTES};
 use crate::secrets::SecretStore;
 
 fn job(tenant: &str, kind: &str) -> NewJob {
@@ -35,13 +35,23 @@ pub async fn job_queue_contract(q: &dyn JobQueue) {
     assert!(matches!(q.receive(vis).await, Ok(None)), "hàng đợi rỗng phải trả None");
     assert_eq!(q.stats().await.ok(), Some(QueueStats::default()));
 
-    // Việc thiếu tenant, thiếu loại hoặc khoá chống trùng rỗng bị từ chối.
-    for bad in [job("", "x.y"), job("t-a", " "), job("t-a", "x.y").dedupe(" ")] {
+    // Việc sai bị từ chối (lỗi của mã Kaori nên lớp internal), không panic, hàng đợi dùng tiếp được.
+    let huge = NewJob::new("t-a", "x.y", json!({ "s": "x".repeat(MAX_PAYLOAD_BYTES) }));
+    for bad in [
+        job("", "x.y"),
+        job("t-a", " "),
+        job("t-a", "x.y").dedupe(" "),
+        job("t-a", "x.y").dedupe("k".repeat(301)),
+        job("t-a", "x.y").after(Duration::MAX),
+        job("t-a", "x.y").after(MAX_DELAY + Duration::from_secs(1)),
+        huge,
+    ] {
         assert!(
-            matches!(q.enqueue(bad).await, Err(p) if p.class == ErrorClass::Validation),
+            matches!(q.enqueue(bad).await, Err(p) if p.class == ErrorClass::Internal && p.code == "QUEUE.INVALID_JOB"),
             "việc không hợp lệ phải bị từ chối"
         );
     }
+    assert_eq!(q.stats().await.ok(), Some(QueueStats::default()));
 
     // Xếp rồi nhận: đúng việc, đúng tenant, lần giao thứ nhất, có mã thuê.
     let Ok(id) = q.enqueue(job("t-a", "pipeline.clean")).await else {
@@ -53,6 +63,8 @@ pub async fn job_queue_contract(q: &dyn JobQueue) {
         (id.as_str(), "t-a", "pipeline.clean", 1)
     );
     assert!(!got.lease.is_empty(), "mỗi lần giao có mã thuê");
+    assert_eq!(got.max_attempts, 2);
+    assert!(!got.is_last_attempt());
 
     // Việc đang được xử lý bị ẩn với worker khác.
     assert!(
@@ -63,7 +75,8 @@ pub async fn job_queue_contract(q: &dyn JobQueue) {
 
     // Mã thuê cũ (worker đã hết hạn giữ việc) không xoá được việc.
     let mut stale = got.clone();
-    stale.lease = "khong-phai-ma-thue".into();
+    // Mã đúng định dạng của bộ nối (UUID) để chạm tới câu lệnh thật, không bị loại sớm.
+    stale.lease = kaori_core::ids::new_id();
     assert!(q.ack(&stale).await.is_ok() && q.nack(&stale, "x").await.is_ok());
     assert_eq!(
         q.stats().await.map(|s| s.running).ok(),
@@ -92,17 +105,25 @@ pub async fn job_queue_contract(q: &dyn JobQueue) {
     let dead = q.dead_letters(10).await.unwrap_or_default();
     assert_eq!(dead.len(), 1, "việc hết số lần thử phải nằm trong hàng đợi lỗi");
     assert_eq!(
-        (dead[0].job.id.as_str(), dead[0].job.tenant_id.as_str()),
-        (id2.as_str(), "t-b")
+        (
+            dead[0].id.as_str(),
+            dead[0].tenant_id.as_str(),
+            dead[0].kind.as_str(),
+            dead[0].attempt
+        ),
+        (id2.as_str(), "t-b", "llm.summarize", 2)
     );
-    assert!(dead[0].reason.contains("llm vẫn quá thời hạn"));
+    assert_eq!(dead[0].reason, "llm vẫn quá thời hạn");
     assert_eq!(q.stats().await.map(|s| s.dead).ok(), Some(1));
 
-    // Việc lỗi giao lại được bằng tay, với số lần thử mới.
-    assert_eq!(q.requeue_dead(&id2).await.ok(), Some(true));
+    // Việc lỗi giao lại được bằng tay, với số lần thử mới; trả thông tin việc cho nhật ký kiểm toán.
+    assert_eq!(
+        q.requeue_dead(&id2).await.ok().flatten().map(|d| (d.tenant_id, d.kind)),
+        Some(("t-b".to_string(), "llm.summarize".to_string()))
+    );
     assert_eq!(
         q.requeue_dead(&id2).await.ok(),
-        Some(false),
+        Some(None),
         "không còn trong hàng đợi lỗi"
     );
     let again = take(q, vis).await;
@@ -110,7 +131,13 @@ pub async fn job_queue_contract(q: &dyn JobQueue) {
     assert!(q.nack(&again, "lại lỗi").await.is_ok());
     let last = take(q, vis).await;
     assert!(q.nack(&last, "lỗi hẳn").await.is_ok());
-    assert_eq!(q.discard_dead(&id2).await.ok(), Some(true), "bỏ hẳn việc lỗi");
+    assert_eq!(
+        q.discard_dead(&id2).await.ok().flatten().map(|d| d.id),
+        Some(id2.clone()),
+        "bỏ hẳn việc lỗi"
+    );
+    assert_eq!(q.discard_dead(&id2).await.ok(), Some(None));
+    assert_eq!(q.requeue_dead("khong-co").await.ok(), Some(None));
     assert!(q.dead_letters(10).await.unwrap_or_default().is_empty());
 
     // Chống trùng: cùng tenant, cùng loại, cùng khoá thì một việc; tenant khác là việc khác.
@@ -123,12 +150,56 @@ pub async fn job_queue_contract(q: &dyn JobQueue) {
     let Ok(d3) = q.enqueue(job("t-b", "report.build").dedupe("evt-1")).await else {
         panic!("không xếp được việc")
     };
-    assert_eq!(d1, d2, "phát lại không sinh việc trùng");
+    assert_eq!(d1, d2, "phát lại khi việc còn chờ không sinh việc trùng");
     assert_ne!(d1, d3, "khoá chống trùng tính theo tenant");
     let x = take(q, vis).await;
+    let Ok(d4) = q.enqueue(job("t-a", "report.build").dedupe("evt-1")).await else {
+        panic!("không xếp được việc")
+    };
+    assert!(d4 == d1 || d4 == d3, "việc đang chạy vẫn chặn trùng");
     let y = take(q, vis).await;
     assert!(matches!(q.receive(vis).await, Ok(None)));
     assert!(q.ack(&x).await.is_ok() && q.ack(&y).await.is_ok());
+    // Việc đã xong rời hàng đợi: phát lại sinh việc mới (người xử lý phải idempotent).
+    let Ok(d5) = q.enqueue(job("t-a", "report.build").dedupe("evt-1")).await else {
+        panic!("không xếp được việc")
+    };
+    assert!(d5 != d1 && d5 != d3, "việc đã xong không chặn trùng");
+    // Việc lỗi cùng khoá: việc mới thay nó, không bị nuốt lặng lẽ.
+    for reason in ["lỗi 1", "lỗi 2"] {
+        let j = take(q, vis).await;
+        assert!(q.nack(&j, reason).await.is_ok());
+    }
+    assert_eq!(q.dead_letters(10).await.map(|d| d.len()).ok(), Some(1));
+    let Ok(d6) = q.enqueue(job("t-a", "report.build").dedupe("evt-1")).await else {
+        panic!("không xếp được việc")
+    };
+    assert_ne!(d6, d5, "việc lỗi không chặn lần xếp lại");
+    assert!(
+        q.dead_letters(10).await.unwrap_or_default().is_empty(),
+        "việc mới thay việc lỗi"
+    );
+    let z = take(q, vis).await;
+    assert_eq!((z.id.as_str(), z.attempt), (d6.as_str(), 1));
+    assert!(q.ack(&z).await.is_ok());
+
+    // Lọc theo loại việc: worker chỉ nhận việc nó có người xử lý.
+    let Ok(k1) = q.enqueue(job("t-a", "chi.ban.moi")).await else {
+        panic!("không xếp được việc")
+    };
+    assert!(
+        matches!(q.receive_for(vis, &[]).await, Ok(None)),
+        "không có người xử lý thì không nhận"
+    );
+    assert!(matches!(q.receive_for(vis, &["loai.khac".to_string()]).await, Ok(None)));
+    let Ok(Some(k)) = q
+        .receive_for(vis, &["loai.khac".to_string(), "chi.ban.moi".to_string()])
+        .await
+    else {
+        panic!("phải nhận được việc đúng loại")
+    };
+    assert_eq!(k.id, k1);
+    assert!(q.ack(&k).await.is_ok());
 
     // Hẹn giờ: chưa tới giờ thì chưa giao.
     let Ok(_) = q
@@ -151,6 +222,54 @@ pub async fn job_queue_contract(q: &dyn JobQueue) {
     let jb = take(q, vis).await;
     assert_eq!((ja.id.clone(), jb.id.clone()), (a, b));
     assert!(q.ack(&ja).await.is_ok() && q.ack(&jb).await.is_ok());
+}
+
+/// Hợp đồng khi worker chết: việc hết hạn giữ được giao lại NGAY (không giãn
+/// cách), giữ mã việc, tăng số lần, mã thuê mới; mã thuê cũ không còn tác dụng.
+/// Hết hạn ở lần cuối thì vào hàng đợi lỗi với [`crate::EXPIRED_REASON`].
+/// Hàng đợi phải rỗng, `max_attempts = 2`, giãn cách thử lại 1 giây trở lên.
+/// Chờ thật cỡ vài lần `vis` (bộ nối dùng đồng hồ riêng nên không giả được giờ).
+pub async fn job_queue_lease_contract(q: &dyn JobQueue, vis: Duration) {
+    let Ok(id) = q.enqueue(job("t-a", "x.lease")).await else {
+        panic!("không xếp được việc")
+    };
+    let first = take(q, vis).await;
+    assert_eq!(q.stats().await.map(|s| s.running).ok(), Some(1));
+    let again = poll(q, vis, vis * 4).await;
+    assert_eq!(
+        (again.id.as_str(), again.attempt),
+        (id.as_str(), 2),
+        "giao lại ngay, cùng việc"
+    );
+    assert_ne!(again.lease, first.lease);
+    // Worker cũ báo muộn: không có tác dụng.
+    assert!(q.ack(&first).await.is_ok() && q.nack(&first, "muộn").await.is_ok());
+    assert_eq!(q.stats().await.map(|s| (s.running, s.dead)).ok(), Some((1, 0)));
+    // Lần cuối cũng hết hạn: vào hàng đợi lỗi, không giao lần thứ ba.
+    tokio::time::sleep(vis + vis / 2).await;
+    assert!(matches!(q.receive(vis).await, Ok(None)), "hết lượt thì không giao nữa");
+    let dead = q.dead_letters(10).await.unwrap_or_default();
+    assert_eq!(dead.len(), 1);
+    assert_eq!(
+        (dead[0].id.as_str(), dead[0].reason.as_str()),
+        (id.as_str(), crate::EXPIRED_REASON)
+    );
+    assert!(q.discard_dead(&id).await.is_ok());
+}
+
+/// Hỏi lặp tới khi có việc hoặc quá `within`.
+async fn poll(q: &dyn JobQueue, vis: Duration, within: Duration) -> crate::queue::Job {
+    let until = tokio::time::Instant::now() + within;
+    loop {
+        if let Ok(Some(j)) = q.receive(vis).await {
+            return j;
+        }
+        assert!(
+            tokio::time::Instant::now() < until,
+            "không được giao lại trong {within:?}"
+        );
+        tokio::time::sleep(vis / 5).await;
+    }
 }
 
 /// Hợp đồng của `ObjectStore`. Kho phải rỗng.

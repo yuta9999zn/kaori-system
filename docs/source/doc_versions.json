@@ -1224,12 +1224,20 @@
     "by": "Kaori",
     "note": "BASE B4d: hàng đợi sự kiện trong Postgres thay Kafka và ZooKeeper (sự kiện có kiểu, phát cùng giao dịch, chống trùng, mã thuê, trang quản trị hàng đợi); ADR-0017 bị thay bởi R3",
     "change": "CHG-0028"
+   },
+   {
+    "version": "0.16.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B4d sửa theo hai lượt rà soát: chống trùng chỉ khi việc còn sống (việc lỗi bị thay), giới hạn kích thước việc, lỗi lệch tenant lớp internal, chặn việc platform.* từ giao dịch tenant, lý do lỗi không mang dữ liệu khách, việc còn nợ (hạn mức theo tenant, hạn lưu việc lỗi)",
+    "change": "CHG-0029"
    }
   ],
-  "version": "0.15.0",
+  "version": "0.16.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "cbf98e81ac4aaba895ea865b2867b59ad65124e80eeffc9fcdf168d71a2f6287"
+  "hash": "9eb422675575dd387357ad8d1c7a410430fea4e479c1d58524017595fa0058c4"
  },
  "BRD": {
   "history": [
@@ -1704,12 +1712,20 @@
     "by": "Kaori",
     "note": "BASE B4d: hàng đợi sự kiện trong Postgres thay Kafka và ZooKeeper (sự kiện có kiểu, phát cùng giao dịch, chống trùng, mã thuê, trang quản trị hàng đợi); ADR-0017 bị thay bởi R3",
     "change": "CHG-0028"
+   },
+   {
+    "version": "0.13.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B4d sửa theo hai lượt rà soát: chống trùng chỉ khi việc còn sống (việc lỗi bị thay), giới hạn kích thước việc, lỗi lệch tenant lớp internal, chặn việc platform.* từ giao dịch tenant, lý do lỗi không mang dữ liệu khách, việc còn nợ (hạn mức theo tenant, hạn lưu việc lỗi)",
+    "change": "CHG-0029"
    }
   ],
-  "version": "0.12.0",
+  "version": "0.13.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "092fbe6004a627735b2d3f9b52707c6b87e611a16593e0d0108f5404bf4cc45b"
+  "hash": "e9275d12c0dbc3b9ae0dd7c7d91b57c6b671f73c8d8d2e97a5c73e1e531005b3"
  },
  "FDD": {
   "history": [

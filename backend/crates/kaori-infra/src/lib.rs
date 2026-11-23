@@ -20,5 +20,8 @@ pub mod worker;
 
 pub use events::{Envelope, Event, Subscriptions};
 pub use object_store::{FsStore, MemoryStore, ObjectKey, ObjectStore, PutMode};
-pub use queue::{retry_delay, DeadJob, Job, JobQueue, MemoryQueue, NewJob, QueueStats};
+pub use queue::{
+    retry_delay, DeadJob, Job, JobQueue, MemoryQueue, NewJob, QueueStats, EXPIRED_REASON, MAX_ATTEMPTS_CAP, MAX_DELAY,
+    MAX_PAYLOAD_BYTES, MAX_VISIBILITY,
+};
 pub use secrets::{EnvSecrets, MemorySecrets, Secret, SecretStore};

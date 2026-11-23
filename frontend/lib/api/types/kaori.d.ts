@@ -641,6 +641,7 @@ export interface components {
             attempt: number;
             id: string;
             kind: string;
+            /** @description Mã lỗi và `error_id` của lần thất bại cuối; nguyên nhân gốc tra trong log. */
             reason: string;
             tenant_id: string;
         };
@@ -810,7 +811,7 @@ export interface components {
             data: {
                 /** @description Việc lỗi, cũ nhất trước (tối đa 200). */
                 dead: components["schemas"]["DeadJobView"][];
-                stats: components["schemas"]["QueueStats"];
+                stats: components["schemas"]["QueueStatsView"];
             };
             meta: components["schemas"]["Meta"];
         };
@@ -1176,13 +1177,13 @@ export interface components {
         QueueOverview: {
             /** @description Việc lỗi, cũ nhất trước (tối đa 200). */
             dead: components["schemas"]["DeadJobView"][];
-            stats: components["schemas"]["QueueStats"];
+            stats: components["schemas"]["QueueStatsView"];
         };
-        /** @description Số liệu của hàng đợi; thay cho độ trễ consumer (lag) của Kafka. */
-        QueueStats: {
+        /** @description Số liệu hàng đợi; thay cho độ trễ consumer của Kafka. */
+        QueueStatsView: {
             /**
              * Format: int64
-             * @description Việc trong hàng đợi lỗi.
+             * @description Việc trong hàng đợi lỗi (danh sách `dead` chỉ trả 200 việc cũ nhất).
              */
             dead: number;
             /**
@@ -1202,7 +1203,7 @@ export interface components {
             ready: number;
             /**
              * Format: int64
-             * @description Việc đang có worker giữ.
+             * @description Việc đang có worker giữ, còn hạn.
              */
             running: number;
         };

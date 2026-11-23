@@ -10,7 +10,8 @@
 //!   song hai bản trong thời gian chuyển.
 //! - [`Subscriptions`] ghi sự kiện nào kích hoạt những loại việc nào. Phát một
 //!   sự kiện = xếp một việc cho mỗi người nhận, khoá chống trùng là mã sự kiện:
-//!   phát lại cùng mã không sinh việc trùng.
+//!   phát lại cùng mã khi việc còn sống không sinh việc trùng. Việc đã xong thì
+//!   phát lại sinh việc mới, nên người nhận phải idempotent.
 //! - Phát trong giao dịch nghiệp vụ bằng `kaori_db::queue::publish_in`: ghi dữ
 //!   liệu và phát sự kiện cùng commit hoặc cùng huỷ.
 //! - Người nhận phải idempotent (giao ít nhất một lần): ghi bằng khoá tự
@@ -18,8 +19,7 @@
 
 use std::collections::HashMap;
 
-use kaori_core::ids::new_id;
-use kaori_core::Problem;
+use kaori_core::{ErrorClass, Problem};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -55,9 +55,23 @@ impl Subscriptions {
         Self::default()
     }
 
-    /// Sự kiện `E` kích hoạt việc loại `job_kind` (một loại việc chỉ nhận một
-    /// sự kiện; đăng ký lại cùng cặp thì không đổi gì).
+    /// Sự kiện `E` kích hoạt việc loại `job_kind`. Đăng ký lại cùng cặp thì
+    /// không đổi gì. Một loại việc chỉ nên nhận một sự kiện: người xử lý đọc
+    /// nội dung thành đúng một kiểu (`Handlers::on_event`); loại việc đã gắn
+    /// với sự kiện khác thì ghi log lỗi `events.subscription.conflict`.
     pub fn on<E: Event>(mut self, job_kind: &str) -> Self {
+        if let Some((other, _)) = self
+            .by_event
+            .iter()
+            .find(|(ev, kinds)| **ev != E::KIND && kinds.iter().any(|k| k == job_kind))
+        {
+            tracing::error!(
+                job_kind,
+                event = E::KIND,
+                other_event = *other,
+                "events.subscription.conflict"
+            );
+        }
         let subs = self.by_event.entry(E::KIND).or_default();
         if !subs.iter().any(|k| k == job_kind) {
             subs.push(job_kind.to_string());
@@ -72,8 +86,10 @@ impl Subscriptions {
 
     /// Các việc cần xếp cho một sự kiện: một việc cho mỗi người nhận.
     pub fn jobs_for<E: Event>(&self, tenant_id: &str, event_id: &str, data: &E) -> Result<Vec<NewJob>, Problem> {
-        if event_id.trim().is_empty() || event_id.len() > 200 {
-            return Err(Problem::validation(
+        if event_id.trim().is_empty() || event_id.chars().count() > 200 {
+            // Mã sự kiện do mã Kaori đặt, không do người dùng gửi.
+            return Err(Problem::new(
+                ErrorClass::Internal,
                 "EVENT.INVALID_ID",
                 "Mã sự kiện phải dài 1–200 ký tự.",
             ));
@@ -94,20 +110,23 @@ impl Subscriptions {
     }
 }
 
-/// Phát một sự kiện ngoài giao dịch (không có thao tác ghi nào đi kèm). Trả mã
-/// sự kiện. Có giao dịch nghiệp vụ thì dùng `kaori_db::queue::publish_in`.
+/// Phát một sự kiện ngoài giao dịch (không có thao tác ghi nào đi kèm). Có
+/// giao dịch nghiệp vụ thì dùng `kaori_db::queue::publish_in`.
+///
+/// `event_id` bắt buộc và phải ổn định qua các lần thử lại (ví dụ
+/// `silver:<mã lần chạy>`): lỗi giữa chừng để lại một phần người nhận đã có
+/// việc, và lần phát lại cùng mã không sinh việc trùng cho họ.
 pub async fn publish<E: Event>(
     queue: &dyn JobQueue,
     subs: &Subscriptions,
     tenant_id: &str,
-    event_id: Option<&str>,
+    event_id: &str,
     data: &E,
-) -> Result<String, Problem> {
-    let id = event_id.map_or_else(new_id, str::to_string);
-    for job in subs.jobs_for(tenant_id, &id, data)? {
+) -> Result<(), Problem> {
+    for job in subs.jobs_for(tenant_id, event_id, data)? {
         queue.enqueue(job).await?;
     }
-    Ok(id)
+    Ok(())
 }
 
 /// Đọc phong bì sự kiện từ nội dung của một việc.
@@ -157,12 +176,9 @@ mod tests {
             run_id: "r1".into(),
             rows: 10,
         };
-        let id = publish(&q, &subs, "ent-1", Some("silver:r1"), &ev)
-            .await
-            .unwrap_or_else(|e| panic!("{e:?}"));
-        assert_eq!(id, "silver:r1");
-        // Phát lại cùng mã sự kiện: không thêm việc.
-        let again = publish(&q, &subs, "ent-1", Some("silver:r1"), &ev).await;
+        assert!(publish(&q, &subs, "ent-1", "silver:r1", &ev).await.is_ok());
+        // Phát lại cùng mã sự kiện khi việc còn chờ: không thêm việc.
+        let again = publish(&q, &subs, "ent-1", "silver:r1", &ev).await;
         assert!(again.is_ok());
         assert_eq!(q.stats().await.map(|s| s.ready).ok(), Some(2));
 
@@ -187,7 +203,11 @@ mod tests {
             run_id: "r2".into(),
             rows: 0,
         };
-        assert!(publish(&q, &Subscriptions::new(), "ent-1", None, &ev).await.is_ok());
+        assert!(publish(&q, &Subscriptions::new(), "ent-1", "silver:r2", &ev)
+            .await
+            .is_ok());
+        let bad_id = publish(&q, &Subscriptions::new(), "ent-1", " ", &ev).await;
+        assert!(bad_id.is_err_and(|p| p.code == "EVENT.INVALID_ID" && p.class == ErrorClass::Internal));
         assert_eq!(q.stats().await.map(|s| s.ready).ok(), Some(0));
         assert!(decode::<SilverCompleted>(&json!({ "event_id": "x" })).is_err());
         let other = json!({ "event_id": "x", "kind": "khac.v1", "tenant_id": "t", "occurred_at": "2026-11-23T00:00:00Z",

@@ -193,19 +193,23 @@ Phản hồi khi trả lại chưa giữ header (ví dụ `Location`): chưa rou
 
 | Việc | Cách làm | Ghi chú |
 |---|---|---|
-| Mô tả một route | `#[utoipa::path(…)]` trên handler: phương thức, đường dẫn, tag, thân request, `responses((status = 201, body = Envelope<Kiểu>))` hoặc `Paged<Kiểu>`; route sau phiên thêm `security(("bearer" = []))`. Dòng đầu doc comment là tóm tắt | Kiểu dữ liệu thêm `derive(utoipa::ToSchema)`; tham số truy vấn `derive(utoipa::IntoParams)` |
-| Đăng ký route | `OpenApiRouter::new().routes(routes!(handler))` (crate `utoipa-axum`) | `routes!` đòi `#[utoipa::path]`: route thiếu mô tả không biên dịch được |
+| Mô tả một route | `#[utoipa::path(…)]` trên handler: phương thức, đường dẫn, tag, thân request, `responses((status = 201, body = Envelope<Kiểu>))` hoặc `Paged<Kiểu>`; route sau phiên thêm `security(("bearer" = []))` | Kiểu dữ liệu thêm `derive(utoipa::ToSchema)`; tham số truy vấn `derive(utoipa::IntoParams)`, kiểu enum trong tham số thì `#[param(inline, …)]`. **Cả đoạn `///` đầu tiên** của handler và của trường thành mô tả công khai: ghi chú nội bộ (mã quyết định, mã yêu cầu, chi tiết vận hành) viết bằng `//` |
+| Đăng ký route | `OpenApiRouter::new().routes(routes!(handler))` (crate `utoipa-axum`) | `routes!` đòi `#[utoipa::path]`: route thiếu mô tả không biên dịch được. Một `routes!(a, b)` chỉ gộp các handler cùng đường dẫn. Ngoại lệ có chủ ý duy nhất: `/openapi.json` đăng ký thẳng |
 | Phần chung | Không làm gì | Lỗi `default` kiểu `Problem` (RFC 7807) gắn cho mọi thao tác; header `Idempotency-Key` gắn đúng cho các route dưới lớp chống gửi trùng |
 | Phục vụ | `GET /openapi.json`, công khai | Đặc tả là hợp đồng, có cả route mà tiến trình chưa bật |
-| Tệp đã commit | `docs/api-specs/kaori.openapi.json`, sinh bằng `kaori-server openapi` | Kiểm thử `openapi.rs` đỏ khi tệp lệch mã |
+| Tệp đã commit | `docs/api-specs/kaori.openapi.json`, sinh bằng `kaori-server openapi --out <tệp>` | Kiểm thử `openapi.rs` đỏ khi tệp lệch mã, khi một `$ref` trỏ vào lược đồ chưa định nghĩa, hoặc khi hai crate có lược đồ trùng tên khác nội dung |
 | Kiểu TypeScript | `frontend/lib/api/types/kaori.d.ts`, sinh bằng `npm run gen:api` | CI `openapi-codegen` đỏ khi kiểu lệch đặc tả |
 
 **Kiểm hợp đồng.** Khai báo trong `#[utoipa::path]` vẫn có thể nói sai về handler: khai 200 mà trả 201, quên một trường, khai không null mà trả null. Vì thế bộ trợ giúp gọi API của kiểm thử tích hợp chuyển mọi request và phản hồi qua `kaori_http::contract`:
 
-- Phản hồi phải đúng lược đồ đã khai cho mã trạng thái đó. Trường thừa cũng là lỗi: đó là trường giao diện không biết tới.
-- Lỗi phải là `application/problem+json`.
-- Request mà máy chủ đã nhận (2xx) phải đúng thân đã khai.
+- Phản hồi phải đúng lược đồ và `Content-Type` đã khai cho mã trạng thái đó. Trường thừa cũng là lỗi: đó là trường giao diện không biết tới. Lỗi phải là `application/problem+json`.
+- Request mà máy chủ đã nhận (2xx) phải đúng thân và tham số truy vấn đã khai.
+- Route khai cần đăng nhập phải trả 401 khi không có token, route khai công khai thì không (kiểm thử chạy qua mọi thao tác của đặc tả).
 
-Thử đột biến bốn kiểu lệch (bỏ một trường khỏi đặc tả, sai mã trạng thái, sai kiểu thân, khai không null) đều làm kiểm thử đỏ. Lần chạy đầu, bộ kiểm này còn bắt được kiểm thử gửi thân `{}` tới hai route không nhận thân.
+Bộ kiểm nằm sau feature `contract` của `kaori-http`, chỉ bật ở `dev-dependencies`, nên không vào bản build production. Nó chưa kiểm `pattern` của chuỗi; enum không nhãn chỉ cần khớp ít nhất một nhánh.
+
+Thử đột biến năm kiểu lệch (bỏ một trường khỏi đặc tả, sai mã trạng thái, sai kiểu thân, khai không null, bỏ khai tham số truy vấn) đều làm kiểm thử đỏ. Bộ kiểm còn bắt được kiểm thử gửi thân `{}` tới hai route không nhận thân, và một `$ref` chết do chính lần sửa của B4b.
+
+Còn lỏng, để B6 quyết: trường `Option<T>` sinh kiểu TypeScript `field?: T | null` dù máy chủ luôn gửi trường đó; header phản hồi (`Idempotency-Replayed`, `Retry-After`) chưa khai trong đặc tả. Đặc tả công khai gồm cả bề mặt `/platform/*`; tách phần quản trị khỏi `/openapi.json` công khai là việc chờ Product Owner quyết.
 
 Module mới (B5) dùng cùng bộ trợ giúp, nên có kiểm hợp đồng mà không phải viết thêm gì.

@@ -80,7 +80,7 @@ pub fn finish(api: &mut OpenApi) {
         .content(
             PROBLEM_CONTENT_TYPE,
             ContentBuilder::new()
-                .schema(Some(Ref::from_schema_name("Problem")))
+                .schema(Some(Ref::from_schema_name(ProblemBody::name())))
                 .build(),
         )
         .build();

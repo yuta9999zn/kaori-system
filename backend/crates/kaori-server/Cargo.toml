@@ -24,6 +24,7 @@ utoipa.workspace = true
 utoipa-axum.workspace = true
 
 [dev-dependencies]
+kaori-http = { path = "../kaori-http", features = ["contract"] }
 chrono.workspace = true
 sqlx.workspace = true
 uuid.workspace = true

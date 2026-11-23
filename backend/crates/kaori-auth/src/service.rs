@@ -105,7 +105,8 @@ pub struct SessionTokens {
     /// Pháp nhân đang làm việc vừa bị đổi vì quyền ở pháp nhân cũ đã bị thu
     /// hồi. Giao diện phải tải lại ngữ cảnh, không ghi tiếp vào màn hình cũ.
     pub enterprise_changed: bool,
-    /// SRS-CONSENT mục 6: còn văn bản phải đồng ý thì token chỉ gọi được route chính sách.
+    // SRS-CONSENT mục 6.
+    /// Còn văn bản phải đồng ý: token chỉ gọi được các route `/auth/policies/*`.
     pub policy_consent_required: bool,
     pub pending_policies: Vec<PolicyVersion>,
 }

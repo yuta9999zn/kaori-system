@@ -29,6 +29,7 @@ utoipa.workspace = true
 utoipa-axum.workspace = true
 
 [dev-dependencies]
+kaori-http = { path = "../kaori-http", features = ["contract"] }
 http-body-util.workspace = true
 tower.workspace = true
 

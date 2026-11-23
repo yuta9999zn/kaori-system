@@ -22,7 +22,7 @@ cargo run -p kaori-server                 # máy lập trình: cả hai vai, c�
 docker build -t kaori-server .            # một image cho mọi môi trường
 kaori-server migrate                      # chạy migration còn thiếu rồi thoát (tài khoản chủ)
 kaori-server gen-secrets                  # in hai bí mật của xác thực dạng biến môi trường (máy lập trình)
-kaori-server openapi > ../docs/api-specs/kaori.openapi.json  # sinh lại đặc tả OpenAPI; rồi `npm run gen:api` trong frontend/
+kaori-server openapi --out ../docs/api-specs/kaori.openapi.json  # sinh lại đặc tả OpenAPI (UTF-8); rồi `npm run gen:api` trong frontend/
 kaori-server bootstrap-admin <email> <tên> [--token-file <tệp>] # tạo SUPER_ADMIN đầu tiên; token in ra terminal hoặc ghi vào tệp (không bao giờ vào log)
 ```
 
@@ -74,7 +74,7 @@ Cấu hình sai thì tiến trình dừng ngay và ghi `config.invalid` kèm tê
 - Tham số đường dẫn, truy vấn và thân request dùng `ApiPath`, `ApiQuery`, `ApiJson` để lỗi luôn là RFC 7807.
 - Handler trả `ApiResult<Data>`: `data(x)`, `created(x)`, hoặc `Page::new(...)?.into_data()` cho danh sách (phong bì `{ data, meta }`, phân trang theo con trỏ). Phản hồi chứa bí mật thêm `.no_replay()`. Nhật ký: `auth.audit("miền.việc", Outcome::Success)`. Chi tiết: trang `BASE` mục 9.
 - Router nghiệp vụ gắn `kaori_auth::idempotency::layer`: POST phải có `Idempotency-Key` (K-13).
-- Mỗi handler có `#[utoipa::path]` và được đăng ký bằng `OpenApiRouter::routes(routes!(…))`. Đổi route thì sinh lại `docs/api-specs/kaori.openapi.json` và kiểu TypeScript (lệnh ở trên); kiểm thử `openapi.rs` và CI báo khi quên. Kiểm thử tích hợp so mọi phản hồi với đặc tả (`kaori_http::contract`). Chi tiết: trang `BASE` mục 9.1.
+- Mỗi handler có `#[utoipa::path]` và được đăng ký bằng `OpenApiRouter::routes(routes!(…))`. Đổi route thì sinh lại `docs/api-specs/kaori.openapi.json` và kiểu TypeScript (lệnh ở trên); kiểm thử `openapi.rs` và CI báo khi quên. Kiểm thử tích hợp so mọi request và phản hồi với đặc tả (`kaori_http::contract`, feature `contract` ở dev-dependencies). Ghi chú nội bộ trên handler và trường viết bằng `//`: `///` lên đặc tả công khai. Chi tiết: trang `BASE` mục 9.1.
 - Handler trả `ApiResult<T>` và dùng `?`. Không tự ghi log lỗi, không tự dựng phản hồi lỗi: lớp cửa vào ghi mỗi lỗi đúng một lần, kèm `error_id` trùng với mã trả cho người gọi.
 - Mã nghiệp vụ chỉ dùng các cổng của `kaori-infra`, không gọi thẳng dịch vụ của một nhà cung cấp.
 - Mã nghiệp vụ chạm cơ sở dữ liệu chỉ qua `TenantTx` hoặc `AdminTx` của `kaori-db`, không tự đặt biến phiên. `TenantContext` dựng từ token đã kiểm hoặc từ bản ghi của việc nền, không từ dữ liệu client gửi.

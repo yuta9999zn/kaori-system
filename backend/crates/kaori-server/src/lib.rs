@@ -49,8 +49,8 @@ pub fn openapi() -> OpenApi {
 
 /// [`openapi`] dạng JSON có thụt lề, kết thúc bằng xuống dòng: đúng nội dung
 /// tệp `docs/api-specs/kaori.openapi.json`.
-pub fn openapi_json() -> String {
-    let mut s = openapi().to_pretty_json().unwrap_or_default();
+pub fn openapi_json() -> Result<String, serde_json::Error> {
+    let mut s = openapi().to_pretty_json()?;
     s.push('\n');
-    s
+    Ok(s)
 }

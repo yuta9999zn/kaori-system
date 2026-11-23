@@ -81,7 +81,7 @@ When we hit the size where hand-writing wrappers becomes friction (probably mid-
 | `docs/api-specs/pipeline.openapi.json` | data-pipeline FastAPI app | `scripts/dump_openapi.py pipeline` |
 | `docs/api-specs/orchestrator.openapi.json` | ai-orchestrator FastAPI app | `scripts/dump_openapi.py orchestrator` |
 | `docs/api-specs/auth.openapi.json` | auth-service springdoc (manual) | curl, see Option A above |
-| `docs/api-specs/kaori.openapi.json` | backend Rust (`backend/`, utoipa) | `cargo run -q -p kaori-server -- openapi` (from `backend/`) |
+| `docs/api-specs/kaori.openapi.json` | backend Rust (`backend/`, utoipa) | `cargo run -q -p kaori-server -- openapi --out ../docs/api-specs/kaori.openapi.json` (from `backend/`) |
 | `frontend/lib/api/types/pipeline.d.ts` | `pipeline.openapi.json` | `npm run gen:api` |
 | `frontend/lib/api/types/orchestrator.d.ts` | `orchestrator.openapi.json` | `npm run gen:api` |
 | `frontend/lib/api/types/kaori.d.ts` | `kaori.openapi.json` | `npm run gen:api` |

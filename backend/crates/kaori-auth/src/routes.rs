@@ -192,6 +192,13 @@ async fn login_platform(
     Ok(data(LoginResponse::from(out)).no_replay())
 }
 
+/// Bước MFA xong: luôn có token (`status` là `ok`, như đăng nhập không cần MFA).
+#[derive(Serialize, utoipa::ToSchema)]
+#[serde(tag = "status", rename_all = "snake_case")]
+enum MfaVerified {
+    Ok(Box<SessionTokens>),
+}
+
 #[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct MfaVerifyBody {
@@ -205,7 +212,7 @@ struct MfaVerifyBody {
     path = "/auth/mfa/verify",
     tag = "auth",
     request_body = MfaVerifyBody,
-    responses((status = 200, description = "Thành công", body = Envelope<LoginResponse>)),
+    responses((status = 200, description = "Thành công", body = Envelope<MfaVerified>)),
 )]
 async fn mfa_verify(
     State(svc): State<AuthService>,
@@ -213,7 +220,7 @@ async fn mfa_verify(
     ApiJson(b): ApiJson<MfaVerifyBody>,
 ) -> ApiResult<Data> {
     let t = svc.verify_mfa(&b.mfa_challenge, &b.code, &client).await?;
-    Ok(data(LoginResponse::Ok(Box::new(t))).no_replay())
+    Ok(data(MfaVerified::Ok(Box::new(t))).no_replay())
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -377,11 +384,22 @@ async fn mfa_confirm(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Loại tài khoản của văn bản chính sách. Chỉ để mô tả: handler đọc chuỗi và
+/// trả `POLICY.AUDIENCE_INVALID` khi sai.
+#[derive(utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum Audience {
+    Enterprise,
+    Platform,
+}
+
 #[derive(Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
 struct PoliciesQuery {
-    /// `enterprise` (mặc định) hoặc `platform`.
+    /// Loại tài khoản; mặc định `enterprise`.
     #[serde(default)]
+    #[param(inline, value_type = Option<Audience>)]
     audience: Option<String>,
     #[serde(default)]
     language: Option<String>,
@@ -449,8 +467,8 @@ async fn policy_text(State(svc): State<AuthService>, ApiPath(version_id): ApiPat
 #[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct ConsentBody {
-    /// Mã các phiên bản người dùng đã tự đánh dấu đồng ý (CS-02, CS-04).
-    /// Ngôn ngữ ghi vào bằng chứng là ngôn ngữ của chính phiên bản đó (CS-05).
+    // CS-02, CS-04; ngôn ngữ ghi vào bằng chứng là ngôn ngữ của chính phiên bản đó (CS-05).
+    /// Mã các phiên bản người dùng đã tự đánh dấu đồng ý.
     accepted_policy_versions: Vec<Uuid>,
 }
 

@@ -252,8 +252,7 @@ export interface paths {
         };
         /**
          * Tiến trình còn sống.
-         * @description Không chạm phụ thuộc nào: cơ sở dữ liệu chậm không
-         *     được làm bộ điều phối tưởng tiến trình đã chết và khởi động lại nó.
+         * @description Không chạm phụ thuộc nào, để cơ sở dữ liệu chậm không làm bộ điều phối khởi động lại tiến trình.
          */
         get: operations["health"];
         put?: never;
@@ -308,12 +307,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /**
-         * Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản
-         *     lý cuối cùng còn DÙNG ĐƯỢC của pháp nhân (tài khoản đang hoạt động): doanh
-         *     nghiệp luôn cần ít nhất một người quản lý.
-         *     Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản lý cuối cùng.
-         */
+        /** Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản lý cuối cùng. */
         delete: operations["org_revoke_grant"];
         options?: never;
         head?: never;
@@ -346,10 +340,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Phát lại lời mời cho nhân viên Kaori chưa nhận.
-         *     Phát lại lời mời cho nhân viên Kaori chưa nhận (SUPER_ADMIN).
-         */
+        /** Phát lại lời mời cho nhân viên Kaori chưa nhận (SUPER_ADMIN). */
         post: operations["resend_admin_invitation"];
         delete?: never;
         options?: never;
@@ -434,12 +425,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Phát hành một hoặc nhiều phiên bản trong CÙNG một giao dịch. Phát hành lần
-         *     lượt từng văn bản không được: sau văn bản đầu, chính người phát hành cũng
-         *     thành "chưa đồng ý" và bị cổng đồng ý chặn ở văn bản thứ hai.
-         *     Phát hành một hoặc nhiều phiên bản văn bản bắt buộc cùng lúc (SUPER_ADMIN).
-         */
+        /** Phát hành một hoặc nhiều phiên bản văn bản bắt buộc cùng lúc (SUPER_ADMIN). */
         post: operations["publish_policies"];
         delete?: never;
         options?: never;
@@ -456,11 +442,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Phát lại lời mời cho người dùng chưa nhận (lời mời cũ hết hạn hoặc thất lạc).
-         *     Lời mời cũ hết hiệu lực ngay.
-         *     Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).
-         */
+        /** Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM). */
         post: operations["resend_user_invitation"];
         delete?: never;
         options?: never;
@@ -477,7 +459,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Phát token đặt lại mật khẩu; chỉ cho tài khoản đã bật MFA (D10; SUPER_ADMIN, ADMIN, SUPPORT). */
+        /** Phát token đặt lại mật khẩu cho tài khoản đã bật MFA (SUPER_ADMIN, ADMIN, SUPPORT). */
         post: operations["reset_password"];
         delete?: never;
         options?: never;
@@ -492,7 +474,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Workspace nhân viên này thấy (D9: chỉ SUPER_ADMIN thấy mọi workspace). */
+        /** Workspace nhân viên này được giao; SUPER_ADMIN thấy mọi workspace. */
         get: operations["list_workspaces"];
         put?: never;
         /** Tạo workspace (SUPER_ADMIN, ADMIN; ADMIN tự được gán vào). */
@@ -589,10 +571,7 @@ export interface components {
             workspace_id: string;
         };
         ConsentBody: {
-            /**
-             * @description Mã các phiên bản người dùng đã tự đánh dấu đồng ý (CS-02, CS-04).
-             *     Ngôn ngữ ghi vào bằng chứng là ngôn ngữ của chính phiên bản đó (CS-05).
-             */
+            /** @description Mã các phiên bản người dùng đã tự đánh dấu đồng ý. */
             accepted_policy_versions: string[];
         };
         CreatedEnterprise: {
@@ -681,10 +660,7 @@ export interface components {
         };
         /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
         Envelope_IssuedToken: {
-            /**
-             * @description Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển
-             *     tới người nhận; không ghi vào log.
-             */
+            /** @description Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển tới người nhận. */
             data: {
                 /** Format: date-time */
                 expires_at: string;
@@ -737,6 +713,15 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_MfaVerified: {
+            /** @description Bước MFA xong: luôn có token (`status` là `ok`, như đăng nhập không cần MFA). */
+            data: components["schemas"]["SessionTokens"] & {
+                /** @enum {string} */
+                status: "ok";
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
         Envelope_PendingPolicies: {
             /** @description Văn bản tài khoản còn phải đồng ý. */
             data: {
@@ -774,7 +759,7 @@ export interface components {
                 /** Format: int64 */
                 expires_in: number;
                 pending_policies: components["schemas"]["PolicyVersion"][];
-                /** @description SRS-CONSENT mục 6: còn văn bản phải đồng ý thì token chỉ gọi được route chính sách. */
+                /** @description Còn văn bản phải đồng ý: token chỉ gọi được các route `/auth/policies/*`. */
                 policy_consent_required: boolean;
                 /** Format: date-time */
                 refresh_expires_at: string;
@@ -823,6 +808,18 @@ export interface components {
             status: string;
             version: string;
         };
+        /** @description Người được mời vào một pháp nhân của workspace. */
+        InviteToEnterprise: {
+            /** Format: uuid */
+            branch_id?: string | null;
+            /** Format: uuid */
+            department_id?: string | null;
+            display_name: string;
+            email: string;
+            /** Format: uuid */
+            enterprise_id: string;
+            role: components["schemas"]["Role"];
+        };
         /** @description Người được mời và quyền sẽ có. */
         InviteUser: {
             /** Format: uuid */
@@ -850,10 +847,7 @@ export interface components {
             admin_id: string;
             invitation: components["schemas"]["IssuedToken"];
         };
-        /**
-         * @description Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển
-         *     tới người nhận; không ghi vào log.
-         */
+        /** @description Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển tới người nhận. */
         IssuedToken: {
             /** Format: date-time */
             expires_at: string;
@@ -917,6 +911,11 @@ export interface components {
             /** @description Bí mật base32, cho người nhập tay vào ứng dụng xác thực. */
             secret: string;
         };
+        /** @description Bước MFA xong: luôn có token (`status` là `ok`, như đăng nhập không cần MFA). */
+        MfaVerified: components["schemas"]["SessionTokens"] & {
+            /** @enum {string} */
+            status: "ok";
+        };
         MfaVerifyBody: {
             code: string;
             mfa_challenge: string;
@@ -932,6 +931,15 @@ export interface components {
             country_code?: string | null;
             locale?: string | null;
             name?: string | null;
+            timezone?: string | null;
+        };
+        /** @description Chi nhánh mới. */
+        NewBranchBody: {
+            code: string;
+            /** @description Bỏ trống: theo pháp nhân. */
+            country_code?: string | null;
+            locale?: string | null;
+            name: string;
             timezone?: string | null;
         };
         NewDepartment: {
@@ -981,8 +989,8 @@ export interface components {
             email: string;
             /** Format: uuid */
             id: string;
-            role: string;
-            status: string;
+            role: components["schemas"]["Role"];
+            status: components["schemas"]["UserStatus"];
         };
         /** @description `meta` của một trang danh sách. */
         PageMeta: {
@@ -1023,8 +1031,8 @@ export interface components {
                 email: string;
                 /** Format: uuid */
                 id: string;
-                role: string;
-                status: string;
+                role: components["schemas"]["Role"];
+                status: components["schemas"]["UserStatus"];
             }[];
             meta: components["schemas"]["PageMeta"];
         };
@@ -1113,7 +1121,7 @@ export interface components {
             /** Format: int64 */
             expires_in: number;
             pending_policies: components["schemas"]["PolicyVersion"][];
-            /** @description SRS-CONSENT mục 6: còn văn bản phải đồng ý thì token chỉ gọi được route chính sách. */
+            /** @description Còn văn bản phải đồng ý: token chỉ gọi được các route `/auth/policies/*`. */
             policy_consent_required: boolean;
             /** Format: date-time */
             refresh_expires_at: string;
@@ -1129,6 +1137,11 @@ export interface components {
             /** Format: uuid */
             enterprise_id: string;
         };
+        /**
+         * @description Trạng thái tài khoản (ràng buộc CHECK của bảng `users`). Chỉ để mô tả.
+         * @enum {string}
+         */
+        UserStatus: "invited" | "active" | "disabled" | "withdrawn";
         Workspace: {
             /** Format: date-time */
             created_at: string;
@@ -1351,7 +1364,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope_LoginResponse"];
+                    "application/json": components["schemas"]["Envelope_MfaVerified"];
                 };
             };
             /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
@@ -1432,8 +1445,8 @@ export interface operations {
     policies_current: {
         parameters: {
             query?: {
-                /** @description `enterprise` (mặc định) hoặc `platform`. */
-                audience?: string;
+                /** @description Loại tài khoản; mặc định `enterprise`. */
+                audience?: "enterprise" | "platform";
                 language?: string;
             };
             header?: never;
@@ -1659,7 +1672,7 @@ export interface operations {
             query?: {
                 /** @description `meta.next_cursor` của trang trước; bỏ trống để lấy trang đầu. */
                 cursor?: string;
-                /** @description Số dòng một trang, mặc định 50. */
+                /** @description Số dòng một trang, mặc định 50. Giá trị ngoài 1–500 được kẹp về giới hạn gần nhất. */
                 limit?: number;
             };
             header?: never;
@@ -1881,7 +1894,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewBranch"];
+                "application/json": components["schemas"]["NewBranchBody"];
             };
         };
         responses: {
@@ -2055,7 +2068,7 @@ export interface operations {
             query?: {
                 /** @description `meta.next_cursor` của trang trước; bỏ trống để lấy trang đầu. */
                 cursor?: string;
-                /** @description Số dòng một trang, mặc định 50. */
+                /** @description Số dòng một trang, mặc định 50. Giá trị ngoài 1–500 được kẹp về giới hạn gần nhất. */
                 limit?: number;
             };
             header?: never;
@@ -2125,7 +2138,7 @@ export interface operations {
             query?: {
                 /** @description `meta.next_cursor` của trang trước; bỏ trống để lấy trang đầu. */
                 cursor?: string;
-                /** @description Số dòng một trang, mặc định 50. */
+                /** @description Số dòng một trang, mặc định 50. Giá trị ngoài 1–500 được kẹp về giới hạn gần nhất. */
                 limit?: number;
             };
             header?: never;
@@ -2211,7 +2224,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InviteUser"];
+                "application/json": components["schemas"]["InviteToEnterprise"];
             };
         };
         responses: {

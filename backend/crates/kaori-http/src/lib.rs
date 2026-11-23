@@ -30,6 +30,7 @@ use tower_http::catch_panic::CatchPanicLayer;
 use tracing::field::Empty;
 use tracing::Instrument;
 
+#[cfg(any(test, feature = "contract"))]
 pub mod contract;
 pub mod envelope;
 pub mod openapi;

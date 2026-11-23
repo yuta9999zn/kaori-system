@@ -42,8 +42,8 @@ impl Purpose {
     }
 }
 
-/// Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển
-/// tới người nhận; không ghi vào log.
+// Không ghi vào log.
+/// Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển tới người nhận.
 #[derive(Clone, Serialize, utoipa::ToSchema)]
 pub struct IssuedToken {
     pub token: String,

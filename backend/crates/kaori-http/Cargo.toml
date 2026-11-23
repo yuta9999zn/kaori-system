@@ -7,6 +7,10 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+# Bộ kiểm hợp đồng cho kiểm thử (`kaori_http::contract`); không vào bản build production.
+contract = []
+
 [dependencies]
 axum = { workspace = true, features = ["query"] }
 base64.workspace = true

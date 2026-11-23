@@ -32,8 +32,8 @@ pub struct InviteUser {
 pub struct Invited {
     pub user_id: Uuid,
     pub enterprise_id: Uuid,
-    /// Có khi người này cần đặt mật khẩu (tài khoản mới hoặc chưa nhận lời mời
-    /// trước). Người mời chuyển token cho người nhận; chưa có dịch vụ gửi thư.
+    // Chưa có dịch vụ gửi thư: người mời chuyển token cho người nhận.
+    /// Có khi người này cần đặt mật khẩu (tài khoản mới hoặc chưa nhận lời mời trước).
     pub invitation: Option<IssuedToken>,
 }
 

@@ -43,8 +43,7 @@ fn ok() -> Json<Health> {
 
 /// Tiến trình còn sống.
 ///
-/// Không chạm phụ thuộc nào: cơ sở dữ liệu chậm không
-/// được làm bộ điều phối tưởng tiến trình đã chết và khởi động lại nó.
+/// Không chạm phụ thuộc nào, để cơ sở dữ liệu chậm không làm bộ điều phối khởi động lại tiến trình.
 #[utoipa::path(get, path = "/health", tag = "system", responses((status = 200, description = "Còn sống", body = Health)))]
 async fn health() -> Json<Health> {
     ok()
@@ -68,12 +67,16 @@ pub fn api() -> OpenApiRouter<AppState> {
 }
 
 /// Đặc tả đã dựng sẵn: tính một lần, phục vụ nhiều lần.
-static OPENAPI_JSON: LazyLock<String> = LazyLock::new(crate::openapi_json);
+static OPENAPI_JSON: LazyLock<Result<String, String>> =
+    LazyLock::new(|| crate::openapi_json().map_err(|e| e.to_string()));
 
 /// Đặc tả OpenAPI của toàn bộ API (BASE mục 9). Công khai như mã giao diện:
 /// chỉ mô tả hình dạng route, không chứa dữ liệu.
-async fn openapi() -> impl IntoResponse {
-    ([(header::CONTENT_TYPE, "application/json")], OPENAPI_JSON.as_str())
+async fn openapi() -> ApiResult<impl IntoResponse> {
+    match &*OPENAPI_JSON {
+        Ok(spec) => Ok(([(header::CONTENT_TYPE, "application/json")], spec.as_str())),
+        Err(e) => Err(kaori_core::Problem::internal_msg(format!("openapi.build_failed: {e}")).into()),
+    }
 }
 
 pub fn router(state: AppState) -> Router {

@@ -343,11 +343,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.8.0",
+   "version": "0.9.0",
    "status": "in_review",
    "path": "pages/REBUILD-RUST.md",
    "source": "docs/source/pages/architecture/REBUILD-RUST.md",
-   "hash": "24c5dde737f9bff156a2594deec6e6ff87510b0c8474e77cb33b1ccf4a63dc81"
+   "hash": "ab03afebde3c4338cab6383ce28f614f6f31f76365e79dd07709c15486eead05"
   },
   {
    "code": "BASE",
@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.11.0",
+   "version": "0.12.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "3fca76a6d7d499df61f53effd15bd0e9cafb3cb1564e5b066fd656c0b38d281d"
+   "hash": "a34fcf2afa11fe60351c70dd1f508d40006005d9e41a89e7835a56273716300f"
   },
   {
    "code": "DEPLOY-AWS",

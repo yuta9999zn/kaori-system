@@ -4,7 +4,7 @@
 //! Đặc tả đổi thì sinh lại:
 //!
 //! ```text
-//! cargo run -q -p kaori-server -- openapi > ../docs/api-specs/kaori.openapi.json
+//! cargo run -q -p kaori-server -- openapi --out ../docs/api-specs/kaori.openapi.json
 //! cd ../frontend && npm run gen:api
 //! ```
 
@@ -17,8 +17,12 @@ const COMMITTED: &str = concat!(
     "/../../../docs/api-specs/kaori.openapi.json"
 );
 
+fn spec_json() -> String {
+    kaori_server::openapi_json().unwrap_or_else(|e| panic!("không dựng được đặc tả: {e}"))
+}
+
 fn spec() -> Value {
-    serde_json::from_str(&kaori_server::openapi_json()).unwrap_or_default()
+    serde_json::from_str(&spec_json()).unwrap_or_else(|e| panic!("{e}"))
 }
 
 /// (phương thức, đường dẫn, thao tác) của mọi thao tác.
@@ -51,14 +55,16 @@ fn params(op: &Value, place: &str) -> Vec<(String, bool)> {
 
 #[test]
 fn the_committed_spec_matches_the_code() {
-    let now = kaori_server::openapi_json();
+    let now = spec_json();
     let committed = std::fs::read_to_string(COMMITTED)
-        .unwrap_or_default()
+        .unwrap_or_else(|e| {
+            panic!("không đọc được docs/api-specs/kaori.openapi.json dạng UTF-8 ({e}); sinh lại bằng `--out`, không dùng `>` của PowerShell")
+        })
         .replace("\r\n", "\n");
     assert!(
         committed == now,
         "docs/api-specs/kaori.openapi.json lệch mã. Sinh lại: \
-         `cargo run -q -p kaori-server -- openapi > ../docs/api-specs/kaori.openapi.json`, \
+         `cargo run -q -p kaori-server -- openapi --out ../docs/api-specs/kaori.openapi.json`, \
          rồi `npm run gen:api` trong frontend/"
     );
 }
@@ -168,10 +174,40 @@ async fn the_spec_is_served_at_openapi_json_without_any_dependency() {
         Ok(b) => b.to_bytes(),
         Err(e) => panic!("{e}"),
     };
-    let served: Value = serde_json::from_slice(&bytes).unwrap_or_default();
     assert_eq!(
-        served,
-        spec(),
+        String::from_utf8_lossy(&bytes),
+        spec_json(),
         "phục vụ đúng đặc tả, kể cả khi tiến trình chưa bật xác thực"
     );
+}
+
+#[test]
+fn merging_the_parts_never_silently_replaces_a_schema() {
+    // Ghép đặc tả của từng crate thì lược đồ cùng tên của phần sau đè phần trước
+    // mà không báo. Cùng tên thì phải cùng nội dung (kiểu dùng chung như `Role`).
+    let auth = serde_json::to_value(kaori_auth::openapi()).unwrap_or_else(|e| panic!("{e}"));
+    let admin = serde_json::to_value(kaori_admin::openapi()).unwrap_or_else(|e| panic!("{e}"));
+    let a = auth["components"]["schemas"].as_object().cloned().unwrap_or_default();
+    let b = admin["components"]["schemas"].as_object().cloned().unwrap_or_default();
+    for (name, schema) in &a {
+        if let Some(other) = b.get(name) {
+            assert_eq!(
+                schema, other,
+                "lược đồ `{name}` có hai nội dung khác nhau ở auth và admin"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_schema_reference_points_to_a_defined_schema() {
+    // Lược đồ dùng trong tham số (`IntoParams`) không tự vào `components`: một
+    // `$ref` chết làm kiểu TypeScript hỏng.
+    let spec = spec();
+    let text = spec.to_string();
+    let defined = spec["components"]["schemas"].as_object().cloned().unwrap_or_default();
+    for part in text.split("\"#/components/schemas/").skip(1) {
+        let name = part.split('"').next().unwrap_or_default();
+        assert!(defined.contains_key(name), "`$ref` tới lược đồ chưa định nghĩa: {name}");
+    }
 }

@@ -261,7 +261,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_LoginResponse"
+                  "$ref": "#/components/schemas/Envelope_MfaVerified"
                 }
               }
             }
@@ -370,10 +370,15 @@
           {
             "name": "audience",
             "in": "query",
-            "description": "`enterprise` (mặc định) hoặc `platform`.",
+            "description": "Loại tài khoản; mặc định `enterprise`.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "description": "Loại tài khoản của văn bản chính sách. Chỉ để mô tả: handler đọc chuỗi và\ntrả `POLICY.AUDIENCE_INVALID` khi sai.",
+              "enum": [
+                "enterprise",
+                "platform"
+              ]
             }
           },
           {
@@ -581,7 +586,7 @@
           "system"
         ],
         "summary": "Tiến trình còn sống.",
-        "description": "Không chạm phụ thuộc nào: cơ sở dữ liệu chậm không\nđược làm bộ điều phối tưởng tiến trình đã chết và khởi động lại nó.",
+        "description": "Không chạm phụ thuộc nào, để cơ sở dữ liệu chậm không làm bộ điều phối khởi động lại tiến trình.",
         "operationId": "health",
         "responses": {
           "200": {
@@ -687,13 +692,12 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "Số dòng một trang, mặc định 50.",
+            "description": "Số dòng một trang, mặc định 50. Giá trị ngoài 1–500 được kẹp về giới hạn gần nhất.",
             "required": false,
             "schema": {
               "type": "integer",
               "format": "int32",
-              "maximum": 500,
-              "minimum": 1
+              "minimum": 0
             }
           }
         ],
@@ -731,7 +735,7 @@
         "tags": [
           "org"
         ],
-        "summary": "Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản\nlý cuối cùng còn DÙNG ĐƯỢC của pháp nhân (tài khoản đang hoạt động): doanh\nnghiệp luôn cần ít nhất một người quản lý.\nThu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản lý cuối cùng.",
+        "summary": "Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản lý cuối cùng.",
         "operationId": "org_revoke_grant",
         "parameters": [
           {
@@ -854,7 +858,7 @@
         "tags": [
           "platform"
         ],
-        "summary": "Phát lại lời mời cho nhân viên Kaori chưa nhận.\nPhát lại lời mời cho nhân viên Kaori chưa nhận (SUPER_ADMIN).",
+        "summary": "Phát lại lời mời cho nhân viên Kaori chưa nhận (SUPER_ADMIN).",
         "operationId": "resend_admin_invitation",
         "parameters": [
           {
@@ -1070,7 +1074,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewBranch"
+                "$ref": "#/components/schemas/NewBranchBody"
               }
             }
           },
@@ -1180,7 +1184,7 @@
         "tags": [
           "platform"
         ],
-        "summary": "Phát hành một hoặc nhiều phiên bản trong CÙNG một giao dịch. Phát hành lần\nlượt từng văn bản không được: sau văn bản đầu, chính người phát hành cũng\nthành \"chưa đồng ý\" và bị cổng đồng ý chặn ở văn bản thứ hai.\nPhát hành một hoặc nhiều phiên bản văn bản bắt buộc cùng lúc (SUPER_ADMIN).",
+        "summary": "Phát hành một hoặc nhiều phiên bản văn bản bắt buộc cùng lúc (SUPER_ADMIN).",
         "operationId": "publish_policies",
         "parameters": [
           {
@@ -1240,7 +1244,7 @@
         "tags": [
           "platform"
         ],
-        "summary": "Phát lại lời mời cho người dùng chưa nhận (lời mời cũ hết hạn hoặc thất lạc).\nLời mời cũ hết hiệu lực ngay.\nPhát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).",
+        "summary": "Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).",
         "operationId": "resend_user_invitation",
         "parameters": [
           {
@@ -1300,7 +1304,7 @@
         "tags": [
           "platform"
         ],
-        "summary": "Phát token đặt lại mật khẩu; chỉ cho tài khoản đã bật MFA (D10; SUPER_ADMIN, ADMIN, SUPPORT).",
+        "summary": "Phát token đặt lại mật khẩu cho tài khoản đã bật MFA (SUPER_ADMIN, ADMIN, SUPPORT).",
         "operationId": "reset_password",
         "parameters": [
           {
@@ -1360,7 +1364,7 @@
         "tags": [
           "platform"
         ],
-        "summary": "Workspace nhân viên này thấy (D9: chỉ SUPER_ADMIN thấy mọi workspace).",
+        "summary": "Workspace nhân viên này được giao; SUPER_ADMIN thấy mọi workspace.",
         "operationId": "list_workspaces",
         "parameters": [
           {
@@ -1375,13 +1379,12 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "Số dòng một trang, mặc định 50.",
+            "description": "Số dòng một trang, mặc định 50. Giá trị ngoài 1–500 được kẹp về giới hạn gần nhất.",
             "required": false,
             "schema": {
               "type": "integer",
               "format": "int32",
-              "maximum": 500,
-              "minimum": 1
+              "minimum": 0
             }
           }
         ],
@@ -1502,13 +1505,12 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "Số dòng một trang, mặc định 50.",
+            "description": "Số dòng một trang, mặc định 50. Giá trị ngoài 1–500 được kẹp về giới hạn gần nhất.",
             "required": false,
             "schema": {
               "type": "integer",
               "format": "int32",
-              "maximum": 500,
-              "minimum": 1
+              "minimum": 0
             }
           }
         ],
@@ -1644,7 +1646,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InviteUser"
+                "$ref": "#/components/schemas/InviteToEnterprise"
               }
             }
           },
@@ -1830,7 +1832,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Mã các phiên bản người dùng đã tự đánh dấu đồng ý (CS-02, CS-04).\nNgôn ngữ ghi vào bằng chứng là ngôn ngữ của chính phiên bản đó (CS-05)."
+            "description": "Mã các phiên bản người dùng đã tự đánh dấu đồng ý."
           }
         },
         "additionalProperties": false
@@ -2082,7 +2084,7 @@
                   },
                   {
                     "$ref": "#/components/schemas/IssuedToken",
-                    "description": "Có khi người này cần đặt mật khẩu (tài khoản mới hoặc chưa nhận lời mời\ntrước). Người mời chuyển token cho người nhận; chưa có dịch vụ gửi thư."
+                    "description": "Có khi người này cần đặt mật khẩu (tài khoản mới hoặc chưa nhận lời mời trước)."
                   }
                 ]
               },
@@ -2136,7 +2138,7 @@
         "properties": {
           "data": {
             "type": "object",
-            "description": "Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển\ntới người nhận; không ghi vào log.",
+            "description": "Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển tới người nhận.",
             "required": [
               "token",
               "expires_at"
@@ -2325,6 +2327,45 @@
           }
         }
       },
+      "Envelope_MfaVerified": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SessionTokens"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "status"
+                    ],
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "ok"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "description": "Bước MFA xong: luôn có token (`status` là `ok`, như đăng nhập không cần MFA)."
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
       "Envelope_PendingPolicies": {
         "type": "object",
         "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
@@ -2465,7 +2506,7 @@
               },
               "policy_consent_required": {
                 "type": "boolean",
-                "description": "SRS-CONSENT mục 6: còn văn bản phải đồng ý thì token chỉ gọi được route chính sách."
+                "description": "Còn văn bản phải đồng ý: token chỉ gọi được các route `/auth/policies/*`."
               },
               "refresh_expires_at": {
                 "type": "string",
@@ -2622,6 +2663,46 @@
           }
         }
       },
+      "InviteToEnterprise": {
+        "type": "object",
+        "description": "Người được mời vào một pháp nhân của workspace.",
+        "required": [
+          "email",
+          "display_name",
+          "role",
+          "enterprise_id"
+        ],
+        "properties": {
+          "branch_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "enterprise_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "additionalProperties": false
+      },
       "InviteUser": {
         "type": "object",
         "description": "Người được mời và quyền sẽ có.",
@@ -2683,7 +2764,7 @@
               },
               {
                 "$ref": "#/components/schemas/IssuedToken",
-                "description": "Có khi người này cần đặt mật khẩu (tài khoản mới hoặc chưa nhận lời mời\ntrước). Người mời chuyển token cho người nhận; chưa có dịch vụ gửi thư."
+                "description": "Có khi người này cần đặt mật khẩu (tài khoản mới hoặc chưa nhận lời mời trước)."
               }
             ]
           },
@@ -2711,7 +2792,7 @@
       },
       "IssuedToken": {
         "type": "object",
-        "description": "Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển\ntới người nhận; không ghi vào log.",
+        "description": "Token vừa phát hành. Chỉ trả cho người phát hành đúng một lần, để chuyển tới người nhận.",
         "required": [
           "token",
           "expires_at"
@@ -2945,6 +3026,32 @@
           }
         }
       },
+      "MfaVerified": {
+        "oneOf": [
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionTokens"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ok"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "description": "Bước MFA xong: luôn có token (`status` là `ok`, như đăng nhập không cần MFA)."
+      },
       "MfaVerifyBody": {
         "type": "object",
         "required": [
@@ -3014,6 +3121,42 @@
               "string",
               "null"
             ]
+          },
+          "timezone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewBranchBody": {
+        "type": "object",
+        "description": "Chi nhánh mới.",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Bỏ trống: theo pháp nhân."
+          },
+          "locale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
           },
           "timezone": {
             "type": [
@@ -3203,10 +3346,10 @@
             "format": "uuid"
           },
           "role": {
-            "type": "string"
+            "$ref": "#/components/schemas/Role"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/UserStatus"
           }
         }
       },
@@ -3349,10 +3492,10 @@
                   "format": "uuid"
                 },
                 "role": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/Role"
                 },
                 "status": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/UserStatus"
                 }
               }
             }
@@ -3664,7 +3807,7 @@
           },
           "policy_consent_required": {
             "type": "boolean",
-            "description": "SRS-CONSENT mục 6: còn văn bản phải đồng ý thì token chỉ gọi được route chính sách."
+            "description": "Còn văn bản phải đồng ý: token chỉ gọi được các route `/auth/policies/*`."
           },
           "refresh_expires_at": {
             "type": "string",
@@ -3698,6 +3841,16 @@
           }
         },
         "additionalProperties": false
+      },
+      "UserStatus": {
+        "type": "string",
+        "description": "Trạng thái tài khoản (ràng buộc CHECK của bảng `users`). Chỉ để mô tả.",
+        "enum": [
+          "invited",
+          "active",
+          "disabled",
+          "withdrawn"
+        ]
       },
       "Workspace": {
         "type": "object",

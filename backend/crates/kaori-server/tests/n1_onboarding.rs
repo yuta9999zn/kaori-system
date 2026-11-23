@@ -41,7 +41,8 @@ fn with_path(url: &str, schema: &str) -> String {
 }
 
 /// Đặc tả của toàn bộ API, dựng một lần cho cả tệp kiểm thử.
-static CONTRACT: std::sync::LazyLock<Contract> = std::sync::LazyLock::new(|| Contract::new(&kaori_server::openapi()));
+static CONTRACT: std::sync::LazyLock<Contract> =
+    std::sync::LazyLock::new(|| Contract::new(&kaori_server::openapi()).unwrap_or_else(|e| panic!("{e}")));
 
 /// Mọi request và phản hồi của kiểm thử phải đúng đặc tả OpenAPI (B4b): đặc tả
 /// lệch mã thì kiểm thử đỏ, không lọt sang kiểu TypeScript của giao diện.
@@ -53,15 +54,10 @@ fn check_contract(
     sent: Option<&Value>,
     got: &Value,
 ) {
-    if let Err(e) = CONTRACT.check_response(method, path, status.as_u16(), got) {
+    // Content-Type cũng phải đúng đặc tả: lỗi là `application/problem+json` (K-14).
+    let content_type = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok());
+    if let Err(e) = CONTRACT.check_response(method, path, status.as_u16(), content_type, got) {
         panic!("phản hồi lệch đặc tả: {e}\n{got}");
-    }
-    if status.is_client_error() || status.is_server_error() {
-        assert_eq!(
-            headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()),
-            Some("application/problem+json"),
-            "{method} {path} → {status}: lỗi phải là RFC 7807"
-        );
     }
     if status.is_success() {
         if let Err(e) = CONTRACT.check_request(method, path, sent.unwrap_or(&Value::Null)) {
@@ -1351,5 +1347,106 @@ async fn k13_two_concurrent_sends_with_one_key_create_one_row() {
         )
         .await;
     assert_eq!((s, code(&v)), (StatusCode::PAYLOAD_TOO_LARGE, "HTTP.BODY_TOO_LARGE"));
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn every_route_the_spec_marks_as_signed_in_refuses_a_request_without_a_token() {
+    // Đặc tả và hành vi thật phải nói cùng một điều về xác thực: route khai
+    // `bearer` mà handler quên bộ trích phiên thì giao diện tưởng route cần
+    // đăng nhập trong khi ai cũng gọi được.
+    let f = fixture().await;
+    let spec = serde_json::to_value(kaori_server::openapi()).unwrap_or_default();
+    let mut checked = 0;
+    for (path, item) in spec["paths"].as_object().into_iter().flatten() {
+        for (method, op) in item.as_object().into_iter().flatten() {
+            let Ok(m) = method.to_uppercase().parse::<Method>() else {
+                continue;
+            };
+            let url = path
+                .split('/')
+                .map(|seg| {
+                    if seg.starts_with('{') {
+                        Uuid::now_v7().to_string()
+                    } else {
+                        seg.to_string()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("/");
+            let secured = op["security"].as_array().is_some_and(|s| !s.is_empty());
+            let key = (m == Method::POST && !path.starts_with("/auth/")).then(|| Uuid::now_v7().to_string());
+            let (status, v, _) = f.raw(m.clone(), &url, None, None, key.as_deref()).await;
+            if secured {
+                assert_eq!(
+                    status,
+                    StatusCode::UNAUTHORIZED,
+                    "{method} {path} khai cần đăng nhập: {v}"
+                );
+            } else {
+                assert_ne!(status, StatusCode::UNAUTHORIZED, "{method} {path} khai công khai: {v}");
+            }
+            checked += 1;
+        }
+    }
+    assert!(checked >= 30, "{checked}");
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_staff_invitation_is_resent_until_it_is_accepted() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (s, v) = f
+        .post(
+            "/platform/admins/invitations",
+            Some(&o.root),
+            json!({ "email": "csm@kaori.vn", "display_name": "CSM", "role": "CSM", "workspace_ids": [o.ws] }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let admin = str_of(&v["admin_id"]);
+    let first = str_of(&v["invitation"]["token"]);
+    let (s, v) = f
+        .post(
+            &format!("/platform/admins/{admin}/invitation"),
+            Some(&o.root),
+            Value::Null,
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let fresh = str_of(&v["token"]);
+    assert_ne!(first, fresh, "token mới");
+    let policies = f.current_policies("platform").await;
+    let (s, v) = f
+        .post(
+            "/auth/invitations/accept",
+            None,
+            json!({ "token": first, "password": o.pw, "accepted_policy_versions": policies }),
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::NOT_FOUND, "AUTH.INVITATION_INVALID"),
+        "token cũ hết hiệu lực"
+    );
+    let (s, v) = f
+        .post(
+            "/auth/invitations/accept",
+            None,
+            json!({ "token": fresh, "password": o.pw, "accepted_policy_versions": policies }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (s, v) = f
+        .post(
+            &format!("/platform/admins/{admin}/invitation"),
+            Some(&o.root),
+            Value::Null,
+        )
+        .await;
+    assert_eq!(s, StatusCode::CONFLICT, "đã nhận thì không phát lại: {v}");
     f.drop_schema().await;
 }

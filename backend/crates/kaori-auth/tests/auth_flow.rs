@@ -21,7 +21,7 @@ use kaori_http::{wrap, HttpConfig};
 static CONTRACT: std::sync::LazyLock<Contract> = std::sync::LazyLock::new(|| {
     let mut api = kaori_auth::openapi();
     kaori_http::openapi::finish(&mut api);
-    Contract::new(&api)
+    Contract::new(&api).unwrap_or_else(|e| panic!("{e}"))
 });
 use serde_json::{json, Value};
 use sqlx::{Connection, PgConnection};
@@ -259,7 +259,8 @@ impl Fixture {
         let v: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
         // Route `/auth/*` phải đúng đặc tả (B4b); route thử của tệp này thì không có đặc tả.
         if path.starts_with("/auth/") {
-            if let Err(e) = CONTRACT.check_response(&m, path, status.as_u16(), &v) {
+            let content_type = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok());
+            if let Err(e) = CONTRACT.check_response(&m, path, status.as_u16(), content_type, &v) {
                 panic!("phản hồi lệch đặc tả: {e}\n{v}");
             }
             if status.is_success() {

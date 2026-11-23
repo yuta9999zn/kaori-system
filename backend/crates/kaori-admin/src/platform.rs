@@ -29,7 +29,7 @@ use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use kaori_auth::crypto::sha256_hex;
 use kaori_auth::invitation::{self, IssuedToken, Purpose};
-use kaori_auth::{Client, PlatformAuth, PlatformRole, SubjectKind};
+use kaori_auth::{Client, PlatformAuth, PlatformRole, Role, SubjectKind};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, AuditEntry, Outcome};
 use kaori_db::{map_error, AdminTx};
@@ -177,7 +177,7 @@ async fn create_workspace(
 /// Khoá phân trang theo thời điểm tạo rồi mã: thứ tự ổn định kể cả khi trùng thời điểm.
 type CreatedKey = (DateTime<Utc>, Uuid);
 
-/// Workspace nhân viên này thấy (D9: chỉ SUPER_ADMIN thấy mọi workspace).
+/// Workspace nhân viên này được giao; SUPER_ADMIN thấy mọi workspace.
 #[utoipa::path(
     get,
     path = "/platform/workspaces",
@@ -243,6 +243,21 @@ struct NewBranch {
     code: Option<String>,
     #[serde(default)]
     name: Option<String>,
+    #[serde(default)]
+    country_code: Option<String>,
+    #[serde(default)]
+    timezone: Option<String>,
+    #[serde(default)]
+    locale: Option<String>,
+}
+
+/// Chi nhánh mới.
+#[derive(Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+struct NewBranchBody {
+    code: String,
+    name: String,
+    /// Bỏ trống: theo pháp nhân.
     #[serde(default)]
     country_code: Option<String>,
     #[serde(default)]
@@ -426,7 +441,7 @@ struct Created {
     post,
     path = "/platform/enterprises/{ent}/branches",
     tag = "platform",
-    request_body = NewBranch,
+    request_body = NewBranchBody,
     params(("ent" = Uuid, Path, description = "Mã pháp nhân")),
     security(("bearer" = [])),
     responses((status = 201, description = "Thành công", body = Envelope<Created>)),
@@ -436,14 +451,21 @@ async fn create_branch(
     Client(client): Client,
     pa: PlatformAuth,
     ApiPath(ent): ApiPath<Uuid>,
-    ApiJson(b): ApiJson<NewBranch>,
+    ApiJson(b): ApiJson<NewBranchBody>,
 ) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin, Admin])?;
-    let mut tx = tx(&state, "platform.branch_create").await?;
-    let ws = enterprise_workspace(tx.conn(), &pa, ent).await?;
-    if b.code.is_none() || b.name.is_none() {
+    if b.code.trim().is_empty() || b.name.trim().is_empty() {
         return Err(Problem::validation("ORG.BRANCH_INVALID", "Chi nhánh cần mã và tên.").into());
     }
+    let b = NewBranch {
+        code: Some(b.code),
+        name: Some(b.name),
+        country_code: b.country_code,
+        timezone: b.timezone,
+        locale: b.locale,
+    };
+    let mut tx = tx(&state, "platform.branch_create").await?;
+    let ws = enterprise_workspace(tx.conn(), &pa, ent).await?;
     let (country, tz, locale): (String, String, String) =
         sqlx::query_as("SELECT country_code, timezone, locale FROM enterprises WHERE id = $1")
             .bind(ent)
@@ -541,12 +563,26 @@ async fn create_department(
 
 // ---------------------------------------------------------------- người dùng
 
+/// Người được mời vào một pháp nhân của workspace.
+#[derive(Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+struct InviteToEnterprise {
+    email: String,
+    display_name: String,
+    role: Role,
+    enterprise_id: Uuid,
+    #[serde(default)]
+    branch_id: Option<Uuid>,
+    #[serde(default)]
+    department_id: Option<Uuid>,
+}
+
 /// Mời người dùng vào một pháp nhân của workspace, thường là người quản lý đầu tiên (SUPER_ADMIN, ADMIN, CSM).
 #[utoipa::path(
     post,
     path = "/platform/workspaces/{ws}/invitations",
     tag = "platform",
-    request_body = InviteUser,
+    request_body = InviteToEnterprise,
     params(("ws" = Uuid, Path, description = "Mã workspace")),
     security(("bearer" = [])),
     responses((status = 201, description = "Thành công", body = Envelope<Invited>)),
@@ -556,16 +592,18 @@ async fn invite_user(
     Client(client): Client,
     pa: PlatformAuth,
     ApiPath(ws): ApiPath<Uuid>,
-    ApiJson(b): ApiJson<InviteUser>,
+    ApiJson(b): ApiJson<InviteToEnterprise>,
 ) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin, Admin, Csm])?;
-    let ent = b.enterprise_id.ok_or_else(|| {
-        Problem::validation("VALIDATION.INVALID_FIELD", "Dữ liệu chưa hợp lệ.").with_field(
-            "enterprise_id",
-            "REQUIRED",
-            "Cần chọn pháp nhân.",
-        )
-    })?;
+    let ent = b.enterprise_id;
+    let b = InviteUser {
+        email: b.email,
+        display_name: b.display_name,
+        role: b.role,
+        enterprise_id: Some(ent),
+        branch_id: b.branch_id,
+        department_id: b.department_id,
+    };
     let mut tx = tx(&state, "platform.user_invite").await?;
     ensure_workspace(tx.conn(), &pa, ws).await?;
     // D9 đã kiểm ở trên: nhân viên được gán workspace này được phát lại lời mời.
@@ -583,7 +621,7 @@ async fn invite_user(
     Ok(created(out).no_replay())
 }
 
-/// Phát token đặt lại mật khẩu; chỉ cho tài khoản đã bật MFA (D10; SUPER_ADMIN, ADMIN, SUPPORT).
+/// Phát token đặt lại mật khẩu cho tài khoản đã bật MFA (SUPER_ADMIN, ADMIN, SUPPORT).
 #[utoipa::path(
     post,
     path = "/platform/users/{user}/password-reset",
@@ -677,8 +715,7 @@ async fn audit_for_user_enterprises(
     Ok(())
 }
 
-/// Phát lại lời mời cho người dùng chưa nhận (lời mời cũ hết hạn hoặc thất lạc).
-/// Lời mời cũ hết hiệu lực ngay.
+// Dùng khi lời mời cũ hết hạn hoặc thất lạc; lời mời cũ hết hiệu lực ngay.
 /// Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).
 #[utoipa::path(
     post,
@@ -733,7 +770,6 @@ async fn resend_user_invitation(
     Ok(data(token).no_replay())
 }
 
-/// Phát lại lời mời cho nhân viên Kaori chưa nhận.
 /// Phát lại lời mời cho nhân viên Kaori chưa nhận (SUPER_ADMIN).
 #[utoipa::path(
     post,
@@ -1015,9 +1051,9 @@ struct Published {
     ids: Vec<Uuid>,
 }
 
-/// Phát hành một hoặc nhiều phiên bản trong CÙNG một giao dịch. Phát hành lần
-/// lượt từng văn bản không được: sau văn bản đầu, chính người phát hành cũng
-/// thành "chưa đồng ý" và bị cổng đồng ý chặn ở văn bản thứ hai.
+// Phát hành trong CÙNG một giao dịch. Phát hành lần lượt từng văn bản không
+// được: sau văn bản đầu, chính người phát hành cũng thành "chưa đồng ý" và bị
+// cổng đồng ý chặn ở văn bản thứ hai.
 /// Phát hành một hoặc nhiều phiên bản văn bản bắt buộc cùng lúc (SUPER_ADMIN).
 #[utoipa::path(
     post,

@@ -89,7 +89,10 @@ pub fn document(api: &mut OpenApi) {
         ];
         for (op, required) in ops {
             if let Some(op) = op {
-                op.parameters.get_or_insert_with(Vec::new).push(key_param(required));
+                let params = op.parameters.get_or_insert_with(Vec::new);
+                if !params.iter().any(|p| p.name == "Idempotency-Key") {
+                    params.push(key_param(required));
+                }
             }
         }
     }

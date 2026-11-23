@@ -59,13 +59,26 @@ fn require_whole_enterprise(auth: &Auth, ent: Uuid, permission: &Permission) -> 
     }
 }
 
+/// Trạng thái tài khoản (ràng buộc CHECK của bảng `users`). Chỉ để mô tả.
+#[derive(utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum UserStatus {
+    Invited,
+    Active,
+    Disabled,
+    Withdrawn,
+}
+
 #[derive(Serialize, sqlx::FromRow, utoipa::ToSchema)]
 #[schema(as = OrgUser)]
 struct UserRow {
     id: Uuid,
     email: String,
     display_name: String,
+    #[schema(value_type = UserStatus)]
     status: String,
+    #[schema(value_type = Role)]
     role: String,
     branch_id: Option<Uuid>,
     department_id: Option<Uuid>,
@@ -138,9 +151,8 @@ async fn invite(
     Ok(created(out).no_replay())
 }
 
-/// Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản
-/// lý cuối cùng còn DÙNG ĐƯỢC của pháp nhân (tài khoản đang hoạt động): doanh
-/// nghiệp luôn cần ít nhất một người quản lý.
+// Người quản lý cuối cùng còn DÙNG ĐƯỢC (tài khoản đang hoạt động) không bị
+// thu hồi: doanh nghiệp luôn cần ít nhất một người quản lý.
 /// Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản lý cuối cùng.
 #[utoipa::path(
     delete,

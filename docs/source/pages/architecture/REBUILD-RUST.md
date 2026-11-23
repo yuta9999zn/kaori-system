@@ -106,7 +106,7 @@ Mỗi bất biến còn có một kiểm thử mang đúng mã của nó trong `
 | Web | axum, tower, tower-http | Chạy trên tokio |
 | Cơ sở dữ liệu | sqlx | Kiểm câu SQL lúc biên dịch |
 | OpenAPI | utoipa | Sinh đặc tả từ mã; frontend sinh kiểu TypeScript như hiện nay |
-| JWT, mật khẩu, TOTP | jsonwebtoken, argon2, bcrypt, totp-rs | Băm mới bằng argon2id; đọc được băm bcrypt cũ và băm lại khi đăng nhập (CR-009) |
+| JWT, mật khẩu, TOTP | jsonwebtoken (EdDSA), argon2, ring | Băm argon2id; TOTP ghép trên `ring` để chỉ có một thư viện mật mã. Đọc băm bcrypt cũ chỉ cần nếu chuyển tài khoản cũ sang; [[page:BASE]] D2 đề xuất không chuyển |
 | Gọi LLM và vendor | reqwest | Có circuit breaker |
 | Dữ liệu bảng | polars, calamine, csv | Thay pandas ở khâu làm sạch |
 | Kho tệp | object_store | S3 và MinIO |

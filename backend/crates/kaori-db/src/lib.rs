@@ -32,6 +32,7 @@
 //!
 //! Lỗi của cơ sở dữ liệu được đổi sang [`Problem`] bằng [`map_error`].
 
+pub mod audit;
 pub mod queue;
 
 use std::fmt;
@@ -126,6 +127,19 @@ impl TenantContext {
     pub fn department_id(&self) -> Option<Uuid> {
         self.department_id
     }
+}
+
+/// Trạng thái phiên do [`Db::session_state`] trả.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SessionState {
+    Active,
+    /// Phiên còn sống nhưng chủ tài khoản chưa đồng ý bản chính sách hiện hành:
+    /// chỉ gọi được endpoint chính sách và đăng xuất (SRS-CONSENT CS-08).
+    ConsentRequired,
+    /// Quyền của tài khoản đã đổi sau khi token được cấp: làm mới token.
+    Stale,
+    /// Đã đăng xuất, bị thu hồi, hết hạn, hoặc tài khoản không còn hoạt động.
+    Revoked,
 }
 
 /// Quyền mở giao dịch xuyên tenant. Chỉ [`Db::connect`] sinh ra nó; tiến trình
@@ -277,6 +291,26 @@ impl Db {
             tracing::debug!(reason, "db.admin_tx.begin");
         }
         Ok(AdminTx { tx })
+    }
+
+    /// Trạng thái của một phiên đăng nhập, kiểm ở MỌI request đã đăng nhập.
+    /// `authz_epoch` là phiên bản quyền ghi trong token lúc cấp.
+    ///
+    /// Một câu lệnh, không mở giao dịch: hàm `kaori_session_state` (migration
+    /// 0154) đọc bảng phiên bằng quyền chủ bảng và chỉ trả trạng thái.
+    pub async fn session_state(&self, session_id: Uuid, authz_epoch: i64) -> Result<SessionState, Problem> {
+        let state: String = sqlx::query_scalar("SELECT kaori_session_state($1, $2)")
+            .bind(session_id)
+            .bind(authz_epoch)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(map_error)?;
+        Ok(match state.as_str() {
+            "active" => SessionState::Active,
+            "consent_required" => SessionState::ConsentRequired,
+            "stale" => SessionState::Stale,
+            _ => SessionState::Revoked,
+        })
     }
 
     /// Cơ sở dữ liệu trả lời được không; dùng cho `/ready`.

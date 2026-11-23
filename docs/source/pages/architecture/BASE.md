@@ -33,7 +33,7 @@ Hướng mới:
 | Bước | Việc | Tiêu chí xong |
 |---|---|---|
 | B1 | Bộ chạy migration trong `kaori-server` và **schema lõi** (mục 4): workspace, pháp nhân, chi nhánh, phòng ban, người dùng, vai trò, phạm vi pháp nhân, chính sách và sự đồng ý, phiên, nhật ký kiểm toán, khoá chống gửi trùng. `TenantTx` nhận **phạm vi pháp nhân** (danh sách), đúng [[page:DEPLOY-AWS]] mục 5.2 | Migration chạy từ DB trống; kiểm thử RLS theo phạm vi trên Postgres thật. **Xong 23/11/2026**: migration 0153, lệnh `kaori-server migrate`, 6 kiểm thử schema lõi (đã thử đột biến) |
-| B2 | `kaori-auth`: băm mật khẩu argon2id, đăng nhập, refresh xoay vòng, đăng xuất, MFA TOTP, chặn token chưa đồng ý chính sách ([[page:SRS-CONSENT]]). Bộ trích `Auth` trong handler dựng `TenantContext` từ token đã kiểm, không có cách nào khác (GAP-039 mục 1). Quyền kiểm bằng `require(Permission::…)` | Kiểm thử luồng đăng nhập, refresh, token bị thu hồi, token chưa đồng ý |
+| B2 | `kaori-auth`: băm mật khẩu argon2id, đăng nhập, refresh xoay vòng, đăng xuất, MFA TOTP, chặn token chưa đồng ý chính sách ([[page:SRS-CONSENT]]). Bộ trích `Auth` trong handler dựng `TenantContext` từ token đã kiểm, không có cách nào khác (GAP-039 mục 1). Quyền kiểm bằng `require(Permission::…)` | Kiểm thử luồng đăng nhập, refresh, token bị thu hồi, token chưa đồng ý. **Xong 23/11/2026**: crate `kaori-auth`, migration 0154 (cổng phiên kiểm ở mỗi request), crate `kaori-http` tách lớp HTTP cho module dùng chung; 17 kiểm thử luồng trên Postgres (thử đột biến 13 chốt, đều đỏ) và 22 kiểm thử đơn vị; đã qua hai lượt rà soát độc lập (kiến trúc Rust, bất biến bảo mật). Chi tiết ở mục 7 |
 | B3 | Quản trị nền tảng tối thiểu: lệnh tạo admin đầu tiên, tạo workspace và pháp nhân, mời người quản lý đầu tiên, phát hành phiên bản chính sách | Kịch bản N1 chạy bằng API |
 | B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết |
 | B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3 |
@@ -85,5 +85,52 @@ Quy tắc của module: chỉ chạm cơ sở dữ liệu qua `TenantTx`; không
 | D2 | Schema mới từ cơ sở dữ liệu trống; 151 migration cũ vào lưu trữ, không gộp | R4 (gộp thành bản gốc tại MIG-151) | Đề xuất, chờ Product Owner xác nhận |
 | D3 | Không chuyển tiếp endpoint phân tích tới động cơ Python cũ; phân tích là module dựng khi khách cần | Một phần CR-009 và GAP-022 | Đề xuất, chờ Product Owner xác nhận |
 | D4 | Đăng nhập bằng email, mật khẩu và MFA TOTP trong nền; SSO là module sau | — | Đề xuất |
+| D5 | JWT ký EdDSA (Ed25519), khoá từ kho bí mật, token mang `kid` | RS256 của hệ thống cũ | Đề xuất; không còn token cũ nào phải đọc |
+| D6 | Mỗi request đã đăng nhập kiểm trạng thái phiên trong cơ sở dữ liệu bằng một câu lệnh | Chỉ tin hạn của access token | Đề xuất; cần cho SRS-CONSENT mục 7 tiêu chí 3 |
 
 D2 và D3 hợp lý vì lý do của R4 và CR-009 là không làm gián đoạn khách đang dùng hệ thống cũ; lý do đó không còn.
+
+## 7. Xác thực đã dựng (B2)
+
+Route `/auth/*`: đăng nhập người dùng doanh nghiệp và nhân viên Kaori, bước MFA, làm mới token, đăng xuất, hồ sơ, đổi pháp nhân, bật MFA, xem và đồng ý chính sách. Hợp đồng chi tiết ở đầu tệp `backend/crates/kaori-auth/src/routes.rs`.
+
+| Việc | Cách làm |
+|---|---|
+| Mật khẩu | argon2id (m = 19 MiB, t = 2, p = 1), chạy trên luồng chặn, số lần chạy cùng lúc có trần (khoảng hai lần số lõi CPU; đầy thì `AUTH.BUSY`). Băm không bao giờ chạy khi đang giữ kết nối hay khoá dòng |
+| Không lộ tài khoản | Email không tồn tại, mật khẩu sai, tài khoản đang khoá tạm hoặc không còn hoạt động: cùng một lỗi `AUTH.INVALID_CREDENTIALS`, cùng thời gian xử lý |
+| Khoá tạm | Sai mật khẩu hoặc mã MFA 5 lần liên tiếp thì khoá 15 phút. Lần thử trong lúc khoá không kéo dài khoá nhưng vẫn ghi nhật ký |
+| Token | Access token JWT EdDSA, mặc định 15 phút, mang pháp nhân đang làm việc, mọi pháp nhân được cấp quyền (phạm vi pháp nhân) và phiên bản quyền. Phiếu MFA là JWT khác `aud`, không dùng thay access token được. Phản hồi chứa token có `Cache-Control: no-store` |
+| Phiên | Một phiên là một họ refresh token. Mỗi lần làm mới, refresh token cũ hết hiệu lực. Gửi lại token cũ trong 30 giây (phản hồi trước bị mất, hai tab cùng làm mới) thì được cặp mới; sau 30 giây thì cả phiên bị thu hồi (`AUTH.REFRESH_REUSED`). Phiên dài tối đa 30 ngày, bỏ quên 3 ngày thì hết |
+| Kiểm ở mỗi request | `kaori_session_state(sid, phiên bản quyền)`: phiên còn sống không, tài khoản và workspace còn hoạt động không, quyền có đổi sau khi cấp token không, đã đồng ý bản chính sách hiện hành chưa. Đăng xuất, khoá tài khoản, thu hồi quyền, đình chỉ pháp nhân và chính sách mới có hiệu lực ngay ở request kế tiếp |
+| Thu hồi quyền | Cấp, thu hồi, đổi vai ở pháp nhân, hoặc đổi trạng thái pháp nhân làm tăng phiên bản quyền của người dùng (trigger). Token cũ nhận `AUTH.TOKEN_STALE`; làm mới thì nhận quyền mới. Nếu pháp nhân đang làm việc bị thu hồi, phản hồi làm mới có `enterprise_changed: true` để giao diện tải lại ngữ cảnh |
+| Đồng ý chính sách | Đúng SRS-CONSENT: token chưa đồng ý chỉ gọi được route chính sách và đăng xuất (`POLICY.CONSENT_REQUIRED`); đồng ý thiếu văn bản thì không ghi dòng nào; bản không còn hiện hành bị từ chối (`POLICY.VERSION_OUTDATED`); sửa biên tập không bắt đồng ý lại. Ngôn ngữ ghi vào bằng chứng là ngôn ngữ của chính phiên bản người dùng đã mở |
+| MFA | TOTP RFC 6238 (6 chữ số, 30 giây, lệch một bước). Bật MFA phải nhập lại mật khẩu. Bí mật mã hoá AES-256-GCM, gắn với chủ tài khoản. Một mã chỉ dùng một lần. `SUPER_ADMIN` chưa qua MFA bị từ chối ở cổng quản trị nhưng vẫn tự bật MFA được |
+| Quyền | Module khai báo `Permission::new("miền.việc", &[vai…])`. `auth.require(&Q)` kiểm ở pháp nhân đang làm việc; `auth.require_in(pháp_nhân, &Q)` kiểm ở pháp nhân khác trong phạm vi |
+| Địa chỉ IP | Chỉ đọc `X-Forwarded-For` khi `KAORI_TRUSTED_PROXY_HOPS` > 0 (sau ALB đặt 1); mặc định không ghi IP, vì header do máy khách tự điền được |
+| Hàm SECURITY DEFINER | search_path ghim tường minh, `pg_temp` đứng cuối: bảng tạm không che được bảng thật. Hàm dò trạng thái đồng ý chỉ trả kết quả trong giao dịch quản trị |
+| Nhật ký | `auth.login`, `auth.logout`, `auth.refresh` (dùng lại), `auth.session_revoke` (hệ thống tự thu hồi), `auth.mfa_begin`, `auth.mfa_enable`, `auth.mfa_verify`, `auth.switch_enterprise`, `policy.consent`; cả kết cục thành công lẫn bị từ chối, ghi cùng giao dịch |
+
+Bí mật: `auth/jwt_signing_key`, `auth/mfa_key`. Máy lập trình sinh bằng `kaori-server gen-secrets`. Chỉ vai `api` cần hai bí mật này.
+
+Quy tắc cho người viết module: RLS kiểm **phạm vi** pháp nhân, không kiểm **vai**. Trong giao dịch mở bằng `auth.tenant()`, ghi vào pháp nhân nào trong phạm vi cũng qua được RLS; route ghi vào pháp nhân khác pháp nhân đang làm việc phải gọi `auth.require_in` trước. Route của module dùng `Auth` hoặc `PlatformAuth`, không dùng `ActiveSession`.
+
+Chưa làm, có chủ:
+
+| Việc | Ở đâu |
+|---|---|
+| Giới hạn tần suất theo địa chỉ IP cho đăng nhập, MFA, làm mới token. Hiện có trần băm và khoá theo tài khoản; kẻ biết email vẫn khoá tạm được tài khoản người khác 15 phút một lần | B4 |
+| Chốt nơi giữ refresh token ở trình duyệt: cookie HttpOnly hay bộ nhớ trang. Không để trong `localStorage` | B6 |
+| Giao diện làm mới token một luồng giữa các tab (khoảng ân hạn 30 giây giảm rủi ro nhưng không thay được) | B6 |
+| Nhận lời mời, đặt mật khẩu lần đầu, tạo tài khoản quản trị đầu tiên, đặt lại MFA | B3 |
+| Rút lại sự đồng ý, xuất bằng chứng đồng ý | Theo SRS-CONSENT mục 8 |
+| Đổi khoá ký JWT không bắt mọi người đăng nhập lại: token đã mang `kid`, cần đọc thêm khoá cũ khi kiểm | Khi có quy trình đổi khoá |
+| Lọc theo chi nhánh (`branch_id` của quyền) chưa đi tới RLS | Khi module đầu tiên cần |
+| `/auth/*` không nhận `Idempotency-Key`: phản hồi chứa token không được lưu vào kho chống gửi trùng, và kho đó khoá theo pháp nhân nên không áp được cho nhân viên Kaori. Ngoại lệ có chủ ý của K-13 | Ghi ở đây |
+
+Cần Product Owner quyết:
+
+| Câu hỏi | Hiện trạng |
+|---|---|
+| Ngoài `SUPER_ADMIN`, vai `ADMIN` (đọc được xuyên tenant) có bắt buộc MFA không? | Chỉ `SUPER_ADMIN` |
+| Bí mật MFA mã hoá bằng một khoá chung toàn nền tảng hay khoá riêng mỗi tenant? | Khoá chung (`auth/mfa_key`); ghi chú của migration 0153 và trang SEC nói khoá riêng tenant |
+| Tách một tài khoản cơ sở dữ liệu riêng cho việc đọc xuyên tenant? Hiện ranh giới "chỉ quản trị" là biến phiên `app.is_admin` mà mã ứng dụng tự đặt | Một tài khoản `kaori_app` (từ B1) |

@@ -2,14 +2,16 @@
 
 Bản xây lại của backend (quyết định 22/11/2026). Kế hoạch: `REBUILD-RUST`; kiến trúc sẵn sàng cho cloud: `ARCH`; lỗi và log: `ERR-LOG` (đều trong bộ tài liệu, `docs/source/pages/architecture/`).
 
-Hiện có lát S0, phần nền:
+Hiện có lát S0 và nền dựng module tới bước B2 (trang `BASE`):
 
 | Crate | Nội dung |
 |---|---|
 | `kaori-core` | `Config` (cấu hình có kiểu, vai `api`/`worker`/`all`), `Problem` (một kiểu lỗi duy nhất, RFC 7807, K-14), ghi log JSON có che thông tin nhạy cảm (K-5), mã UUIDv7 (K-21) |
 | `kaori-db` | Lớp truy cập dữ liệu duy nhất (`TenantContext` mang workspace và **phạm vi pháp nhân**; bảng mới lọc theo `app.enterprise_scope`), bộ chạy migration `MIGRATOR`, hàng đợi `PgQueue`. `Db::tenant(ctx)` mở giao dịch có ngữ cảnh tenant để RLS lọc (K-1, K-12); `Db::admin(lý do)` mở giao dịch xuyên tenant, tự ghim biến tenant về UUID nil; `map_error` đổi lỗi Postgres sang `Problem` |
 | `kaori-infra` | Cổng hạ tầng và bộ nối chạy tại chỗ: `JobQueue` (bộ nhớ), `ObjectStore` (bộ nhớ, thư mục trên đĩa), `SecretStore` (bộ nhớ, biến môi trường); vòng chạy của vai `worker` có thử lại, hàng đợi lỗi và nhịp tim; bộ kiểm thử hợp đồng mà mọi bộ nối phải qua |
-| `kaori-server` | Tiến trình axum: lớp cửa vào (request_id, trace_id, log truy cập, bắt panic, quá hạn), `GET /health`, `GET /ready` |
+| `kaori-http` | Lớp HTTP dùng chung cho mọi module: lớp cửa vào (request_id, trace_id, log truy cập, bắt panic, quá hạn), `ApiResult`, `ApiJson` |
+| `kaori-auth` | Đăng nhập (argon2id), JWT EdDSA, refresh xoay vòng có phát hiện dùng lại, đăng xuất, MFA TOTP, đổi pháp nhân, đồng ý chính sách (SRS-CONSENT); bộ trích `Auth`, `PlatformAuth`, `ActiveSession`, `AnySession`; quyền khai báo bằng hằng `Permission` |
+| `kaori-server` | Tiến trình: chọn bộ nối, ghép router, `GET /health`, `GET /ready`, route `/auth/*`; lệnh `migrate`, `gen-secrets` |
 
 ```text
 cargo test --workspace
@@ -18,7 +20,10 @@ cargo fmt --all --check
 cargo run -p kaori-server                 # máy lập trình: cả hai vai, cổng 8090
 docker build -t kaori-server .            # một image cho mọi môi trường
 kaori-server migrate                      # chạy migration còn thiếu rồi thoát (tài khoản chủ)
+kaori-server gen-secrets                  # in hai bí mật của xác thực dạng biến môi trường (máy lập trình)
 ```
+
+Xác thực bật khi có cơ sở dữ liệu (`KAORI_QUEUE=postgres`) và tiến trình phục vụ HTTP (vai `api` hoặc `all`). Nó cần hai bí mật: `auth/jwt_signing_key` (khoá Ed25519 PKCS#8, base64) và `auth/mfa_key` (32 byte, base64). Có cơ sở dữ liệu mà thiếu bí mật thì tiến trình dừng với `auth.init.failed`. Ở máy lập trình: `eval "$(kaori-server gen-secrets | sed 's/^/export /')"`.
 
 Migration nằm ở `migrations/`, nhúng vào chương trình lúc biên dịch. Mỗi lần triển khai chạy `kaori-server migrate` một lần trước khi bản mới nhận request; nó đọc bí mật `db/migrate_url` (tài khoản có quyền DDL). Tiến trình chạy thường đọc `db/url` (tài khoản `kaori_app`, không vượt RLS). Migration 0152 tạo `kaori_app` dạng không đăng nhập được nếu chưa có; đặt mật khẩu ngoài migration: `ALTER ROLE kaori_app LOGIN PASSWORD '...'`.
 
@@ -48,11 +53,18 @@ Kiểm thử cần Postgres mang `#[ignore]`: `cargo test` thường báo chúng
 | `KAORI_SECRETS` | `env` (cấm ở production, K-18), `aws` | `env` |
 | `KAORI_LOG_LEVEL` | `error`, `warn`, `info`, `debug`, `trace` | `info` |
 | `KAORI_REQUEST_TIMEOUT_S` | số giây | `30` |
+| `KAORI_DB_MAX_CONNECTIONS` | 1–500 | `10` |
+| `KAORI_AUTH_ACCESS_TTL_S` | thời hạn access token, 60–3600 giây | `900` |
+| `KAORI_AUTH_SESSION_MAX_H` | độ dài tối đa của một phiên dù vẫn đang dùng, 1–2160 giờ | `720` |
+| `KAORI_TRUSTED_PROXY_HOPS` | số proxy tin cậy trước tiến trình (sau ALB: `1`); `0` thì không đọc `X-Forwarded-For` | `0` |
 
 Cấu hình sai thì tiến trình dừng ngay và ghi `config.invalid` kèm tên biến và giá trị hợp lệ. Bộ nối `postgres`, `sqs`, `s3`, `aws` chưa có: chọn chúng thì tiến trình dừng với `adapter.not_available`.
 
 ## Quy tắc
 
+- Handler lấy danh tính bằng bộ trích của `kaori-auth` (`Auth` cho người dùng doanh nghiệp, `PlatformAuth` cho nhân viên Kaori) và mở giao dịch bằng `db.tenant(auth.tenant())`. Kiểm quyền bằng `auth.require(&QUYỀN)?`, với `QUYỀN` là hằng `Permission` của module.
+- RLS kiểm phạm vi pháp nhân, không kiểm vai: ghi vào pháp nhân khác pháp nhân đang làm việc thì gọi `auth.require_in` trước.
+- Tham số đường dẫn, truy vấn và thân request dùng `ApiPath`, `ApiQuery`, `ApiJson` để lỗi luôn là RFC 7807.
 - Handler trả `ApiResult<T>` và dùng `?`. Không tự ghi log lỗi, không tự dựng phản hồi lỗi: lớp cửa vào ghi mỗi lỗi đúng một lần, kèm `error_id` trùng với mã trả cho người gọi.
 - Mã nghiệp vụ chỉ dùng các cổng của `kaori-infra`, không gọi thẳng dịch vụ của một nhà cung cấp.
 - Mã nghiệp vụ chạm cơ sở dữ liệu chỉ qua `TenantTx` hoặc `AdminTx` của `kaori-db`, không tự đặt biến phiên. `TenantContext` dựng từ token đã kiểm hoặc từ bản ghi của việc nền, không từ dữ liệu client gửi.

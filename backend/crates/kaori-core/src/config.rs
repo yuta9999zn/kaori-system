@@ -59,6 +59,13 @@ pub struct Config {
     pub object_root: PathBuf,
     /// Số kết nối tối đa tới cơ sở dữ liệu của một tiến trình.
     pub db_max_connections: u32,
+    /// Thời hạn access token.
+    pub auth_access_ttl: Duration,
+    /// Độ dài tối đa của một phiên đăng nhập dù vẫn đang dùng.
+    pub auth_session_max: Duration,
+    /// Số proxy tin cậy đứng trước tiến trình (ALB = 1). 0: không tin
+    /// `X-Forwarded-For`, không ghi địa chỉ IP của máy khách.
+    pub trusted_proxy_hops: usize,
 }
 
 /// Cấu hình không hợp lệ. Thông báo nêu tên biến, giá trị nhận được và giá trị hợp lệ.
@@ -142,6 +149,17 @@ impl Config {
                     "KAORI_DB_MAX_CONNECTIONS={db_max:?} không hợp lệ; cần số nguyên từ 1 tới 500"
                 ))
             })?;
+        let ranged = |name: &str, default: &str, min: u64, max: u64| -> Result<u64, ConfigError> {
+            let raw = var(name, default);
+            raw.trim()
+                .parse::<u64>()
+                .ok()
+                .filter(|n| (min..=max).contains(n))
+                .ok_or_else(|| ConfigError(format!("{name}={raw:?} không hợp lệ; cần số nguyên từ {min} tới {max}")))
+        };
+        let auth_access_ttl = Duration::from_secs(ranged("KAORI_AUTH_ACCESS_TTL_S", "900", 60, 3600)?);
+        let auth_session_max = Duration::from_secs(ranged("KAORI_AUTH_SESSION_MAX_H", "720", 1, 2160)? * 3600);
+        let trusted_proxy_hops = usize::try_from(ranged("KAORI_TRUSTED_PROXY_HOPS", "0", 0, 5)?).unwrap_or(0);
         let adapters = Adapters {
             queue: name_of(
                 "KAORI_QUEUE",
@@ -174,6 +192,9 @@ impl Config {
             adapters,
             object_root: PathBuf::from(var("KAORI_OBJECT_ROOT", "./.data/objects")),
             db_max_connections,
+            auth_access_ttl,
+            auth_session_max,
+            trusted_proxy_hops,
         })
     }
 
@@ -281,5 +302,29 @@ mod tests {
     fn blank_values_fall_back_to_defaults() {
         let c = cfg(&[("KAORI_CELL", "  "), ("KAORI_BIND", "")]).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!((c.cell.as_str(), c.bind.as_str()), ("local", "0.0.0.0:8090"));
+    }
+
+    #[test]
+    fn auth_knobs_have_defaults_and_bounds() {
+        let c = cfg(&[]).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(c.auth_access_ttl, Duration::from_secs(900));
+        assert_eq!(c.auth_session_max, Duration::from_secs(720 * 3600));
+        assert_eq!(c.trusted_proxy_hops, 0);
+        let c = cfg(&[("KAORI_AUTH_SESSION_MAX_H", "12"), ("KAORI_TRUSTED_PROXY_HOPS", "1")])
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            (c.auth_session_max, c.trusted_proxy_hops),
+            (Duration::from_secs(12 * 3600), 1)
+        );
+        for (k, v) in [
+            ("KAORI_AUTH_ACCESS_TTL_S", "59"),
+            ("KAORI_AUTH_ACCESS_TTL_S", "3601"),
+            ("KAORI_AUTH_SESSION_MAX_H", "0"),
+            ("KAORI_AUTH_SESSION_MAX_H", "2161"),
+            ("KAORI_TRUSTED_PROXY_HOPS", "6"),
+            ("KAORI_TRUSTED_PROXY_HOPS", "một"),
+        ] {
+            assert!(err(&[(k, v)]).0.contains(k), "{k}={v}");
+        }
     }
 }

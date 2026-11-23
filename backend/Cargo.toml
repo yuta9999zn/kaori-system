@@ -1,6 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["crates/kaori-core", "crates/kaori-db", "crates/kaori-infra", "crates/kaori-server"]
+members = [
+    "crates/kaori-core",
+    "crates/kaori-db",
+    "crates/kaori-infra",
+    "crates/kaori-http",
+    "crates/kaori-auth",
+    "crates/kaori-server",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,11 +17,15 @@ license = "UNLICENSED"
 publish = false
 
 [workspace.dependencies]
+argon2 = { version = "0.5", default-features = false, features = ["alloc", "password-hash"] }
 async-trait = "0.1"
+base64 = "0.22"
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "matched-path"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 http-body-util = "0.1"
+jsonwebtoken = { version = "9", default-features = false }
 regex = "1"
+ring = "0.17"
 serde = { version = "1", features = ["derive"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "json", "macros", "migrate"] }
 serde_json = "1"

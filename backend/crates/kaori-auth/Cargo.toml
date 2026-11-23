@@ -1,0 +1,33 @@
+[package]
+name = "kaori-auth"
+description = "Xác thực và phân quyền của backend Kaori: mật khẩu argon2id, JWT EdDSA, phiên xoay vòng, MFA TOTP, cổng đồng ý chính sách, bộ trích Auth."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+argon2.workspace = true
+axum = { workspace = true, features = ["query"] }
+base64.workspace = true
+chrono = { workspace = true, features = ["serde"] }
+jsonwebtoken.workspace = true
+kaori-core = { path = "../kaori-core" }
+kaori-db = { path = "../kaori-db" }
+kaori-http = { path = "../kaori-http" }
+kaori-infra = { path = "../kaori-infra" }
+ring.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+http-body-util.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true

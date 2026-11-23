@@ -1080,12 +1080,28 @@
     "by": "Kaori (Claude)",
     "note": "BASE: B1 xong (schema lõi 0153, lệnh migrate)",
     "change": "CHG-0011"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B2: kaori-auth, kaori-http, migration 0154; mã lỗi xác thực ở ERR-LOG mục 9",
+    "change": "CHG-0012"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B2: sửa theo hai lượt rà soát (search_path, phiên bản quyền, không lộ tài khoản khi khoá, trần argon2, MFA cần mật khẩu)",
+    "change": "CHG-0013"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.4.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "868329160c1e3367ed1174e1d06a2893dab17daa7cc79d6aadb7ba08e73c3e5a"
+  "hash": "8ac496a9f27838211be6a6cad802a2ef74cceebe06970d5b6eff99b376b33c9d"
  },
  "BRD": {
   "history": [
@@ -1472,12 +1488,28 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B2: kaori-auth, kaori-http, migration 0154; mã lỗi xác thực ở ERR-LOG mục 9",
+    "change": "CHG-0012"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B2: sửa theo hai lượt rà soát (search_path, phiên bản quyền, không lộ tài khoản khi khoá, trần argon2, MFA cần mật khẩu)",
+    "change": "CHG-0013"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.5.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "046088b35cca6675792d1354f6dedb95a7a996bb29a7971f277135d6d5ce5f7e"
+  "updated": "2026-11-23",
+  "hash": "d847f16aa95b80d481b3fff8b9c5ceb885d9c515d9b1bf3d24b44beeb726798e"
  },
  "FDD": {
   "history": [
@@ -2640,12 +2672,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-011: kế hoạch nền dựng module (BASE); thứ tự S1–S7 thay bằng nền + module theo nhu cầu khách",
     "change": "CHG-0010"
+   },
+   {
+    "version": "0.6.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B2: kaori-auth, kaori-http, migration 0154; mã lỗi xác thực ở ERR-LOG mục 9",
+    "change": "CHG-0012"
    }
   ],
-  "version": "0.5.0",
+  "version": "0.6.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "74107a54fe11c95f6a3f836ad8fff5048b2265e1d6c48f45afb3895030283bba"
+  "hash": "71a3f35a296cefb88eb6e7bfb25e9e58c90859b296aeaa8a896d823bad1e04d4"
  },
  "RELEASES": {
   "history": [

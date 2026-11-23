@@ -1,7 +1,9 @@
 //! Tiến trình backend Kaori.
 
-pub mod http;
 pub mod routes;
+
+/// Lớp HTTP dùng chung, nay ở crate `kaori-http` để module dùng được mà không phụ thuộc tiến trình.
+pub use kaori_http as http;
 
 use axum::Router;
 

@@ -1,9 +1,10 @@
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use kaori_auth::{AuthConfig, AuthService, JwtKeys};
 use kaori_core::telemetry::{self, LogContext};
 use kaori_core::Config;
-use kaori_db::{Db, DbConfig, PgQueue};
+use kaori_db::{AdminGrant, Db, DbConfig, PgQueue};
 use kaori_infra::worker::{self, Handlers, WorkerConfig};
 use kaori_infra::{EnvSecrets, JobQueue, MemoryQueue, SecretStore};
 use kaori_server::http::HttpConfig;
@@ -17,6 +18,13 @@ const MAX_JOB_ATTEMPTS: u32 = 5;
 async fn main() -> ExitCode {
     let service = env!("CARGO_PKG_NAME");
     let version = env!("CARGO_PKG_VERSION");
+
+    // `kaori-server gen-secrets`: in hai bí mật mới của xác thực, dạng biến môi
+    // trường, cho máy lập trình và môi trường thử. Không cần cấu hình nào.
+    // Production sinh và cất bí mật trong kho bí mật (K-18), không qua lệnh này.
+    if std::env::args().nth(1).as_deref() == Some("gen-secrets") {
+        return gen_secrets();
+    }
 
     // Cấu hình sai thì dừng ngay và nói rõ sai ở đâu, thay vì chạy với giá trị đoán mò.
     let cfg = match Config::from_env() {
@@ -61,16 +69,37 @@ async fn main() -> ExitCode {
 
     // Cơ sở dữ liệu chỉ mở khi có bộ nối cần nó. Chuỗi kết nối có mật khẩu nên
     // đến từ kho bí mật (`db/url`), không từ cấu hình thường (K-18).
-    let db = if cfg.adapters.queue == "postgres" {
+    let (db, admin_grant) = if cfg.adapters.queue == "postgres" {
         match connect_db(secrets.as_ref(), cfg.db_max_connections).await {
-            Ok(db) => Some(db),
+            Ok((db, grant)) => (Some(db), Some(grant)),
             Err(p) => {
                 tracing::error!(code = %p.code, cause = p.source_chain().unwrap_or_default(), "db.connect.failed");
                 return ExitCode::FAILURE;
             }
         }
     } else {
-        None
+        (None, None)
+    };
+
+    // Xác thực cần cơ sở dữ liệu và chỉ vai `api` dùng. Có cơ sở dữ liệu mà thiếu
+    // bí mật thì dừng: chạy một API không đăng nhập được là cấu hình sai, không
+    // phải chế độ hạ cấp.
+    let auth_cfg = AuthConfig {
+        access_ttl: cfg.auth_access_ttl,
+        session_max: cfg.auth_session_max,
+        trusted_proxy_hops: cfg.trusted_proxy_hops,
+    };
+    let auth = match (&db, admin_grant) {
+        (Some(db), Some(grant)) if cfg.role.serves_http() => {
+            match build_auth(secrets.as_ref(), db.clone(), grant, auth_cfg).await {
+                Ok(svc) => Some(svc),
+                Err(p) => {
+                    tracing::error!(code = %p.code, cause = p.source_chain().unwrap_or_else(|| p.detail.clone()), "auth.init.failed");
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+        _ => None,
     };
 
     let queue: Arc<dyn JobQueue> = match (cfg.adapters.queue.as_str(), &db) {
@@ -109,7 +138,10 @@ async fn main() -> ExitCode {
             HttpConfig {
                 request_timeout: cfg.request_timeout,
             },
-            AppState { db: db.clone() },
+            AppState {
+                db: db.clone(),
+                auth: auth.clone(),
+            },
         );
         if let Err(e) = axum::serve(listener, app)
             .with_graceful_shutdown(shutdown_signal())
@@ -139,12 +171,45 @@ async fn run_migrations(secrets: &dyn SecretStore) -> Result<(), kaori_core::Pro
     kaori_db::migrate(url.expose()).await
 }
 
-/// Mở kho kết nối. Quyền đọc xuyên tenant (`AdminGrant`) chưa trao cho ai:
-/// lát S1 trao nó cho vòng chạy của worker và phần dành cho nhân viên Kaori.
-async fn connect_db(secrets: &dyn SecretStore, max_connections: u32) -> Result<Db, kaori_core::Problem> {
+/// Mở kho kết nối. Quyền mở giao dịch xuyên tenant (`AdminGrant`) chỉ trao
+/// cho dịch vụ xác thực (bảng phiên và tra tài khoản lúc chưa biết tenant).
+async fn connect_db(secrets: &dyn SecretStore, max_connections: u32) -> Result<(Db, AdminGrant), kaori_core::Problem> {
     let url = secrets.get("db/url").await?;
-    let (db, _admin_grant) = Db::connect(&DbConfig::new(url.expose(), max_connections)).await?;
-    Ok(db)
+    Db::connect(&DbConfig::new(url.expose(), max_connections)).await
+}
+
+async fn build_auth(
+    secrets: &dyn SecretStore,
+    db: Db,
+    grant: AdminGrant,
+    cfg: AuthConfig,
+) -> Result<AuthService, kaori_core::Problem> {
+    let keys = JwtKeys::from_secrets(secrets).await?;
+    let mfa_key = secrets.get(kaori_auth::MFA_KEY_SECRET).await?;
+    let mfa_box = kaori_auth::crypto::SecretBox::from_base64(mfa_key.expose())?;
+    tracing::info!(kid = keys.kid(), access_ttl_s = cfg.access_ttl.as_secs(), "auth.ready");
+    Ok(AuthService::new(db, grant, keys, mfa_box, cfg))
+}
+
+fn gen_secrets() -> ExitCode {
+    use std::io::Write;
+    let pair = JwtKeys::generate_pkcs8_base64()
+        .and_then(|jwt| kaori_auth::crypto::SecretBox::generate_key_base64().map(|mfa| (jwt, mfa)));
+    let Ok((jwt, mfa)) = pair else {
+        tracing::error!("auth.gen_secrets.failed");
+        return ExitCode::FAILURE;
+    };
+    let out = format!(
+        "{}={jwt}
+{}={mfa}
+",
+        EnvSecrets::var_name(JwtKeys::SECRET_NAME),
+        EnvSecrets::var_name(kaori_auth::MFA_KEY_SECRET)
+    );
+    match std::io::stdout().write_all(out.as_bytes()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(_) => ExitCode::FAILURE,
+    }
 }
 
 async fn shutdown_signal() {

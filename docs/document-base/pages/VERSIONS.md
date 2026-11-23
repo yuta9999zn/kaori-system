@@ -2,11 +2,11 @@
 code: VERSIONS
 title: "Phiên bản ngôn ngữ, công cụ và thư viện"
 doc_type: security
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/ops/VERSIONS.md
-hash: sha256:8cf6b21bc4c381b6995e18a65ce6741cc5b3ea3641dd2d0a0836aa4525f162b5
+hash: sha256:c11940e79444627b8cb4dc81cf4120142dd9a54db509b1b62778725a5014e84a
 ---
 
 # Phiên bản ngôn ngữ, công cụ và thư viện
@@ -505,7 +505,7 @@ Maven và ảnh container chưa có bước quét trong CI. Maven dựa vào c�
 
 ## 8. Xử lý một lỗ hổng
 
-Lỗ hổng trong thư viện xử lý như một lỗi theo [TEST-DEFECT](TEST-DEFECT.md), nhãn `type:bug` cộng `security`. Thời hạn tính từ lúc biết tin. Đây là đề xuất, chờ Product Owner duyệt:
+Lỗ hổng trong thư viện xử lý như một lỗi theo [TEST-DEFECT](TEST-DEFECT.md), nhãn `type:bug` cộng `security`. Thời hạn tính từ lúc biết tin. **Product Owner duyệt ngày 23/11/2026:**
 
 | Mức của bản tin (CVSS) | Mức độ theo TEST-DEFECT | Đánh giá ảnh hưởng | Vá hoặc giảm thiểu |
 |---|---|---|---|

@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0024 | 2026-11-23 23:06 | Kaori | VERSIONS: Product Owner duyệt thời hạn xử lý lỗ hổng | VERSIONS 0.1.0→0.2.0 |
 | CHG-0023 | 2026-11-23 23:02 | Kaori | VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án | BASE 0.12.0→0.13.0, SEC 0.3.0→0.4.0, VERSIONS ∅→0.1.0 |
 | CHG-0022 | 2026-11-23 22:41 | Kaori | BASE B4b sửa theo hai lượt rà soát: kiểm hợp đồng thêm tham số truy vấn, Content-Type, 401; ghi chú nội bộ không lên đặc tả | BASE 0.11.0→0.12.0, REBUILD-RUST 0.8.0→0.9.0 |
 | CHG-0021 | 2026-11-23 22:00 | Kaori | BASE B4b: đặc tả OpenAPI tại /openapi.json, kiểu TypeScript, kiểm hợp đồng trong kiểm thử | BASE 0.10.0→0.11.0, REBUILD-RUST 0.7.0→0.8.0 |

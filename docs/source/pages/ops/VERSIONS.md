@@ -101,7 +101,7 @@ Maven và ảnh container chưa có bước quét trong CI. Maven dựa vào c�
 
 ## 8. Xử lý một lỗ hổng
 
-Lỗ hổng trong thư viện xử lý như một lỗi theo [[page:TEST-DEFECT]], nhãn `type:bug` cộng `security`. Thời hạn tính từ lúc biết tin. Đây là đề xuất, chờ Product Owner duyệt:
+Lỗ hổng trong thư viện xử lý như một lỗi theo [[page:TEST-DEFECT]], nhãn `type:bug` cộng `security`. Thời hạn tính từ lúc biết tin. **Product Owner duyệt ngày 23/11/2026:**
 
 | Mức của bản tin (CVSS) | Mức độ theo TEST-DEFECT | Đánh giá ảnh hưởng | Vá hoặc giảm thiểu |
 |---|---|---|---|

@@ -105,10 +105,13 @@ impl IntoResponse for Data {
 }
 
 /// Tham số phân trang `?cursor=&limit=`.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct PageQuery {
+    /// `meta.next_cursor` của trang trước; bỏ trống để lấy trang đầu.
     #[serde(default)]
     pub cursor: Option<String>,
+    /// Số dòng một trang, mặc định 50. Giá trị ngoài 1–500 được kẹp về giới hạn gần nhất.
     #[serde(default)]
     pub limit: Option<u32>,
 }

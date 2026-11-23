@@ -12,7 +12,7 @@ use kaori_core::Problem;
 use serde::{Deserialize, Serialize};
 
 /// Vai của người dùng doanh nghiệp tại một pháp nhân.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum Role {
     Manager,
@@ -51,7 +51,7 @@ impl fmt::Display for Role {
 }
 
 /// Vai của nhân viên Kaori.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum PlatformRole {
     /// Bắt buộc MFA: token chưa qua MFA bị từ chối ở mọi route quản trị.

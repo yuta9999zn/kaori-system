@@ -17,18 +17,19 @@
 
 use axum::extract::State;
 use axum::http::StatusCode;
-use axum::routing::{delete, get, post};
-use axum::Router;
 use kaori_auth::{Auth, Client, Permission, Role};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, Outcome};
 use kaori_db::map_error;
+use kaori_http::openapi::{Envelope, Paged};
 use kaori_http::{created, ApiJson, ApiPath, ApiQuery, ApiResult, Data, Page, PageQuery};
 use serde::Serialize;
 use serde_json::json;
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::invite::{invite_into, InviteUser, Reissue};
+use crate::invite::{invite_into, InviteUser, Invited, Reissue};
 use crate::OrgState;
 
 /// Xem danh sách người dùng của pháp nhân.
@@ -36,11 +37,12 @@ pub const USERS_READ: Permission = Permission::new("org.users.read", &[Role::Man
 /// Mời người dùng và thu hồi quyền.
 pub const USERS_MANAGE: Permission = Permission::new("org.users.manage", &[Role::Manager]);
 
-pub fn router() -> Router<OrgState> {
-    Router::new()
-        .route("/org/users", get(list_users))
-        .route("/org/invitations", post(invite))
-        .route("/org/users/{user}/grants/{enterprise}", delete(revoke))
+/// Route `/org/*` kèm đặc tả, chưa gắn state.
+pub fn api() -> OpenApiRouter<OrgState> {
+    OpenApiRouter::new()
+        .routes(routes!(list_users))
+        .routes(routes!(invite))
+        .routes(routes!(revoke))
 }
 
 /// Quản người dùng của một pháp nhân cần quyền ở CẢ pháp nhân: người quản lý
@@ -57,17 +59,41 @@ fn require_whole_enterprise(auth: &Auth, ent: Uuid, permission: &Permission) -> 
     }
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+/// Trạng thái tài khoản (ràng buộc CHECK của bảng `users`). Chỉ để mô tả.
+#[derive(utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum UserStatus {
+    Invited,
+    Active,
+    Disabled,
+    Withdrawn,
+}
+
+#[derive(Serialize, sqlx::FromRow, utoipa::ToSchema)]
+#[schema(as = OrgUser)]
 struct UserRow {
     id: Uuid,
     email: String,
     display_name: String,
+    #[schema(value_type = UserStatus)]
     status: String,
+    #[schema(value_type = Role)]
     role: String,
     branch_id: Option<Uuid>,
     department_id: Option<Uuid>,
 }
 
+/// Người có quyền ở pháp nhân đang làm việc (`org.users.read`).
+#[utoipa::path(
+    get,
+    path = "/org/users",
+    operation_id = "org_list_users",
+    tag = "org",
+    params(PageQuery),
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = Paged<UserRow>)),
+)]
 async fn list_users(State(state): State<OrgState>, auth: Auth, ApiQuery(q): ApiQuery<PageQuery>) -> ApiResult<Data> {
     require_whole_enterprise(&auth, auth.enterprise_id(), &USERS_READ)?;
     let after: Option<(String, Uuid)> = q.after()?;
@@ -91,6 +117,16 @@ async fn list_users(State(state): State<OrgState>, auth: Auth, ApiQuery(q): ApiQ
     Ok(Page::new(rows, &q, |r| (r.display_name.clone(), r.id))?.into_data())
 }
 
+/// Mời người vào một pháp nhân trong phạm vi của mình (`org.users.manage` ở cả pháp nhân đích).
+#[utoipa::path(
+    post,
+    path = "/org/invitations",
+    operation_id = "org_invite_user",
+    tag = "org",
+    request_body = InviteUser,
+    security(("bearer" = [])),
+    responses((status = 201, description = "Thành công", body = Envelope<Invited>)),
+)]
 async fn invite(
     State(state): State<OrgState>,
     Client(client): Client,
@@ -115,9 +151,18 @@ async fn invite(
     Ok(created(out).no_replay())
 }
 
-/// Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản
-/// lý cuối cùng còn DÙNG ĐƯỢC của pháp nhân (tài khoản đang hoạt động): doanh
-/// nghiệp luôn cần ít nhất một người quản lý.
+// Người quản lý cuối cùng còn DÙNG ĐƯỢC (tài khoản đang hoạt động) không bị
+// thu hồi: doanh nghiệp luôn cần ít nhất một người quản lý.
+/// Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản lý cuối cùng.
+#[utoipa::path(
+    delete,
+    path = "/org/users/{user}/grants/{enterprise}",
+    operation_id = "org_revoke_grant",
+    tag = "org",
+    params(("user" = Uuid, Path, description = "Mã người dùng"), ("enterprise" = Uuid, Path, description = "Mã pháp nhân")),
+    security(("bearer" = [])),
+    responses((status = 204, description = "Đã xong")),
+)]
 async fn revoke(
     State(state): State<OrgState>,
     auth: Auth,

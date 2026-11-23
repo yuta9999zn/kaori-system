@@ -14,7 +14,15 @@ use http_body_util::BodyExt;
 use kaori_auth::crypto::{sha256_hex, SecretBox};
 use kaori_auth::{Auth, AuthConfig, AuthService, JwtKeys, PlatformAuth};
 use kaori_db::{AdminGrant, Db, DbConfig, MIGRATOR};
+use kaori_http::contract::Contract;
 use kaori_http::{wrap, HttpConfig};
+
+/// Đặc tả `/auth/*`, dựng một lần cho cả tệp kiểm thử.
+static CONTRACT: std::sync::LazyLock<Contract> = std::sync::LazyLock::new(|| {
+    let mut api = kaori_auth::openapi();
+    kaori_http::openapi::finish(&mut api);
+    Contract::new(&api).unwrap_or_else(|e| panic!("{e}"))
+});
 use serde_json::{json, Value};
 use sqlx::{Connection, PgConnection};
 use tower::ServiceExt;
@@ -233,11 +241,12 @@ impl Fixture {
         token: Option<&str>,
         body: Option<Value>,
     ) -> (StatusCode, Value, HeaderMap) {
+        let m = method.to_string();
         let mut req = Request::builder().method(method).uri(path);
         if let Some(t) = token {
             req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
         }
-        let req = match body {
+        let req = match &body {
             Some(b) => req
                 .header(header::CONTENT_TYPE, "application/json")
                 .body(Body::from(b.to_string())),
@@ -248,6 +257,18 @@ impl Fixture {
         let headers = resp.headers().clone();
         let bytes = ok(resp.into_body().collect().await).to_bytes();
         let v: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        // Route `/auth/*` phải đúng đặc tả (B4b); route thử của tệp này thì không có đặc tả.
+        if path.starts_with("/auth/") {
+            let content_type = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok());
+            if let Err(e) = CONTRACT.check_response(&m, path, status.as_u16(), content_type, &v) {
+                panic!("phản hồi lệch đặc tả: {e}\n{v}");
+            }
+            if status.is_success() {
+                if let Err(e) = CONTRACT.check_request(&m, path, body.as_ref().unwrap_or(&Value::Null)) {
+                    panic!("request được nhận nhưng lệch đặc tả: {e}");
+                }
+            }
+        }
         // Phong bì thành công: kiểm thử đọc thẳng phần `data`.
         let v = v.get("data").cloned().unwrap_or(v);
         (status, v, headers)

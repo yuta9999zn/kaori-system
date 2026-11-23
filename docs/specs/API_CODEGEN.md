@@ -81,8 +81,10 @@ When we hit the size where hand-writing wrappers becomes friction (probably mid-
 | `docs/api-specs/pipeline.openapi.json` | data-pipeline FastAPI app | `scripts/dump_openapi.py pipeline` |
 | `docs/api-specs/orchestrator.openapi.json` | ai-orchestrator FastAPI app | `scripts/dump_openapi.py orchestrator` |
 | `docs/api-specs/auth.openapi.json` | auth-service springdoc (manual) | curl, see Option A above |
+| `docs/api-specs/kaori.openapi.json` | backend Rust (`backend/`, utoipa) | `cargo run -q -p kaori-server -- openapi --out ../docs/api-specs/kaori.openapi.json` (from `backend/`) |
 | `frontend/lib/api/types/pipeline.d.ts` | `pipeline.openapi.json` | `npm run gen:api` |
 | `frontend/lib/api/types/orchestrator.d.ts` | `orchestrator.openapi.json` | `npm run gen:api` |
+| `frontend/lib/api/types/kaori.d.ts` | `kaori.openapi.json` | `npm run gen:api` |
 | `frontend/lib/api/pipelines.ts` | hand-written wrapper using generated types | n/a |
 
 ---
@@ -92,6 +94,7 @@ When we hit the size where hand-writing wrappers becomes friction (probably mid-
 | Step | What | When it fails |
 |---|---|---|
 | `python scripts/dump_openapi.py --check` | regenerates spec to a tmp file, diffs against committed | a BE handler signature changed but the dev forgot to commit the new spec |
+| `cargo test -p kaori-server --test openapi` (workflow `backend`) | regenerates the Rust spec in memory, diffs against `kaori.openapi.json` | a Rust route changed but the spec was not regenerated. Separately, every request/response in the Rust integration tests is validated against the spec (`kaori_http::contract`), so an annotation that lies about the handler fails the tests |
 | `cd frontend && node scripts/gen-api-types.mjs --check` | regenerates types in memory, diffs against committed `.d.ts` | a spec changed but the dev forgot to commit refreshed types |
 | `cd frontend && npm run typecheck` | runs `tsc --noEmit` against the FE tree | a typed wrapper (`lib/api/*.ts`) references a path/method/param the spec no longer exposes |
 

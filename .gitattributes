@@ -1,0 +1,3 @@
+# Tệp sinh ra so từng byte với bản sinh lại (CI chạy Linux): giữ LF ở mọi máy.
+docs/api-specs/*.json text eol=lf
+frontend/lib/api/types/*.d.ts text eol=lf

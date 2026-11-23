@@ -33,6 +33,7 @@ use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::extract::{ActiveSession, AnySession, AuthVerifier};
+use crate::ratelimit::AuthRateLimit;
 use crate::service::{
     AcceptOutcome, AccessToken, AuthService, ClientInfo, LoginOutcome, Me, MfaEnrollment, PolicyText, PolicyVersion,
     SessionTokens,
@@ -65,10 +66,15 @@ pub fn api() -> OpenApiRouter<AuthService> {
         .routes(routes!(policy_text))
 }
 
+/// Thân request tối đa của `/auth/*`.
+pub const MAX_BODY: usize = 64 * 1024;
+
 /// Router `/auth/*`, đã gắn state; gộp vào ứng dụng bằng `Router::merge`.
 pub fn router(service: AuthService) -> Router {
     let (routes, _) = api().split_for_parts();
     routes
+        // Thân của route xác thực chỉ là vài trường: chặn thân lớn trước khi đọc.
+        .layer(axum::extract::DefaultBodyLimit::max(MAX_BODY))
         .layer(axum::middleware::map_response(kaori_http::no_store))
         .with_state(service)
 }
@@ -163,6 +169,7 @@ impl From<LoginOutcome> for LoginResponse {
     responses((status = 200, description = "Thành công", body = Envelope<LoginResponse>)),
 )]
 async fn login_user(
+    _limit: AuthRateLimit,
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<LoginBody>,
@@ -182,6 +189,7 @@ async fn login_user(
     responses((status = 200, description = "Thành công", body = Envelope<LoginResponse>)),
 )]
 async fn login_platform(
+    _limit: AuthRateLimit,
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<PlatformLoginBody>,
@@ -215,6 +223,7 @@ struct MfaVerifyBody {
     responses((status = 200, description = "Thành công", body = Envelope<MfaVerified>)),
 )]
 async fn mfa_verify(
+    _limit: AuthRateLimit,
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<MfaVerifyBody>,
@@ -249,6 +258,7 @@ enum AcceptResponse {
     responses((status = 200, description = "Thành công", body = Envelope<AcceptResponse>)),
 )]
 async fn accept_invitation(
+    _limit: AuthRateLimit,
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<AcceptBody>,
@@ -278,6 +288,7 @@ struct RefreshBody {
     responses((status = 200, description = "Thành công", body = Envelope<SessionTokens>)),
 )]
 async fn refresh(
+    _limit: AuthRateLimit,
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<RefreshBody>,

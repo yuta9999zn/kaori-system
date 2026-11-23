@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.13.0",
+   "version": "0.14.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "28164cb0b66e7a7be00ab989799686e587a35f68f0f1488ff00e6d8c41fe5c9f"
+   "hash": "e2be57181db39b0daea5423489be66fa1c3de70cc48e7c689c5220cca64d42e8"
   },
   {
    "code": "DEPLOY-AWS",
@@ -379,11 +379,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.10.0",
+   "version": "0.11.0",
    "status": "in_review",
    "path": "pages/ERR-LOG.md",
    "source": "docs/source/pages/architecture/ERR-LOG.md",
-   "hash": "80eb3dfa4a78488474f851de96977184a74c884484484da79d9da49303b9766c"
+   "hash": "140b9df40eaf3a921f19d4a8e9428d40ee0cdea9cc622e961374cee0f194447e"
   },
   {
    "code": "INV",
@@ -1867,11 +1867,11 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.4.0",
+   "version": "0.5.0",
    "status": "in_review",
    "path": "pages/SEC.md",
    "source": "docs/source/pages/ops/SEC.md",
-   "hash": "dd1328d7d83031b5242d211ef962d9fd27bd8f5a19269e31c50ca545ad3c2190"
+   "hash": "bd79333cb6635dda4973bbe8257078368f054a3b27d9922b9fe8147020d73c86"
   },
   {
    "code": "VERSIONS",

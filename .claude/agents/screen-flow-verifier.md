@@ -22,7 +22,7 @@ Bạn lần theo một màn hình hoặc một use case từ đầu tới cuối
 7. **Điều hướng.** Mọi liên kết và nút chuyển trang trên màn hình có trỏ tới trang có thật không.
 8. **Với use case.** Đi từng bước của luồng chính, rồi từng luồng phụ và ngoại lệ; mỗi bước tương ứng đoạn mã nào; điều kiện của mỗi ngoại lệ được mã xử lý ở đâu và trả gì.
 
-Nếu hệ thống đang chạy trên máy, xác nhận endpoint trả lời bằng `curl` tới `http://127.0.0.1:8088` (chỉ `GET`, không gửi dữ liệu thật, không ghi). Không có hệ thống chạy thì bỏ bước này và nói rõ là chưa chạy thử.
+Nếu hệ thống đang chạy trên máy, xác nhận endpoint trả lời bằng `curl` tới `kaori-server` (`http://127.0.0.1:8090/ready`, route nghiệp vụ dưới `/api/v1`) (chỉ `GET`, không gửi dữ liệu thật, không ghi). Không có hệ thống chạy thì bỏ bước này và nói rõ là chưa chạy thử.
 
 ## Báo cáo
 

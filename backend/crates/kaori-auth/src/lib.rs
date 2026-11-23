@@ -19,6 +19,7 @@ pub mod idempotency;
 pub mod invitation;
 pub mod password;
 pub mod permission;
+pub mod ratelimit;
 pub mod routes;
 pub mod service;
 pub mod token;

@@ -6,7 +6,7 @@
     "version": "0.1.0"
   },
   "paths": {
-    "/auth/invitations/accept": {
+    "/api/v1/auth/invitations/accept": {
       "post": {
         "tags": [
           "auth"
@@ -47,7 +47,7 @@
         }
       }
     },
-    "/auth/login": {
+    "/api/v1/auth/login": {
       "post": {
         "tags": [
           "auth"
@@ -88,7 +88,7 @@
         }
       }
     },
-    "/auth/logout": {
+    "/api/v1/auth/logout": {
       "post": {
         "tags": [
           "auth"
@@ -117,7 +117,7 @@
         ]
       }
     },
-    "/auth/me": {
+    "/api/v1/auth/me": {
       "get": {
         "tags": [
           "auth"
@@ -153,7 +153,7 @@
         ]
       }
     },
-    "/auth/mfa/confirm": {
+    "/api/v1/auth/mfa/confirm": {
       "post": {
         "tags": [
           "auth"
@@ -192,7 +192,7 @@
         ]
       }
     },
-    "/auth/mfa/enroll": {
+    "/api/v1/auth/mfa/enroll": {
       "post": {
         "tags": [
           "auth"
@@ -238,7 +238,7 @@
         ]
       }
     },
-    "/auth/mfa/verify": {
+    "/api/v1/auth/mfa/verify": {
       "post": {
         "tags": [
           "auth"
@@ -279,7 +279,7 @@
         }
       }
     },
-    "/auth/platform/login": {
+    "/api/v1/auth/platform/login": {
       "post": {
         "tags": [
           "auth"
@@ -320,7 +320,7 @@
         }
       }
     },
-    "/auth/policies/consent": {
+    "/api/v1/auth/policies/consent": {
       "post": {
         "tags": [
           "auth"
@@ -359,7 +359,7 @@
         ]
       }
     },
-    "/auth/policies/current": {
+    "/api/v1/auth/policies/current": {
       "get": {
         "tags": [
           "auth"
@@ -414,7 +414,7 @@
         }
       }
     },
-    "/auth/policies/pending": {
+    "/api/v1/auth/policies/pending": {
       "get": {
         "tags": [
           "auth"
@@ -450,7 +450,7 @@
         ]
       }
     },
-    "/auth/policies/{version_id}": {
+    "/api/v1/auth/policies/{version_id}": {
       "get": {
         "tags": [
           "auth"
@@ -493,7 +493,7 @@
         }
       }
     },
-    "/auth/refresh": {
+    "/api/v1/auth/refresh": {
       "post": {
         "tags": [
           "auth"
@@ -534,7 +534,7 @@
         }
       }
     },
-    "/auth/switch-enterprise": {
+    "/api/v1/auth/switch-enterprise": {
       "post": {
         "tags": [
           "auth"
@@ -580,39 +580,7 @@
         ]
       }
     },
-    "/health": {
-      "get": {
-        "tags": [
-          "system"
-        ],
-        "summary": "Tiến trình còn sống.",
-        "description": "Không chạm phụ thuộc nào, để cơ sở dữ liệu chậm không làm bộ điều phối khởi động lại tiến trình.",
-        "operationId": "health",
-        "responses": {
-          "200": {
-            "description": "Còn sống",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Health"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/org/invitations": {
+    "/api/v1/org/invitations": {
       "post": {
         "tags": [
           "org"
@@ -672,7 +640,7 @@
         ]
       }
     },
-    "/org/users": {
+    "/api/v1/org/users": {
       "get": {
         "tags": [
           "org"
@@ -730,7 +698,7 @@
         ]
       }
     },
-    "/org/users/{user}/grants/{enterprise}": {
+    "/api/v1/org/users/{user}/grants/{enterprise}": {
       "delete": {
         "tags": [
           "org"
@@ -793,7 +761,7 @@
         ]
       }
     },
-    "/platform/admins/invitations": {
+    "/api/v1/platform/admins/invitations": {
       "post": {
         "tags": [
           "platform"
@@ -853,7 +821,7 @@
         ]
       }
     },
-    "/platform/admins/{admin}/invitation": {
+    "/api/v1/platform/admins/{admin}/invitation": {
       "post": {
         "tags": [
           "platform"
@@ -913,7 +881,7 @@
         ]
       }
     },
-    "/platform/admins/{admin}/workspaces": {
+    "/api/v1/platform/admins/{admin}/workspaces": {
       "post": {
         "tags": [
           "platform"
@@ -976,7 +944,7 @@
         ]
       }
     },
-    "/platform/admins/{admin}/workspaces/{ws}": {
+    "/api/v1/platform/admins/{admin}/workspaces/{ws}": {
       "delete": {
         "tags": [
           "platform"
@@ -1039,7 +1007,7 @@
         ]
       }
     },
-    "/platform/enterprises/{ent}/branches": {
+    "/api/v1/platform/enterprises/{ent}/branches": {
       "post": {
         "tags": [
           "platform"
@@ -1109,7 +1077,7 @@
         ]
       }
     },
-    "/platform/enterprises/{ent}/departments": {
+    "/api/v1/platform/enterprises/{ent}/departments": {
       "post": {
         "tags": [
           "platform"
@@ -1179,7 +1147,7 @@
         ]
       }
     },
-    "/platform/policies/versions": {
+    "/api/v1/platform/policies/versions": {
       "post": {
         "tags": [
           "platform"
@@ -1239,7 +1207,7 @@
         ]
       }
     },
-    "/platform/users/{user}/invitation": {
+    "/api/v1/platform/users/{user}/invitation": {
       "post": {
         "tags": [
           "platform"
@@ -1299,7 +1267,7 @@
         ]
       }
     },
-    "/platform/users/{user}/password-reset": {
+    "/api/v1/platform/users/{user}/password-reset": {
       "post": {
         "tags": [
           "platform"
@@ -1359,7 +1327,7 @@
         ]
       }
     },
-    "/platform/workspaces": {
+    "/api/v1/platform/workspaces": {
       "get": {
         "tags": [
           "platform"
@@ -1475,7 +1443,7 @@
         ]
       }
     },
-    "/platform/workspaces/{ws}/enterprises": {
+    "/api/v1/platform/workspaces/{ws}/enterprises": {
       "get": {
         "tags": [
           "platform"
@@ -1611,7 +1579,7 @@
         ]
       }
     },
-    "/platform/workspaces/{ws}/invitations": {
+    "/api/v1/platform/workspaces/{ws}/invitations": {
       "post": {
         "tags": [
           "platform"
@@ -1679,6 +1647,38 @@
             "bearer": []
           }
         ]
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Tiến trình còn sống.",
+        "description": "Không chạm phụ thuộc nào, để cơ sở dữ liệu chậm không làm bộ điều phối khởi động lại tiến trình.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Còn sống",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/ready": {
@@ -2649,9 +2649,14 @@
         "required": [
           "status",
           "service",
-          "version"
+          "version",
+          "commit"
         ],
         "properties": {
+          "commit": {
+            "type": "string",
+            "description": "Commit của bản đang chạy (biến `KAORI_GIT_SHA` lúc build); `dev` khi build tay."
+          },
           "service": {
             "type": "string"
           },

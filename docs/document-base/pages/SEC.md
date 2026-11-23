@@ -2,11 +2,11 @@
 code: SEC
 title: "An ninh"
 doc_type: security
-version: 0.4.0
+version: 0.5.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/ops/SEC.md
-hash: sha256:dd1328d7d83031b5242d211ef962d9fd27bd8f5a19269e31c50ca545ad3c2190
+hash: sha256:bd79333cb6635dda4973bbe8257078368f054a3b27d9922b9fe8147020d73c86
 ---
 
 # An ninh
@@ -34,7 +34,7 @@ Cấu hình và quy tắc an ninh của hệ thống. Danh mục lỗ hổng the
 | AI | Mặc định mô hình nội bộ; consent hai tầng; công bố nội dung AI; ghim phiên bản mô hình | K-3, K-4, K-20, K-24 |
 | Bí mật | Một kho bí mật; không bí mật trong image, mã, log | K-18 |
 | Kiểm toán | Bản ghi chỉ ghi thêm cho quyết định, lượt gọi AI, thao tác quản trị, lần thử truy cập chéo tenant | K-6, K-15 |
-| Giao tiếp | Thử lại an toàn (`Idempotency-Key` cho mọi POST nghiệp vụ; `/auth/*` là ngoại lệ có chủ ý vì phản hồi chứa token, xem [BASE](BASE.md) mục 9); lỗi không lộ nội bộ; giới hạn tần suất | K-13, K-14 |
+| Giao tiếp | Thử lại an toàn (`Idempotency-Key` cho mọi POST nghiệp vụ; `/auth/*` là ngoại lệ có chủ ý vì phản hồi chứa token, xem [BASE](BASE.md) mục 9); lỗi không lộ nội bộ; giới hạn tần suất theo IP ở route xác thực và header bảo mật trên mọi phản hồi ([BASE](BASE.md) mục 9.2); đặc tả công khai không mô tả vùng quản trị | K-13, K-14 |
 
 ## 3. Quy tắc cho người và agent viết mã
 

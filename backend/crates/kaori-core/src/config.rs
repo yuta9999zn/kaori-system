@@ -66,6 +66,12 @@ pub struct Config {
     /// Số proxy tin cậy đứng trước tiến trình (ALB = 1). 0: không tin
     /// `X-Forwarded-For`, không ghi địa chỉ IP của máy khách.
     pub trusted_proxy_hops: usize,
+    /// Số request mỗi phút mà một địa chỉ IP được gửi tới các route xác thực
+    /// công khai (đăng nhập, MFA, làm mới token, nhận lời mời).
+    pub auth_rate_per_min: u32,
+    /// Origin được gọi API từ trình duyệt (CORS). Rỗng: tắt CORS, giao diện
+    /// phải cùng origin với API (qua proxy).
+    pub cors_origins: Vec<String>,
 }
 
 /// Cấu hình không hợp lệ. Thông báo nêu tên biến, giá trị nhận được và giá trị hợp lệ.
@@ -161,6 +167,28 @@ impl Config {
         let auth_access_ttl = Duration::from_secs(ranged("KAORI_AUTH_ACCESS_TTL_S", "900", 60, 3600)?);
         let auth_session_max = Duration::from_secs(ranged("KAORI_AUTH_SESSION_MAX_H", "720", 1, 2160)? * 3600);
         let trusted_proxy_hops = usize::try_from(ranged("KAORI_TRUSTED_PROXY_HOPS", "0", 0, 5)?).unwrap_or(0);
+        let auth_rate_per_min = u32::try_from(ranged("KAORI_AUTH_RATE_PER_MIN", "20", 1, 1000)?).unwrap_or(20);
+        let cors_raw = var("KAORI_CORS_ORIGINS", "");
+        let cors_origins: Vec<String> = cors_raw
+            .split(',')
+            .map(str::trim)
+            .filter(|o| !o.is_empty())
+            .map(str::to_string)
+            .collect();
+        // Chỉ origin đầy đủ: không `*` (lộ API cho mọi trang), không đường dẫn hay `/` cuối.
+        if let Some(bad) = cors_origins.iter().find(|o| {
+            let rest = o.strip_prefix("https://").or_else(|| o.strip_prefix("http://"));
+            rest.is_none_or(|r| r.is_empty() || r.contains('/') || r.contains('*'))
+        }) {
+            return Err(ConfigError(format!(
+                "KAORI_CORS_ORIGINS có {bad:?} không hợp lệ; cần danh sách origin dạng https://host[:cổng], cách nhau bằng dấu phẩy"
+            )));
+        }
+        if env == Env::Production && cors_origins.iter().any(|o| o.starts_with("http://")) {
+            return Err(ConfigError(
+                "KAORI_CORS_ORIGINS không được có origin http:// khi KAORI_ENV=\"production\"".to_string(),
+            ));
+        }
         let adapters = Adapters {
             queue: name_of(
                 "KAORI_QUEUE",
@@ -196,6 +224,8 @@ impl Config {
             auth_access_ttl,
             auth_session_max,
             trusted_proxy_hops,
+            auth_rate_per_min,
+            cors_origins,
         })
     }
 
@@ -298,6 +328,34 @@ mod tests {
             let e = err(&[("KAORI_DB_MAX_CONNECTIONS", bad)]);
             assert!(e.0.contains("KAORI_DB_MAX_CONNECTIONS"), "{e}");
         }
+    }
+
+    #[test]
+    fn rate_limit_and_cors_are_validated() {
+        let c = cfg(&[]).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            (c.auth_rate_per_min, c.cors_origins.len()),
+            (20, 0),
+            "mặc định: 20/phút, tắt CORS"
+        );
+        let c = cfg(&[("KAORI_CORS_ORIGINS", " https://app.kaori.vn , http://localhost:3000 ")])
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(c.cors_origins, vec!["https://app.kaori.vn", "http://localhost:3000"]);
+        for bad in [
+            "*",
+            "https://",
+            "https://app.kaori.vn/",
+            "app.kaori.vn",
+            "https://*.kaori.vn",
+        ] {
+            assert!(
+                err(&[("KAORI_CORS_ORIGINS", bad)]).0.contains("KAORI_CORS_ORIGINS"),
+                "{bad}"
+            );
+        }
+        assert!(err(&[("KAORI_AUTH_RATE_PER_MIN", "0")])
+            .0
+            .contains("KAORI_AUTH_RATE_PER_MIN"));
     }
 
     #[test]

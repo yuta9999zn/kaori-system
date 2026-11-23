@@ -35,7 +35,7 @@ Hướng mới:
 | B1 | Bộ chạy migration trong `kaori-server` và **schema lõi** (mục 4): workspace, pháp nhân, chi nhánh, phòng ban, người dùng, vai trò, phạm vi pháp nhân, chính sách và sự đồng ý, phiên, nhật ký kiểm toán, khoá chống gửi trùng. `TenantTx` nhận **phạm vi pháp nhân** (danh sách), đúng [[page:DEPLOY-AWS]] mục 5.2 | Migration chạy từ DB trống; kiểm thử RLS theo phạm vi trên Postgres thật. **Xong 23/11/2026**: migration 0153, lệnh `kaori-server migrate`, 6 kiểm thử schema lõi (đã thử đột biến) |
 | B2 | `kaori-auth`: băm mật khẩu argon2id, đăng nhập, refresh xoay vòng, đăng xuất, MFA TOTP, chặn token chưa đồng ý chính sách ([[page:SRS-CONSENT]]). Bộ trích `Auth` trong handler dựng `TenantContext` từ token đã kiểm, không có cách nào khác (GAP-039 mục 1). Quyền kiểm bằng `require(Permission::…)` | Kiểm thử luồng đăng nhập, refresh, token bị thu hồi, token chưa đồng ý. **Xong 23/11/2026**: crate `kaori-auth`, migration 0154 (cổng phiên kiểm ở mỗi request), crate `kaori-http` tách lớp HTTP cho module dùng chung; 17 kiểm thử luồng trên Postgres (thử đột biến 13 chốt, đều đỏ) và 22 kiểm thử đơn vị; đã qua hai lượt rà soát độc lập (kiến trúc Rust, bất biến bảo mật). Chi tiết ở mục 7 |
 | B3 | Quản trị nền tảng tối thiểu: lệnh tạo admin đầu tiên, tạo workspace và pháp nhân, mời người quản lý đầu tiên, phát hành phiên bản chính sách | Kịch bản N1 chạy bằng API. **Xong 23/11/2026**: crate `kaori-admin` (`/platform`, `/org`), lời mời và đặt lại mật khẩu, D9, migration 0156; kiểm thử N1 trọn luồng từ cơ sở dữ liệu trống (phần API khoảng 1,5 giây). Chi tiết ở mục 8 |
-| B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết. **B4a xong 23/11/2026**: phong bì, phân trang theo con trỏ, chống gửi trùng (migration 0157), tiện ích nhật ký; chi tiết ở mục 9. **B4b xong 23/11/2026**: đặc tả OpenAPI tại `/openapi.json`, kiểu TypeScript, kiểm hợp đồng trong kiểm thử; mục 9.1. Còn giới hạn tần suất theo IP (B4c) |
+| B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết. **B4a xong 23/11/2026**: phong bì, phân trang theo con trỏ, chống gửi trùng (migration 0157), tiện ích nhật ký; chi tiết ở mục 9. **B4b xong 23/11/2026**: đặc tả OpenAPI, kiểu TypeScript, kiểm hợp đồng trong kiểm thử; mục 9.1. **B4c xong 23/11/2026**: route nghiệp vụ dưới `/api/v1`, đặc tả công khai không có vùng quản trị, giới hạn tần suất theo IP, header bảo mật, CORS theo cấu hình; mục 9.2 |
 | B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3 |
 | B6 | Frontend nối với nền Rust: đăng nhập, màn hình đồng ý, giữ phiên, menu theo quyền, trang của module mẫu | Kịch bản N1 chạy trên giao diện |
 | B7 | Môi trường: `docker compose` cho Postgres, Redis, `kaori-server` hai vai, frontend; dữ liệu khởi tạo chỉ gồm chính sách và admin đầu tiên, không có doanh nghiệp ảo. Stack không có thành phần Java (D11) | Tiêu chí N4; `kaori-server` thay cổng 8080 mà hệ cũ mất khi gỡ Java |
@@ -123,7 +123,7 @@ Chưa làm, có chủ:
 
 | Việc | Ở đâu |
 |---|---|
-| Giới hạn tần suất theo địa chỉ IP cho đăng nhập, MFA, làm mới token. Hiện có trần băm và khoá theo tài khoản; kẻ biết email vẫn khoá tạm được tài khoản người khác 15 phút một lần | B4c |
+| ~~Giới hạn tần suất theo địa chỉ IP cho đăng nhập, MFA, làm mới token~~ | Xong ở B4c (mục 9.2) |
 | Chốt nơi giữ refresh token ở trình duyệt: cookie HttpOnly hay bộ nhớ trang. Không để trong `localStorage` | B6 |
 | Giao diện làm mới token một luồng giữa các tab (khoảng ân hạn 30 giây giảm rủi ro nhưng không thay được) | B6 |
 | Nhận lời mời, đặt mật khẩu lần đầu, tạo tài khoản quản trị đầu tiên, đặt lại MFA | B3 |
@@ -210,6 +210,21 @@ Phản hồi khi trả lại chưa giữ header (ví dụ `Location`): chưa rou
 Bộ kiểm nằm sau feature `contract` của `kaori-http`, chỉ bật ở `dev-dependencies`, nên không vào bản build production. Nó chưa kiểm `pattern` của chuỗi; enum không nhãn chỉ cần khớp ít nhất một nhánh.
 
 Thử đột biến năm kiểu lệch (bỏ một trường khỏi đặc tả, sai mã trạng thái, sai kiểu thân, khai không null, bỏ khai tham số truy vấn) đều làm kiểm thử đỏ. Bộ kiểm còn bắt được kiểm thử gửi thân `{}` tới hai route không nhận thân, và một `$ref` chết do chính lần sửa của B4b.
+
+### 9.2 Lớp biên của API (B4c)
+
+Tham khảo cách repo `nha-nuoc` tách vùng công khai và vùng quản trị, và cách nó giới hạn tần suất; phần còn lại (đặc tả, phong bì, lỗi) Kaori đã chặt hơn.
+
+| Việc | Cách làm | Ghi chú |
+|---|---|---|
+| Đường dẫn | Route nghiệp vụ nằm dưới `/api/v1` (`/api/v1/auth/*`, `/api/v1/org/*`, `/api/v1/platform/*`), đúng quy ước ở [[page:API]]. `/health`, `/ready` ở gốc cho bộ điều phối; `/ready` trả kèm `commit` (biến `KAORI_GIT_SHA` lúc build) | Kiểm thử và đặc tả dùng đường dẫn đầy đủ |
+| Đặc tả | `GET /api/v1/openapi.json` công khai: `/auth`, `/org`, hệ thống. `GET /api/v1/platform/openapi.json` là bản đầy đủ, chỉ cho nhân viên Kaori đã qua MFA. Tệp đầy đủ vẫn sinh vào repo cho kiểu TypeScript | Bản công khai bỏ cả lược đồ chỉ vùng quản trị dùng; kiểm thử canh không có `$ref` chết |
+| Giới hạn tần suất | Đăng nhập (người dùng và nhân viên), bước MFA, làm mới token, nhận lời mời: `KAORI_AUTH_RATE_PER_MIN` request mỗi phút cho một IP (mặc định 20), vượt thì 429 `AUTH.RATE_LIMITED` kèm `Retry-After`, trước khi chạm cơ sở dữ liệu | IP lấy từ `X-Forwarded-For` khi có proxy tin cậy, nếu không thì từ kết nối trực tiếp. Không biết IP thì dồn vào một xô chung gấp 50 lần ngưỡng. Bộ đếm trong bộ nhớ từng tiến trình: chạy N bản thì ngưỡng thực tế gấp N; cần chính xác thì chuyển sang Redis |
+| Thân request | `/auth/*` tối đa 64 KB (`HTTP.BODY_TOO_LARGE`); route nghiệp vụ dưới lớp chống gửi trùng tối đa 1 MiB | |
+| Header bảo mật | Mọi phản hồi: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Robots-Tag: noindex, nofollow` | HSTS đặt ở tầng biên, nơi kết thúc TLS |
+| CORS | Chỉ bật khi `KAORI_CORS_ORIGINS` có danh sách origin; không nhận `*`, production không nhận `http://` | Mặc định giao diện gọi API cùng origin qua proxy |
+
+Còn lại ở tầng biên khi triển khai (B7): chặn `/api/v1/platform/*` theo mạng nội bộ hoặc danh sách IP ở ALB, HSTS.
 
 Còn lỏng, để B6 quyết: trường `Option<T>` sinh kiểu TypeScript `field?: T | null` dù máy chủ luôn gửi trường đó; header phản hồi (`Idempotency-Replayed`, `Retry-After`) chưa khai trong đặc tả. Đặc tả công khai gồm cả bề mặt `/platform/*`; tách phần quản trị khỏi `/openapi.json` công khai là việc chờ Product Owner quyết.
 

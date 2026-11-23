@@ -31,6 +31,8 @@ struct Health {
     status: &'static str,
     service: &'static str,
     version: &'static str,
+    /// Commit của bản đang chạy (biến `KAORI_GIT_SHA` lúc build); `dev` khi build tay.
+    commit: &'static str,
 }
 
 fn ok() -> Json<Health> {
@@ -38,6 +40,10 @@ fn ok() -> Json<Health> {
         status: "ok",
         service: env!("CARGO_PKG_NAME"),
         version: env!("CARGO_PKG_VERSION"),
+        commit: match option_env!("KAORI_GIT_SHA") {
+            Some(c) => c,
+            None => "dev",
+        },
     })
 }
 
@@ -67,28 +73,45 @@ pub fn api() -> OpenApiRouter<AppState> {
 }
 
 /// Đặc tả đã dựng sẵn: tính một lần, phục vụ nhiều lần.
-static OPENAPI_JSON: LazyLock<Result<String, String>> =
-    LazyLock::new(|| crate::openapi_json().map_err(|e| e.to_string()));
+static PUBLIC_SPEC: LazyLock<Result<String, String>> =
+    LazyLock::new(|| crate::public_openapi_json().map_err(|e| e.to_string()));
+static FULL_SPEC: LazyLock<Result<String, String>> = LazyLock::new(|| crate::openapi_json().map_err(|e| e.to_string()));
 
-/// Đặc tả OpenAPI của toàn bộ API (BASE mục 9). Công khai như mã giao diện:
-/// chỉ mô tả hình dạng route, không chứa dữ liệu.
-async fn openapi() -> ApiResult<impl IntoResponse> {
-    match &*OPENAPI_JSON {
-        Ok(spec) => Ok(([(header::CONTENT_TYPE, "application/json")], spec.as_str())),
+fn spec_response(spec: &'static Result<String, String>) -> ApiResult<impl IntoResponse> {
+    match spec {
+        Ok(s) => Ok(([(header::CONTENT_TYPE, "application/json")], s.as_str())),
         Err(e) => Err(kaori_core::Problem::internal_msg(format!("openapi.build_failed: {e}")).into()),
     }
 }
 
+/// Đặc tả công khai (BASE mục 9.1): `/auth`, `/org`, hệ thống. Không có vùng
+/// quản trị nền tảng.
+async fn public_openapi() -> ApiResult<impl IntoResponse> {
+    spec_response(&PUBLIC_SPEC)
+}
+
+/// Đặc tả đầy đủ, kể cả `/platform`: chỉ cho nhân viên Kaori đã qua MFA.
+async fn platform_openapi(_staff: kaori_auth::PlatformAuth) -> ApiResult<impl IntoResponse> {
+    spec_response(&FULL_SPEC)
+}
+
+/// Mọi route nghiệp vụ nằm dưới [`crate::API_PREFIX`]; `/health`, `/ready` ở gốc.
 pub fn router(state: AppState) -> Router {
     let auth = state.auth.clone();
     let admin = state.admin.clone();
     let (system, _) = api().split_for_parts();
-    let mut app = system.route("/openapi.json", get(openapi)).with_state(state);
+    let mut business = Router::new().route("/openapi.json", get(public_openapi));
     if let Some(svc) = auth {
-        app = app.merge(kaori_auth::router(svc));
+        business = business.merge(kaori_auth::router(svc));
     }
     if let Some(a) = admin {
-        app = app.merge(kaori_admin::router(a));
+        business = business
+            .merge(
+                Router::new()
+                    .route("/platform/openapi.json", get(platform_openapi))
+                    .with_state(a.clone()),
+            )
+            .merge(kaori_admin::router(a));
     }
-    app
+    system.with_state(state).nest(crate::API_PREFIX, business)
 }

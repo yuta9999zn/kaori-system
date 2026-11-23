@@ -1,6 +1,9 @@
 # Một image cho mọi môi trường và cho cả hai vai (KAORI_ROLE=api|worker|all).
 # Dựng từ thư mục backend/:  docker build -t kaori-server .
 FROM rust:1-slim-bookworm AS build
+# Commit của bản build, hiện ở /health và /ready:  docker build --build-arg KAORI_GIT_SHA=$(git rev-parse --short HEAD) .
+ARG KAORI_GIT_SHA=dev
+ENV KAORI_GIT_SHA=$KAORI_GIT_SHA
 WORKDIR /src
 COPY Cargo.toml Cargo.lock rustfmt.toml ./
 COPY crates ./crates

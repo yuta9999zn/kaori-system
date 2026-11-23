@@ -117,7 +117,7 @@ fn business_writes_need_an_idempotency_key_and_auth_routes_do_not() {
     let spec = spec();
     for (m, p, op) in operations(&spec) {
         let key = params(&op, "header").into_iter().find(|(n, _)| n == "Idempotency-Key");
-        let business = p.starts_with("/platform/") || p.starts_with("/org/");
+        let business = p.starts_with("/api/v1/platform/") || p.starts_with("/api/v1/org/");
         match (m.as_str(), business) {
             ("POST", true) => assert_eq!(key, Some(("Idempotency-Key".into(), true)), "{m} {p}: POST nghiệp vụ"),
             ("PUT" | "PATCH" | "DELETE", true) => assert!(key.is_some(), "{m} {p}"),
@@ -134,13 +134,13 @@ fn routes_behind_a_session_declare_bearer_auth() {
     let public = [
         "/health",
         "/ready",
-        "/auth/login",
-        "/auth/platform/login",
-        "/auth/mfa/verify",
-        "/auth/invitations/accept",
-        "/auth/refresh",
-        "/auth/policies/current",
-        "/auth/policies/{version_id}",
+        "/api/v1/auth/login",
+        "/api/v1/auth/platform/login",
+        "/api/v1/auth/mfa/verify",
+        "/api/v1/auth/invitations/accept",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/policies/current",
+        "/api/v1/auth/policies/{version_id}",
     ];
     for (m, p, op) in operations(&spec) {
         let secured = op["security"]
@@ -150,34 +150,126 @@ fn routes_behind_a_session_declare_bearer_auth() {
     }
 }
 
-#[tokio::test]
-async fn the_spec_is_served_at_openapi_json_without_any_dependency() {
+async fn get(app: axum::Router, uri: &str) -> (axum::http::StatusCode, axum::http::HeaderMap, String) {
     use axum::body::Body;
-    use axum::http::{Request, StatusCode};
+    use axum::http::Request;
     use http_body_util::BodyExt;
     use tower::ServiceExt;
 
-    let app = kaori_server::app(
-        kaori_server::http::HttpConfig {
-            request_timeout: std::time::Duration::from_secs(5),
-        },
-        kaori_server::AppState::default(),
-    );
-    let req = Request::builder().uri("/openapi.json").body(Body::empty());
-    let resp = match req {
-        Ok(r) => app.oneshot(r).await,
-        Err(e) => panic!("{e}"),
-    };
-    let resp = resp.unwrap_or_else(|e| match e {});
-    assert_eq!(resp.status(), StatusCode::OK);
+    let req = Request::builder()
+        .uri(uri)
+        .body(Body::empty())
+        .unwrap_or_else(|e| panic!("{e}"));
+    let resp = app.oneshot(req).await.unwrap_or_else(|e| match e {});
+    let (status, headers) = (resp.status(), resp.headers().clone());
     let bytes = match resp.into_body().collect().await {
         Ok(b) => b.to_bytes(),
         Err(e) => panic!("{e}"),
     };
+    (status, headers, String::from_utf8_lossy(&bytes).into_owned())
+}
+
+fn bare_app(cors: &[&str]) -> axum::Router {
+    kaori_server::app(
+        kaori_server::http::HttpConfig {
+            request_timeout: std::time::Duration::from_secs(5),
+            cors_origins: cors.iter().map(|s| s.to_string()).collect(),
+        },
+        kaori_server::AppState::default(),
+    )
+}
+
+#[tokio::test]
+async fn the_public_spec_is_served_without_any_dependency_and_hides_the_platform_area() {
+    let (status, headers, body) = get(bare_app(&[]), "/api/v1/openapi.json").await;
+    assert_eq!(status, axum::http::StatusCode::OK);
+    let public = kaori_server::public_openapi_json().unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(
-        String::from_utf8_lossy(&bytes),
-        spec_json(),
-        "phục vụ đúng đặc tả, kể cả khi tiến trình chưa bật xác thực"
+        body, public,
+        "phục vụ đúng bản công khai, kể cả khi tiến trình chưa bật xác thực"
+    );
+    let spec: Value = serde_json::from_str(&body).unwrap_or_else(|e| panic!("{e}"));
+    let paths: Vec<&String> = spec["paths"]
+        .as_object()
+        .map(|p| p.keys().collect())
+        .unwrap_or_default();
+    assert!(
+        paths.iter().any(|p| p.starts_with("/api/v1/auth/")) && paths.iter().any(|p| p.starts_with("/api/v1/org/"))
+    );
+    assert!(
+        !paths.iter().any(|p| p.starts_with("/api/v1/platform/")),
+        "không lộ vùng quản trị: {paths:?}"
+    );
+    for name in ["Workspace", "NewAdmin", "PublishBatch"] {
+        assert!(
+            !body.contains(&format!("\"{name}\": {{")),
+            "không lộ lược đồ chỉ vùng quản trị dùng: {name}"
+        );
+    }
+    assert!(
+        !body.contains("#/components/schemas/") || {
+            let defined = spec["components"]["schemas"].as_object().cloned().unwrap_or_default();
+            body.split("\"#/components/schemas/")
+                .skip(1)
+                .all(|p| defined.contains_key(p.split('"').next().unwrap_or("")))
+        },
+        "bản công khai không có `$ref` chết"
+    );
+    assert_eq!(
+        headers.get("x-content-type-options").and_then(|v| v.to_str().ok()),
+        Some("nosniff")
+    );
+    assert_eq!(
+        headers.get("x-robots-tag").and_then(|v| v.to_str().ok()),
+        Some("noindex, nofollow")
+    );
+    assert!(
+        headers.get("access-control-allow-origin").is_none(),
+        "không cấu hình CORS thì không có CORS"
+    );
+
+    // Route nghiệp vụ nằm dưới /api/v1; đường dẫn cũ không còn.
+    let (status, _, _) = get(bare_app(&[]), "/openapi.json").await;
+    assert_eq!(status, axum::http::StatusCode::NOT_FOUND);
+    let (status, _, body) = get(bare_app(&[]), "/ready").await;
+    assert_eq!(status, axum::http::StatusCode::OK);
+    assert!(body.contains("\"commit\""), "{body}");
+}
+
+#[tokio::test]
+async fn cors_answers_only_the_configured_origins() {
+    use axum::body::Body;
+    use axum::http::{Method, Request};
+    use tower::ServiceExt;
+
+    let app = bare_app(&["https://app.kaori.vn"]);
+    let preflight = |origin: &'static str| {
+        Request::builder()
+            .method(Method::OPTIONS)
+            .uri("/api/v1/openapi.json")
+            .header("origin", origin)
+            .header("access-control-request-method", "GET")
+            .body(Body::empty())
+            .unwrap_or_else(|e| panic!("{e}"))
+    };
+    let ok = app
+        .clone()
+        .oneshot(preflight("https://app.kaori.vn"))
+        .await
+        .unwrap_or_else(|e| match e {});
+    assert_eq!(
+        ok.headers()
+            .get("access-control-allow-origin")
+            .and_then(|v| v.to_str().ok()),
+        Some("https://app.kaori.vn")
+    );
+    let other = app
+        .oneshot(preflight("https://evil.example"))
+        .await
+        .unwrap_or_else(|e| match e {});
+    assert!(
+        other.headers().get("access-control-allow-origin").is_none(),
+        "origin lạ không được phép"
     );
 }
 

@@ -10,6 +10,11 @@
 //! 3. `timeout_layer` — quá hạn thì thành lỗi 504.
 //! 4. Định tuyến; địa chỉ không có và sai phương thức cũng trả RFC 7807.
 //!
+//! Mọi phản hồi mang header bảo mật ([`security_headers`]). CORS chỉ bật khi
+//! cấu hình có danh sách origin (`KAORI_CORS_ORIGINS`); mặc định giao diện gọi
+//! API cùng origin qua proxy, như cách đặt vùng công khai và vùng quản trị sau
+//! một reverse proxy.
+//!
 //! Handler chỉ cần trả `ApiResult<T>` và dùng `?`. Nó không tự ghi log lỗi và
 //! không tự dựng phản hồi lỗi: lỗi được ghi MỘT lần, ở đây, kèm đủ ngữ cảnh.
 
@@ -27,6 +32,7 @@ use kaori_core::ids::{is_safe_external_id, new_id};
 use kaori_core::{LogLevel, Problem};
 use serde::de::DeserializeOwned;
 use tower_http::catch_panic::CatchPanicLayer;
+use tower_http::cors::{AllowOrigin, CorsLayer};
 use tracing::field::Empty;
 use tracing::Instrument;
 
@@ -72,6 +78,8 @@ pub struct RequestContext {
 #[derive(Debug, Clone)]
 pub struct HttpConfig {
     pub request_timeout: Duration,
+    /// Origin được gọi API từ trình duyệt. Rỗng: không có CORS.
+    pub cors_origins: Vec<String>,
 }
 
 /// Thân JSON của request. Thân không đọc được thì trả lỗi RFC 7807 thay vì
@@ -90,13 +98,18 @@ where
             Ok(axum::Json(value)) => Ok(ApiJson(value)),
             Err(rejection) => {
                 let status = rejection.status().as_u16();
-                Err(Problem::validation(
-                    "HTTP.INVALID_BODY",
-                    "Nội dung gửi lên không phải JSON hợp lệ hoặc thiếu trường bắt buộc.",
-                )
-                .with_status(status)
-                .with_source(Opaque(rejection_kind(status)))
-                .into())
+                let (code, detail) = if status == 413 {
+                    ("HTTP.BODY_TOO_LARGE", "Nội dung gửi lên quá lớn.")
+                } else {
+                    (
+                        "HTTP.INVALID_BODY",
+                        "Nội dung gửi lên không phải JSON hợp lệ hoặc thiếu trường bắt buộc.",
+                    )
+                };
+                Err(Problem::validation(code, detail)
+                    .with_status(status)
+                    .with_source(Opaque(rejection_kind(status)))
+                    .into())
             }
         }
     }
@@ -177,12 +190,67 @@ pub async fn no_store(mut resp: Response) -> Response {
 
 /// Bọc một router bằng toàn bộ lớp cửa vào.
 pub fn wrap(router: Router, cfg: HttpConfig) -> Router {
-    router
+    let cors = cors_layer(&cfg.cors_origins);
+    let app = router
         .fallback(route_not_found)
         .method_not_allowed_fallback(method_not_allowed)
         .layer(middleware::from_fn_with_state(cfg, timeout_layer))
         .layer(CatchPanicLayer::custom(on_panic))
         .layer(middleware::from_fn(request_layer))
+        .layer(middleware::map_response(security_headers));
+    match cors {
+        Some(layer) => app.layer(layer),
+        None => app,
+    }
+}
+
+/// Header bảo mật trên mọi phản hồi của API (kể cả lỗi). API chỉ trả JSON,
+/// nên chặn mọi cách trình duyệt diễn giải nó thành trang: không nhúng khung,
+/// không đoán kiểu nội dung, không tải tài nguyên, không lộ địa chỉ giới thiệu,
+/// không cho máy tìm kiếm lập chỉ mục. HSTS đặt ở tầng biên (TLS kết thúc ở đó).
+pub async fn security_headers(mut resp: Response) -> Response {
+    let h = resp.headers_mut();
+    for (name, value) in [
+        ("x-content-type-options", "nosniff"),
+        ("x-frame-options", "DENY"),
+        ("referrer-policy", "no-referrer"),
+        ("content-security-policy", "default-src 'none'; frame-ancestors 'none'"),
+        ("x-robots-tag", "noindex, nofollow"),
+    ] {
+        h.entry(name).or_insert(HeaderValue::from_static(value));
+    }
+    resp
+}
+
+/// CORS cho đúng các origin đã cấu hình; không có thì `None`.
+fn cors_layer(origins: &[String]) -> Option<CorsLayer> {
+    let allowed: Vec<HeaderValue> = origins.iter().filter_map(|o| HeaderValue::from_str(o).ok()).collect();
+    if allowed.is_empty() {
+        return None;
+    }
+    Some(
+        CorsLayer::new()
+            .allow_origin(AllowOrigin::list(allowed))
+            .allow_methods([
+                axum::http::Method::GET,
+                axum::http::Method::POST,
+                axum::http::Method::PUT,
+                axum::http::Method::PATCH,
+                axum::http::Method::DELETE,
+            ])
+            .allow_headers([
+                header::AUTHORIZATION,
+                header::CONTENT_TYPE,
+                header::HeaderName::from_static("idempotency-key"),
+                header::HeaderName::from_static("traceparent"),
+            ])
+            .expose_headers([
+                header::RETRY_AFTER,
+                header::HeaderName::from_static("idempotency-replayed"),
+                header::HeaderName::from_static("x-request-id"),
+            ])
+            .max_age(Duration::from_secs(600)),
+    )
 }
 
 async fn route_not_found() -> ApiError {

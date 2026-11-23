@@ -185,8 +185,10 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `AUTH.TOKEN_EXPIRED` | `unauthenticated` | Access token hết hạn: làm mới token |
 | `AUTH.SESSION_REVOKED` | `unauthenticated` | Phiên đã đăng xuất, bị thu hồi, hoặc tài khoản không còn hoạt động |
 | `AUTH.SESSION_EXPIRED` | `unauthenticated` | Phiên tới thời hạn tối đa |
-| `AUTH.INVALID_CREDENTIALS` | `unauthenticated` | Sai email hoặc mật khẩu (một mã cho cả hai) |
-| `AUTH.TOO_MANY_ATTEMPTS` | `rate_limited` | Tài khoản khoá tạm; có `Retry-After` |
+| `AUTH.TOKEN_STALE` | `unauthenticated` | Quyền vừa đổi sau khi cấp token: làm mới token |
+| `AUTH.INVALID_CREDENTIALS` | `unauthenticated` | Sai email hoặc mật khẩu, hoặc tài khoản đang khoá tạm, hoặc không còn hoạt động (một mã cho mọi trường hợp để không lộ tài khoản nào tồn tại) |
+| `AUTH.BUSY` | `rate_limited` | Quá nhiều lần kiểm mật khẩu cùng lúc; có `Retry-After` |
+| `AUTH.PASSWORD_INCORRECT` | `forbidden` | Nhập lại mật khẩu sai khi bật MFA |
 | `AUTH.MFA_INVALID` | `unauthenticated` khi đăng nhập, `validation` khi bật MFA | Mã sai hoặc đã dùng |
 | `AUTH.MFA_REQUIRED` | `forbidden` | `SUPER_ADMIN` chưa qua MFA |
 | `AUTH.MFA_ALREADY_ENABLED`, `AUTH.MFA_NOT_STARTED` | `conflict` | Bật MFA sai thứ tự |
@@ -202,3 +204,4 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `POLICY.VERSION_OUTDATED` | `conflict` | Đồng ý một bản không còn hiện hành |
 | `POLICY.NOT_APPLICABLE`, `POLICY.AUDIENCE_INVALID` | `validation` | Văn bản không áp cho loại tài khoản; tham số `audience` sai |
 | `POLICY.NOT_FOUND` | `not_found` | Không có phiên bản chính sách này |
+| `HTTP.INVALID_PATH`, `HTTP.INVALID_QUERY` | `validation` (400) | Tham số trên đường dẫn hoặc truy vấn sai kiểu; dùng `ApiPath`, `ApiQuery` của `kaori-http` |

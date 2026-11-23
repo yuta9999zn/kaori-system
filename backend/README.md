@@ -23,7 +23,7 @@ kaori-server migrate                      # chạy migration còn thiếu rồi 
 kaori-server gen-secrets                  # in hai bí mật của xác thực dạng biến môi trường (máy lập trình)
 ```
 
-Xác thực bật khi có cơ sở dữ liệu (`KAORI_QUEUE=postgres`). Nó cần hai bí mật: `auth/jwt_signing_key` (khoá Ed25519 PKCS#8, base64) và `auth/mfa_key` (32 byte, base64). Có cơ sở dữ liệu mà thiếu bí mật thì tiến trình dừng với `auth.init.failed`. Ở máy lập trình: `eval "$(kaori-server gen-secrets | sed 's/^/export /')"`.
+Xác thực bật khi có cơ sở dữ liệu (`KAORI_QUEUE=postgres`) và tiến trình phục vụ HTTP (vai `api` hoặc `all`). Nó cần hai bí mật: `auth/jwt_signing_key` (khoá Ed25519 PKCS#8, base64) và `auth/mfa_key` (32 byte, base64). Có cơ sở dữ liệu mà thiếu bí mật thì tiến trình dừng với `auth.init.failed`. Ở máy lập trình: `eval "$(kaori-server gen-secrets | sed 's/^/export /')"`.
 
 Migration nằm ở `migrations/`, nhúng vào chương trình lúc biên dịch. Mỗi lần triển khai chạy `kaori-server migrate` một lần trước khi bản mới nhận request; nó đọc bí mật `db/migrate_url` (tài khoản có quyền DDL). Tiến trình chạy thường đọc `db/url` (tài khoản `kaori_app`, không vượt RLS). Migration 0152 tạo `kaori_app` dạng không đăng nhập được nếu chưa có; đặt mật khẩu ngoài migration: `ALTER ROLE kaori_app LOGIN PASSWORD '...'`.
 
@@ -56,12 +56,15 @@ Kiểm thử cần Postgres mang `#[ignore]`: `cargo test` thường báo chúng
 | `KAORI_DB_MAX_CONNECTIONS` | 1–500 | `10` |
 | `KAORI_AUTH_ACCESS_TTL_S` | thời hạn access token, 60–3600 giây | `900` |
 | `KAORI_AUTH_SESSION_MAX_H` | độ dài tối đa của một phiên dù vẫn đang dùng, 1–2160 giờ | `720` |
+| `KAORI_TRUSTED_PROXY_HOPS` | số proxy tin cậy trước tiến trình (sau ALB: `1`); `0` thì không đọc `X-Forwarded-For` | `0` |
 
 Cấu hình sai thì tiến trình dừng ngay và ghi `config.invalid` kèm tên biến và giá trị hợp lệ. Bộ nối `postgres`, `sqs`, `s3`, `aws` chưa có: chọn chúng thì tiến trình dừng với `adapter.not_available`.
 
 ## Quy tắc
 
 - Handler lấy danh tính bằng bộ trích của `kaori-auth` (`Auth` cho người dùng doanh nghiệp, `PlatformAuth` cho nhân viên Kaori) và mở giao dịch bằng `db.tenant(auth.tenant())`. Kiểm quyền bằng `auth.require(&QUYỀN)?`, với `QUYỀN` là hằng `Permission` của module.
+- RLS kiểm phạm vi pháp nhân, không kiểm vai: ghi vào pháp nhân khác pháp nhân đang làm việc thì gọi `auth.require_in` trước.
+- Tham số đường dẫn, truy vấn và thân request dùng `ApiPath`, `ApiQuery`, `ApiJson` để lỗi luôn là RFC 7807.
 - Handler trả `ApiResult<T>` và dùng `?`. Không tự ghi log lỗi, không tự dựng phản hồi lỗi: lớp cửa vào ghi mỗi lỗi đúng một lần, kèm `error_id` trùng với mã trả cho người gọi.
 - Mã nghiệp vụ chỉ dùng các cổng của `kaori-infra`, không gọi thẳng dịch vụ của một nhà cung cấp.
 - Mã nghiệp vụ chạm cơ sở dữ liệu chỉ qua `TenantTx` hoặc `AdminTx` của `kaori-db`, không tự đặt biến phiên. `TenantContext` dựng từ token đã kiểm hoặc từ bản ghi của việc nền, không từ dữ liệu client gửi.

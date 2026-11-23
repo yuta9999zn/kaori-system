@@ -104,9 +104,9 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 |---|---|---|---|---|
 | [ARCH](ARCH.md) | Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud | Kiến trúc | 0.3.0 | Đang duyệt |
 | [REBUILD-RUST](REBUILD-RUST.md) | Kế hoạch xây lại: backend Rust, frontend Next.js | Kế hoạch | 0.6.0 | Đang duyệt |
-| [BASE](BASE.md) | Nền dựng module: vào doanh nghiệp là xây được ngay | Kế hoạch | 0.3.0 | Đang duyệt |
+| [BASE](BASE.md) | Nền dựng module: vào doanh nghiệp là xây được ngay | Kế hoạch | 0.4.0 | Đang duyệt |
 | [DEPLOY-AWS](DEPLOY-AWS.md) | Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân | Kiến trúc | 0.3.0 | Đang duyệt |
-| [ERR-LOG](ERR-LOG.md) | Xử lý exception và ghi log | Kiến trúc | 0.4.0 | Đang duyệt |
+| [ERR-LOG](ERR-LOG.md) | Xử lý exception và ghi log | Kiến trúc | 0.5.0 | Đang duyệt |
 | [INV](INV.md) | Bất biến hệ thống (K-1 tới K-26) | Kiến trúc | 0.1.0 | Đang duyệt |
 | [ADR](ADR.md) | Quyết định kiến trúc (ADR) (43 tài liệu con) | Kiến trúc | 0.1.0 | Đang duyệt |
 

@@ -136,6 +136,8 @@ pub enum SessionState {
     /// Phiên còn sống nhưng chủ tài khoản chưa đồng ý bản chính sách hiện hành:
     /// chỉ gọi được endpoint chính sách và đăng xuất (SRS-CONSENT CS-08).
     ConsentRequired,
+    /// Quyền của tài khoản đã đổi sau khi token được cấp: làm mới token.
+    Stale,
     /// Đã đăng xuất, bị thu hồi, hết hạn, hoặc tài khoản không còn hoạt động.
     Revoked,
 }
@@ -291,24 +293,27 @@ impl Db {
         Ok(AdminTx { tx })
     }
 
-    /// Cơ sở dữ liệu trả lời được không; dùng cho `/ready`.
     /// Trạng thái của một phiên đăng nhập, kiểm ở MỌI request đã đăng nhập.
+    /// `authz_epoch` là phiên bản quyền ghi trong token lúc cấp.
     ///
     /// Một câu lệnh, không mở giao dịch: hàm `kaori_session_state` (migration
     /// 0154) đọc bảng phiên bằng quyền chủ bảng và chỉ trả trạng thái.
-    pub async fn session_state(&self, session_id: Uuid) -> Result<SessionState, Problem> {
-        let state: String = sqlx::query_scalar("SELECT kaori_session_state($1)")
+    pub async fn session_state(&self, session_id: Uuid, authz_epoch: i64) -> Result<SessionState, Problem> {
+        let state: String = sqlx::query_scalar("SELECT kaori_session_state($1, $2)")
             .bind(session_id)
+            .bind(authz_epoch)
             .fetch_one(&self.pool)
             .await
             .map_err(map_error)?;
         Ok(match state.as_str() {
             "active" => SessionState::Active,
             "consent_required" => SessionState::ConsentRequired,
+            "stale" => SessionState::Stale,
             _ => SessionState::Revoked,
         })
     }
 
+    /// Cơ sở dữ liệu trả lời được không; dùng cho `/ready`.
     pub async fn ping(&self) -> Result<(), Problem> {
         sqlx::query("SELECT 1")
             .execute(&self.pool)

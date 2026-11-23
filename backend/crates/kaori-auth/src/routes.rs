@@ -17,12 +17,13 @@
 
 use std::net::IpAddr;
 
-use axum::extract::{FromRef, FromRequestParts, Path, Query, State};
+use axum::extract::{FromRef, FromRequestParts, State};
 use axum::http::request::Parts;
-use axum::http::{header, StatusCode};
+use axum::http::{header, HeaderValue, StatusCode};
+use axum::response::Response;
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use kaori_http::{ApiJson, ApiResult, RequestContext};
+use kaori_http::{ApiJson, ApiPath, ApiQuery, ApiResult, RequestContext};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -55,25 +56,39 @@ pub fn router(service: AuthService) -> Router {
         .route("/auth/policies/pending", get(policies_pending))
         .route("/auth/policies/consent", post(policies_consent))
         .route("/auth/policies/{version_id}", get(policy_text))
+        .layer(axum::middleware::map_response(no_store))
         .with_state(service)
 }
 
-/// Máy khách của request. Địa chỉ IP lấy phần tử CUỐI của `X-Forwarded-For`:
-/// bộ cân bằng tải (ALB) nối địa chỉ nó thấy vào cuối, nên phần tử cuối là
-/// thứ máy khách không tự điền được. Không có header (chạy thẳng ở máy lập
-/// trình) thì để trống.
+/// Phản hồi chứa token và bí mật TOTP: proxy và trình duyệt không được lưu (RFC 6749 mục 5.1).
+async fn no_store(mut resp: Response) -> Response {
+    let h = resp.headers_mut();
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    h.insert(header::PRAGMA, HeaderValue::from_static("no-cache"));
+    resp
+}
+
+/// Máy khách của request.
+///
+/// Địa chỉ IP chỉ lấy từ `X-Forwarded-For` khi cấu hình nói có proxy tin cậy
+/// đứng trước (`KAORI_TRUSTED_PROXY_HOPS`): với N proxy, lấy phần tử thứ N tính
+/// từ cuối, là địa chỉ mà proxy ngoài cùng nhìn thấy. Phần tử trước đó do máy
+/// khách tự điền được nên không dùng. Không cấu hình thì để trống.
 pub struct Client(pub ClientInfo);
 
-impl<S: Send + Sync> FromRequestParts<S> for Client {
+pub fn forwarded_ip(header: Option<&str>, hops: usize) -> Option<IpAddr> {
+    if hops == 0 {
+        return None;
+    }
+    header?.rsplit(',').nth(hops - 1)?.trim().parse().ok()
+}
+
+impl FromRequestParts<AuthService> for Client {
     type Rejection = std::convert::Infallible;
 
-    async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Self::Rejection> {
-        let ip = parts
-            .headers
-            .get("x-forwarded-for")
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.rsplit(',').next())
-            .and_then(|v| v.trim().parse::<IpAddr>().ok());
+    async fn from_request_parts(parts: &mut Parts, svc: &AuthService) -> Result<Self, Self::Rejection> {
+        let xff = parts.headers.get("x-forwarded-for").and_then(|v| v.to_str().ok());
+        let ip = forwarded_ip(xff, svc.config().trusted_proxy_hops);
         let user_agent = parts
             .headers
             .get(header::USER_AGENT)
@@ -200,11 +215,20 @@ async fn switch_enterprise(
     Ok(Json(svc.switch_enterprise(&id, b.enterprise_id, &client).await?))
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MfaEnrollBody {
+    /// Mật khẩu hiện tại: bật MFA cần xác thực lại.
+    password: String,
+}
+
 async fn mfa_enroll(
     State(svc): State<AuthService>,
+    Client(client): Client,
     ActiveSession(id): ActiveSession,
+    ApiJson(b): ApiJson<MfaEnrollBody>,
 ) -> ApiResult<Json<MfaEnrollment>> {
-    Ok(Json(svc.mfa_begin(&id).await?))
+    Ok(Json(svc.mfa_begin(&id, b.password, &client).await?))
 }
 
 #[derive(Deserialize)]
@@ -234,7 +258,7 @@ struct PoliciesQuery {
 
 async fn policies_current(
     State(svc): State<AuthService>,
-    Query(q): Query<PoliciesQuery>,
+    ApiQuery(q): ApiQuery<PoliciesQuery>,
 ) -> ApiResult<Json<Vec<PolicyVersion>>> {
     let kind = match q.audience.as_deref() {
         None | Some("enterprise") => SubjectKind::User,
@@ -259,7 +283,10 @@ async fn policies_pending(State(svc): State<AuthService>, s: AnySession) -> ApiR
     })))
 }
 
-async fn policy_text(State(svc): State<AuthService>, Path(version_id): Path<Uuid>) -> ApiResult<Json<PolicyText>> {
+async fn policy_text(
+    State(svc): State<AuthService>,
+    ApiPath(version_id): ApiPath<Uuid>,
+) -> ApiResult<Json<PolicyText>> {
     Ok(Json(svc.policy_text(version_id).await?))
 }
 
@@ -267,10 +294,8 @@ async fn policy_text(State(svc): State<AuthService>, Path(version_id): Path<Uuid
 #[serde(deny_unknown_fields)]
 struct ConsentBody {
     /// Mã các phiên bản người dùng đã tự đánh dấu đồng ý (CS-02, CS-04).
+    /// Ngôn ngữ ghi vào bằng chứng là ngôn ngữ của chính phiên bản đó (CS-05).
     accepted_policy_versions: Vec<Uuid>,
-    /// Ngôn ngữ của văn bản đã hiển thị cho người dùng (CS-05).
-    #[serde(default)]
-    language: Option<String>,
 }
 
 async fn policies_consent(
@@ -279,7 +304,26 @@ async fn policies_consent(
     s: AnySession,
     ApiJson(b): ApiJson<ConsentBody>,
 ) -> ApiResult<StatusCode> {
-    svc.consent(&s.identity, &b.accepted_policy_versions, b.language.as_deref(), &client)
-        .await?;
+    svc.consent(&s.identity, &b.accepted_policy_versions, &client).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn forwarded_ip_trusts_only_what_the_configured_proxies_appended() {
+        let h = Some("6.6.6.6, 203.0.113.9, 10.0.0.5");
+        assert_eq!(forwarded_ip(h, 0), None, "không cấu hình proxy: không tin header");
+        assert_eq!(forwarded_ip(h, 1), "10.0.0.5".parse().ok());
+        assert_eq!(forwarded_ip(h, 2), "203.0.113.9".parse().ok());
+        assert_eq!(forwarded_ip(Some("không-phải-ip"), 1), None);
+        assert_eq!(
+            forwarded_ip(Some("1.2.3.4"), 2),
+            None,
+            "ít phần tử hơn số proxy: không đoán"
+        );
+        assert_eq!(forwarded_ip(None, 1), None);
+    }
 }

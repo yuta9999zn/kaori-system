@@ -17,7 +17,8 @@ use std::any::Any;
 use std::time::{Duration, Instant};
 
 use axum::body::Body;
-use axum::extract::{FromRequest, MatchedPath, Request, State};
+use axum::extract::{FromRequest, FromRequestParts, MatchedPath, Request, State};
+use axum::http::request::Parts;
 use axum::http::{header, HeaderValue, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -67,20 +68,6 @@ pub struct HttpConfig {
     pub request_timeout: Duration,
 }
 
-impl HttpConfig {
-    /// `KAORI_REQUEST_TIMEOUT_S`, mặc định 30 giây.
-    pub fn from_env() -> Self {
-        let secs = std::env::var("KAORI_REQUEST_TIMEOUT_S")
-            .ok()
-            .and_then(|v| v.parse::<u64>().ok())
-            .filter(|s| *s > 0)
-            .unwrap_or(30);
-        HttpConfig {
-            request_timeout: Duration::from_secs(secs),
-        }
-    }
-}
-
 /// Thân JSON của request. Thân không đọc được thì trả lỗi RFC 7807 thay vì
 /// văn bản thô của thư viện; nội dung thư viện báo chỉ đi vào log.
 pub struct ApiJson<T>(pub T);
@@ -102,12 +89,75 @@ where
                     "Nội dung gửi lên không phải JSON hợp lệ hoặc thiếu trường bắt buộc.",
                 )
                 .with_status(status)
-                .with_source(rejection)
+                .with_source(Opaque(rejection_kind(status)))
                 .into())
             }
         }
     }
 }
+
+/// Tham số trên đường dẫn (`/x/{id}`). Sai kiểu thì trả RFC 7807 thay vì văn bản thô.
+pub struct ApiPath<T>(pub T);
+
+impl<S, T> FromRequestParts<S> for ApiPath<T>
+where
+    T: DeserializeOwned + Send,
+    S: Send + Sync,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        match axum::extract::Path::<T>::from_request_parts(parts, state).await {
+            Ok(axum::extract::Path(v)) => Ok(ApiPath(v)),
+            Err(rejection) => Err(
+                Problem::validation("HTTP.INVALID_PATH", "Tham số trên đường dẫn không hợp lệ.")
+                    .with_status(400)
+                    .with_source(Opaque(rejection_kind(rejection.status().as_u16())))
+                    .into(),
+            ),
+        }
+    }
+}
+
+/// Tham số truy vấn (`?a=1`). Sai kiểu thì trả RFC 7807 thay vì văn bản thô.
+pub struct ApiQuery<T>(pub T);
+
+impl<S, T> FromRequestParts<S> for ApiQuery<T>
+where
+    T: DeserializeOwned,
+    S: Send + Sync,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        match axum::extract::Query::<T>::from_request_parts(parts, state).await {
+            Ok(axum::extract::Query(v)) => Ok(ApiQuery(v)),
+            Err(rejection) => Err(
+                Problem::validation("HTTP.INVALID_QUERY", "Tham số truy vấn không hợp lệ.")
+                    .with_status(400)
+                    .with_source(Opaque(rejection_kind(rejection.status().as_u16())))
+                    .into(),
+            ),
+        }
+    }
+}
+
+/// Nguyên nhân ghi vào log khi thư viện từ chối đầu vào. Không chép thông điệp
+/// của thư viện: thông điệp của serde trích cả giá trị đã gửi (mật khẩu, mã OTP).
+fn rejection_kind(status: u16) -> String {
+    format!("thư viện từ chối đầu vào (HTTP {status}); nội dung không ghi để tránh lộ dữ liệu gửi lên")
+}
+
+#[derive(Debug)]
+struct Opaque(String);
+
+impl std::fmt::Display for Opaque {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Opaque {}
 
 /// Bọc một router bằng toàn bộ lớp cửa vào.
 pub fn wrap(router: Router, cfg: HttpConfig) -> Router {

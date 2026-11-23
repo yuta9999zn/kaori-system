@@ -40,7 +40,13 @@ impl AuthVerifier {
     async fn check(&self, parts: &Parts) -> Result<(Identity, SessionState), Problem> {
         let token = bearer(parts)?;
         let claims: Claims = self.keys.verify(token, AUD_ACCESS)?;
-        let state = self.db.session_state(claims.sid).await?;
+        let state = self.db.session_state(claims.sid, claims.ep).await?;
+        if state == SessionState::Stale {
+            return Err(Problem::unauthenticated(
+                "AUTH.TOKEN_STALE",
+                "Quyền của bạn vừa thay đổi. Hãy làm mới token để nhận quyền mới.",
+            ));
+        }
         if state == SessionState::Revoked {
             return Err(Problem::unauthenticated(
                 "AUTH.SESSION_REVOKED",
@@ -96,6 +102,8 @@ pub struct Identity {
     pub enterprise_id: Option<Uuid>,
     pub grants: Vec<GrantClaim>,
     pub platform_role: Option<PlatformRole>,
+    /// Phiên bản quyền ghi trong token.
+    pub authz_epoch: i64,
 }
 
 impl Identity {
@@ -124,6 +132,7 @@ impl Identity {
             enterprise_id: c.ent,
             grants: c.grants,
             platform_role: c.prole,
+            authz_epoch: c.ep,
         })
     }
 }
@@ -138,6 +147,10 @@ pub struct AnySession {
 }
 
 /// Phiên đang hoạt động và đã đồng ý chính sách, người dùng hay nhân viên Kaori.
+///
+/// CHỈ dùng cho route về chính tài khoản (hồ sơ, MFA). Route của module dùng
+/// [`Auth`] (doanh nghiệp) hoặc [`PlatformAuth`] (quản trị): `ActiveSession`
+/// không có `TenantContext`, không kiểm cổng, không bắt `SUPER_ADMIN` qua MFA.
 #[derive(Debug, Clone)]
 pub struct ActiveSession(pub Identity);
 
@@ -207,6 +220,11 @@ impl Auth {
     }
 
     /// Ngữ cảnh để mở `TenantTx`: pháp nhân đang làm việc và phạm vi pháp nhân.
+    ///
+    /// RLS chỉ kiểm PHẠM VI, không kiểm VAI: trong giao dịch mở bằng ngữ cảnh
+    /// này, ghi vào bất kỳ pháp nhân nào trong phạm vi đều qua được RLS. Route
+    /// ghi vào pháp nhân khác pháp nhân đang làm việc phải gọi
+    /// [`Auth::require_in`] trước, nếu không một VIEWER ở công ty con vẫn ghi được.
     pub fn tenant(&self) -> &TenantContext {
         &self.tenant
     }
@@ -354,6 +372,7 @@ mod tests {
             enterprise_id: Some(ent),
             grants,
             platform_role: None,
+            authz_epoch: 0,
         }
     }
 

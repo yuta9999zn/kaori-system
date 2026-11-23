@@ -22,6 +22,8 @@ use uuid::Uuid;
 
 struct Fixture {
     owner_url: String,
+    app_url: String,
+    user: Uuid,
     schema: String,
     db: Db,
     grant: AdminGrant,
@@ -66,7 +68,7 @@ async fn fixture() -> Fixture {
         .await);
     let sep = if app_url.contains('?') { '&' } else { '?' };
     let app_url = format!("{app_url}{sep}options=-c%20search_path%3D{schema}");
-    let (db, grant) = ok(Db::connect(&DbConfig::new(app_url, 4)).await);
+    let (db, grant) = ok(Db::connect(&DbConfig::new(app_url.clone(), 4)).await);
 
     let keys = ok(JwtKeys::from_pkcs8_base64(&ok(JwtKeys::generate_pkcs8_base64())));
     let mfa_box = ok(SecretBox::from_base64(&ok(SecretBox::generate_key_base64())));
@@ -167,6 +169,8 @@ async fn fixture() -> Fixture {
 
     Fixture {
         owner_url,
+        app_url,
+        user,
         schema,
         db,
         grant,
@@ -253,11 +257,29 @@ impl Fixture {
                 Method::POST,
                 "/auth/policies/consent",
                 Some(&access),
-                Some(json!({ "accepted_policy_versions": [self.terms_v1, self.privacy_v1], "language": "vi" })),
+                Some(json!({ "accepted_policy_versions": [self.terms_v1, self.privacy_v1] })),
             )
             .await;
         assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
         (access, refresh)
+    }
+
+    async fn exec(&self, sql: &str) {
+        let mut tx = ok(self.db.admin(&self.grant, "test.exec").await);
+        ok(sqlx::raw_sql(sql).execute(tx.conn()).await);
+        ok(tx.commit().await);
+    }
+
+    async fn refresh(&self, token: &str) -> (StatusCode, Value) {
+        let (s, v, _) = self
+            .send(
+                Method::POST,
+                "/auth/refresh",
+                None,
+                Some(json!({ "refresh_token": token })),
+            )
+            .await;
+        (s, v)
     }
 
     async fn count(&self, sql: &str) -> i64 {
@@ -312,7 +334,7 @@ async fn a_new_account_must_consent_before_anything_else_and_a_partial_consent_w
             Method::POST,
             "/auth/policies/consent",
             Some(&access),
-            Some(json!({ "accepted_policy_versions": [f.terms_v1, f.privacy_v1], "language": "vi" })),
+            Some(json!({ "accepted_policy_versions": [f.terms_v1, f.privacy_v1] })),
         )
         .await;
     assert_eq!(s, StatusCode::NO_CONTENT);
@@ -358,15 +380,43 @@ async fn wrong_password_and_unknown_email_look_the_same_and_repeated_failures_lo
     for _ in 0..4 {
         f.login(json!({ "password": "sai-mat-khau" })).await;
     }
-    // Đã sai 5 lần: mật khẩu đúng cũng bị chặn tạm, có Retry-After.
+    // Đã sai 5 lần: tài khoản khoá tạm. Mật khẩu đúng cũng nhận ĐÚNG lỗi như
+    // email không tồn tại, nên việc khoá không cho biết email nào có tài khoản.
     let body = json!({ "email": f.user_email.to_uppercase(), "password": f.password });
     let (s, v, h) = f.send(Method::POST, "/auth/login", None, Some(body)).await;
-    assert_eq!((s, code(&v)), (StatusCode::TOO_MANY_REQUESTS, "AUTH.TOO_MANY_ATTEMPTS"));
-    assert!(h.get(header::RETRY_AFTER).is_some());
+    for _ in 0..5 {
+        f.send(
+            Method::POST,
+            "/auth/login",
+            None,
+            Some(json!({ "email": "khong.co@ai.vn", "password": "x" })),
+        )
+        .await;
+    }
+    let (s_unknown, v_unknown, _) = f
+        .send(
+            Method::POST,
+            "/auth/login",
+            None,
+            Some(json!({ "email": "khong.co@ai.vn", "password": "x" })),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.INVALID_CREDENTIALS"));
+    assert_eq!(
+        (s, code(&v), v["detail"].clone()),
+        (s_unknown, code(&v_unknown), v_unknown["detail"].clone())
+    );
+    assert!(h.get(header::RETRY_AFTER).is_none());
+    // Lần thử trong lúc khoá vẫn để lại dấu vết.
     assert_eq!(
         f.count("SELECT count(*) FROM audit_log WHERE action = 'auth.login' AND outcome = 'denied'")
             .await,
-        5
+        6
+    );
+    assert_eq!(
+        f.count("SELECT count(*) FROM audit_log WHERE action = 'auth.login' AND details->>'reason' = 'locked'")
+            .await,
+        1
     );
     f.drop_schema().await;
 }
@@ -392,7 +442,9 @@ async fn a_rotated_refresh_token_used_again_revokes_the_whole_session() {
     let (s, _, _) = f.send(Method::GET, "/probe", Some(&access), None).await;
     assert_eq!(s, StatusCode::OK);
 
-    // Token cũ bị gửi lại: dấu hiệu bị đánh cắp.
+    // Token cũ bị gửi lại SAU khoảng ân hạn: dấu hiệu bị đánh cắp.
+    f.exec("UPDATE auth_sessions SET revoked_at = now() - interval '1 minute' WHERE revoked_reason = 'rotated'")
+        .await;
     let (s, v, _) = f
         .send(
             Method::POST,
@@ -534,7 +586,10 @@ async fn the_working_enterprise_is_chosen_among_grants_and_can_be_switched() {
     let (_, v, _) = f.send(Method::GET, "/probe", Some(&switched), None).await;
     assert_eq!((v["ent"].clone(), v["role"].clone()), (json!(f.sub), json!("VIEWER")));
 
-    // Thu hồi mọi quyền: đăng nhập bị từ chối rõ lý do.
+    let (_, me, _) = f.send(Method::GET, "/auth/me", Some(&switched), None).await;
+    assert_eq!(me["workspace_id"], json!(f.ws));
+
+    // Thu hồi mọi quyền: token đang dùng hết hiệu lực ngay, đăng nhập bị từ chối rõ lý do.
     let mut tx = ok(f.db.admin(&f.grant, "test.revoke").await);
     ok(sqlx::query("UPDATE user_enterprise_grants SET revoked_at = now()")
         .execute(tx.conn())
@@ -542,8 +597,8 @@ async fn the_working_enterprise_is_chosen_among_grants_and_can_be_switched() {
     ok(tx.commit().await);
     let (s, v) = f.login(json!({})).await;
     assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "AUTH.NO_ENTERPRISE_ACCESS"));
-    let (_, me, _) = f.send(Method::GET, "/auth/me", Some(&switched), None).await;
-    assert_eq!(me["workspace_id"], json!(f.ws));
+    let (s, v, _) = f.send(Method::GET, "/auth/me", Some(&switched), None).await;
+    assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.TOKEN_STALE"));
     f.drop_schema().await;
 }
 
@@ -576,7 +631,14 @@ fn totp_code(secret: &[u8], offset_steps: u64) -> String {
 async fn mfa_enrolment_then_login_needs_a_fresh_code_that_cannot_be_replayed() {
     let f = fixture().await;
     let (access, _) = f.ready_session().await;
-    let (s, v, _) = f.send(Method::POST, "/auth/mfa/enroll", Some(&access), None).await;
+    let (s, v, _) = f
+        .send(
+            Method::POST,
+            "/auth/mfa/enroll",
+            Some(&access),
+            Some(json!({ "password": f.password })),
+        )
+        .await;
     assert_eq!(s, StatusCode::OK, "{v}");
     let secret = b32decode(v["secret"].as_str().unwrap_or_default());
     assert!(v["otpauth_uri"]
@@ -680,7 +742,12 @@ async fn portals_do_not_mix_and_a_super_admin_needs_mfa() {
     assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "AUTH.WRONG_PORTAL"));
     // Chưa qua MFA vẫn tự bật được MFA cho mình.
     let (s, _, _) = f
-        .send(Method::POST, "/auth/mfa/enroll", Some(&admin_access), None)
+        .send(
+            Method::POST,
+            "/auth/mfa/enroll",
+            Some(&admin_access),
+            Some(json!({ "password": f.password })),
+        )
         .await;
     assert_eq!(s, StatusCode::OK);
     f.drop_schema().await;
@@ -707,5 +774,317 @@ async fn requests_without_a_valid_bearer_token_are_refused_with_rfc_7807() {
     let (s, v, _) = f.send(Method::GET, &format!("/auth/policies/{id}"), None, None).await;
     assert_eq!(s, StatusCode::OK);
     assert!(v["body_md"].as_str().unwrap_or_default().starts_with("Nội dung"));
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_retry_within_the_grace_window_gets_new_tokens_and_concurrent_refreshes_both_succeed() {
+    let f = fixture().await;
+    let (access, r1) = f.ready_session().await;
+    let (s, v) = f.refresh(&r1).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    // Phản hồi trước bị mất: máy khách gửi lại đúng token cũ trong khoảng ân hạn.
+    let (s, v) = f.refresh(&r1).await;
+    assert_eq!(
+        s,
+        StatusCode::OK,
+        "thử lại trong khoảng ân hạn phải được cấp cặp mới: {v}"
+    );
+    let r3 = v["refresh_token"].as_str().unwrap_or_default().to_string();
+    // Hai tab làm mới cùng lúc bằng một token.
+    let (a, b) = tokio::join!(f.refresh(&r3), f.refresh(&r3));
+    assert_eq!((a.0, b.0), (StatusCode::OK, StatusCode::OK), "{} {}", a.1, b.1);
+    let (s, _, _) = f.send(Method::GET, "/probe", Some(&access), None).await;
+    assert_eq!(s, StatusCode::OK, "phiên vẫn sống");
+    assert_eq!(
+        f.count("SELECT count(*) FROM auth_sessions WHERE revoked_at IS NULL")
+            .await,
+        1,
+        "mỗi phiên chỉ còn đúng một refresh token sống"
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn revoking_a_grant_invalidates_live_tokens_at_once_and_refresh_reports_a_changed_enterprise() {
+    let f = fixture().await;
+    let (access, r1) = f.ready_session().await;
+    f.exec(&format!(
+        "UPDATE user_enterprise_grants SET revoked_at = now() WHERE enterprise_id = '{}'",
+        f.sub
+    ))
+    .await;
+    // Token cũ còn mang công ty con trong phạm vi: bị chặn ngay, không chờ hết hạn.
+    let (s, v, _) = f.send(Method::GET, "/probe", Some(&access), None).await;
+    assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.TOKEN_STALE"));
+    let (s, v) = f.refresh(&r1).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["enterprise_changed"], false);
+    let fresh = v["access_token"].as_str().unwrap_or_default().to_string();
+    let r2 = v["refresh_token"].as_str().unwrap_or_default().to_string();
+    let (_, p, _) = f.send(Method::GET, "/probe", Some(&fresh), None).await;
+    assert_eq!(p["scope"], json!([f.parent]));
+
+    // Cấp lại công ty con, rồi thu hồi pháp nhân đang làm việc: làm mới chuyển
+    // sang pháp nhân còn quyền và báo cho giao diện biết.
+    f.exec(&format!(
+        "INSERT INTO user_enterprise_grants (id, user_id, enterprise_id, role) VALUES ('{}', '{}', '{}', 'VIEWER')",
+        Uuid::now_v7(),
+        f.user,
+        f.sub
+    ))
+    .await;
+    f.exec(&format!(
+        "UPDATE user_enterprise_grants SET revoked_at = now() WHERE enterprise_id = '{}'",
+        f.parent
+    ))
+    .await;
+    let (s, v) = f.refresh(&r2).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(
+        (v["enterprise_id"].clone(), v["enterprise_changed"].clone()),
+        (json!(f.sub), json!(true))
+    );
+
+    // Đình chỉ pháp nhân cũng làm token đang dùng hết hiệu lực.
+    let now_access = v["access_token"].as_str().unwrap_or_default().to_string();
+    f.exec(&format!(
+        "UPDATE enterprises SET status = 'suspended' WHERE id = '{}'",
+        f.sub
+    ))
+    .await;
+    let (s, v, _) = f.send(Method::GET, "/probe", Some(&now_access), None).await;
+    assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.TOKEN_STALE"));
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_session_past_its_maximum_age_and_an_expired_refresh_token_are_refused() {
+    let f = fixture().await;
+    let (_, r1) = f.ready_session().await;
+    f.exec("UPDATE auth_sessions SET created_at = now() - interval '31 days'")
+        .await;
+    let (s, v) = f.refresh(&r1).await;
+    assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.SESSION_EXPIRED"));
+    assert_eq!(
+        f.count("SELECT count(*) FROM audit_log WHERE action = 'auth.session_revoke' AND actor_kind = 'system'")
+            .await,
+        1
+    );
+
+    let (_, r2) = f.ready_session().await;
+    f.exec("UPDATE auth_sessions SET expires_at = now() - interval '1 minute' WHERE revoked_at IS NULL")
+        .await;
+    let (s, v) = f.refresh(&r2).await;
+    assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.REFRESH_INVALID"));
+    f.drop_schema().await;
+}
+
+fn wrong_code(secret: &[u8]) -> String {
+    let valid: Vec<String> = (0..3)
+        .map(|o| totp_code(secret, o))
+        .chain([totp_code_back(secret)])
+        .collect();
+    (0..1_000_000u32)
+        .map(|n| format!("{n:06}"))
+        .find(|c| !valid.contains(c))
+        .unwrap_or_default()
+}
+
+fn totp_code_back(secret: &[u8]) -> String {
+    let now = u64::try_from(chrono::Utc::now().timestamp()).unwrap_or_default();
+    format!("{:06}", kaori_auth::totp::hotp(secret, now / 30 - 1, 6))
+}
+
+async fn enable_mfa(f: &Fixture, access: &str) -> Vec<u8> {
+    let (s, v, _) = f
+        .send(
+            Method::POST,
+            "/auth/mfa/enroll",
+            Some(access),
+            Some(json!({ "password": f.password })),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let secret = b32decode(v["secret"].as_str().unwrap_or_default());
+    let (s, _, _) = f
+        .send(
+            Method::POST,
+            "/auth/mfa/confirm",
+            Some(access),
+            Some(json!({ "code": totp_code(&secret, 0) })),
+        )
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    secret
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn wrong_mfa_codes_lock_the_account_like_wrong_passwords() {
+    let f = fixture().await;
+    let (access, _) = f.ready_session().await;
+    let secret = enable_mfa(&f, &access).await;
+    let bad = wrong_code(&secret);
+    for _ in 0..5 {
+        let (_, v) = f.login(json!({})).await;
+        let ch = v["mfa_challenge"].as_str().unwrap_or_default().to_string();
+        let (s, _, _) = f
+            .send(
+                Method::POST,
+                "/auth/mfa/verify",
+                None,
+                Some(json!({ "mfa_challenge": ch, "code": bad })),
+            )
+            .await;
+        assert_eq!(s, StatusCode::UNAUTHORIZED);
+    }
+    // Đã khoá: kể cả mật khẩu đúng cũng không tới được bước MFA nữa.
+    let (s, v) = f.login(json!({})).await;
+    assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.INVALID_CREDENTIALS"));
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn enabling_mfa_needs_the_current_password() {
+    let f = fixture().await;
+    let (access, _) = f.ready_session().await;
+    let (s, _, _) = f.send(Method::POST, "/auth/mfa/enroll", Some(&access), None).await;
+    assert!(s.is_client_error(), "{s}");
+    let (s, v, _) = f
+        .send(
+            Method::POST,
+            "/auth/mfa/enroll",
+            Some(&access),
+            Some(json!({ "password": "sai" })),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "AUTH.PASSWORD_INCORRECT"));
+    assert_eq!(
+        f.count("SELECT count(*) FROM users WHERE mfa_pending_enc IS NOT NULL")
+            .await,
+        0
+    );
+    assert_eq!(
+        f.count("SELECT count(*) FROM audit_log WHERE action = 'auth.mfa_begin' AND outcome = 'denied'")
+            .await,
+        1
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn consent_to_a_document_for_another_audience_is_refused_and_writes_nothing() {
+    let f = fixture().await;
+    let (doc, ver) = (Uuid::now_v7(), Uuid::now_v7());
+    let mut tx = ok(f.db.admin(&f.grant, "test.seed").await);
+    ok(sqlx::query(
+        "INSERT INTO policy_documents (id, code, title, audience) VALUES ($1, 'staff_rules', 'Nội quy', 'platform')",
+    )
+    .bind(doc)
+    .execute(tx.conn())
+    .await);
+    publish(&mut tx, doc, ver, "1.0", "now() - interval '1 day'", true).await;
+    ok(tx.commit().await);
+    let (_, v) = f.login(json!({})).await;
+    let access = v["access_token"].as_str().unwrap_or_default().to_string();
+    let (s, v, _) = f
+        .send(
+            Method::POST,
+            "/auth/policies/consent",
+            Some(&access),
+            Some(json!({ "accepted_policy_versions": [f.terms_v1, f.privacy_v1, ver] })),
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::UNPROCESSABLE_ENTITY, "POLICY.NOT_APPLICABLE")
+    );
+    assert_eq!(f.count("SELECT count(*) FROM user_policy_consents").await, 0);
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_temporary_table_cannot_hijack_the_session_gate() {
+    let f = fixture().await;
+    // Kẻ chạy được SQL bằng tài khoản ứng dụng dựng bảng tạm trùng tên, hòng để
+    // hàm SECURITY DEFINER đọc bảng của nó thay cho bảng thật.
+    let mut c = ok(PgConnection::connect(&f.app_url).await);
+    let sid = Uuid::now_v7();
+    ok(sqlx::raw_sql(
+        "CREATE TEMP TABLE auth_sessions (family_id uuid, subject_kind text, subject_id uuid, \
+                                          revoked_at timestamptz, expires_at timestamptz)",
+    )
+    .execute(&mut c)
+    .await);
+    ok(
+        sqlx::query("INSERT INTO pg_temp.auth_sessions VALUES ($1, 'user', $2, NULL, now() + interval '1 day')")
+            .bind(sid)
+            .bind(f.user)
+            .execute(&mut c)
+            .await,
+    );
+    let state: String = ok(sqlx::query_scalar("SELECT kaori_session_state($1, 0)")
+        .bind(sid)
+        .fetch_one(&mut c)
+        .await);
+    assert_eq!(state, "revoked", "hàm phải đọc bảng thật, không đọc bảng tạm");
+    let cfg: Vec<String> = ok(sqlx::query_scalar(
+        "SELECT unnest(proconfig) FROM pg_proc WHERE proname = 'kaori_session_state'",
+    )
+    .fetch_all(&mut c)
+    .await);
+    assert!(
+        cfg.iter()
+            .any(|c| c.starts_with("search_path=") && c.ends_with("pg_temp")),
+        "{cfg:?}"
+    );
+
+    // Ngoài giao dịch quản trị, bản bọc không cho dò trạng thái đồng ý của ai.
+    let n: i64 = ok(
+        sqlx::query_scalar("SELECT count(*) FROM kaori_policy_pending('user', $1)")
+            .bind(f.user)
+            .fetch_one(&mut c)
+            .await,
+    );
+    assert_eq!(n, 0);
+    let internal = sqlx::query("SELECT kaori_policy_pending_internal('user', $1)")
+        .bind(f.user)
+        .execute(&mut c)
+        .await;
+    assert!(internal.is_err(), "bản nội bộ không cấp cho tài khoản ứng dụng");
+    let _ = c.close().await;
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn malformed_path_parameters_are_rfc_7807_and_token_responses_are_never_cached() {
+    let f = fixture().await;
+    let (s, v, h) = f.send(Method::GET, "/auth/policies/khong-phai-uuid", None, None).await;
+    assert_eq!((s, code(&v)), (StatusCode::BAD_REQUEST, "HTTP.INVALID_PATH"));
+    assert_eq!(
+        h.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()),
+        Some("application/problem+json")
+    );
+    let (s, v, h) = f
+        .send(
+            Method::POST,
+            "/auth/login",
+            None,
+            Some(json!({ "email": f.user_email, "password": f.password })),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(
+        h.get(header::CACHE_CONTROL).and_then(|v| v.to_str().ok()),
+        Some("no-store")
+    );
     f.drop_schema().await;
 }

@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0013 | 2026-11-23 11:49 | Kaori | BASE B2: sửa theo hai lượt rà soát (search_path, phiên bản quyền, không lộ tài khoản khi khoá, trần argon2, MFA cần mật khẩu) | BASE 0.3.0→0.4.0, ERR-LOG 0.4.0→0.5.0 |
 | CHG-0012 | 2026-11-23 11:01 | Kaori | BASE B2: kaori-auth, kaori-http, migration 0154; mã lỗi xác thực ở ERR-LOG mục 9 | BASE 0.2.0→0.3.0, ERR-LOG 0.3.0→0.4.0, REBUILD-RUST 0.5.0→0.6.0 |
 | CHG-0011 | 2026-11-23 00:28 | Kaori (Claude) | BASE: B1 xong (schema lõi 0153, lệnh migrate) | BASE 0.1.0→0.2.0 |
 | CHG-0010 | 2026-11-23 00:21 | Kaori (Claude) | CR-011: kế hoạch nền dựng module (BASE); thứ tự S1–S7 thay bằng nền + module theo nhu cầu khách | BASE ∅→0.1.0, CR 0.5.0→0.6.0, HOME 0.5.0→0.6.0, REBUILD-RUST 0.4.0→0.5.0 |

@@ -1088,12 +1088,20 @@
     "by": "Kaori",
     "note": "BASE B2: kaori-auth, kaori-http, migration 0154; mã lỗi xác thực ở ERR-LOG mục 9",
     "change": "CHG-0012"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B2: sửa theo hai lượt rà soát (search_path, phiên bản quyền, không lộ tài khoản khi khoá, trần argon2, MFA cần mật khẩu)",
+    "change": "CHG-0013"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "d59626fff4cd461193616fd410c06570309816a52ff6acb90d6e4e9c98f49dc1"
+  "hash": "8ac496a9f27838211be6a6cad802a2ef74cceebe06970d5b6eff99b376b33c9d"
  },
  "BRD": {
   "history": [
@@ -1488,12 +1496,20 @@
     "by": "Kaori",
     "note": "BASE B2: kaori-auth, kaori-http, migration 0154; mã lỗi xác thực ở ERR-LOG mục 9",
     "change": "CHG-0012"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B2: sửa theo hai lượt rà soát (search_path, phiên bản quyền, không lộ tài khoản khi khoá, trần argon2, MFA cần mật khẩu)",
+    "change": "CHG-0013"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "5f55ebf90618fb296dace57f9d07ab09539fd63c0b7ba45579a9eb3a6d76dbd8"
+  "hash": "d847f16aa95b80d481b3fff8b9c5ceb885d9c515d9b1bf3d24b44beeb726798e"
  },
  "FDD": {
   "history": [

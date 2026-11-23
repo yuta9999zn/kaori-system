@@ -85,6 +85,10 @@ pub struct Claims {
     /// Phiên đã qua MFA.
     #[serde(default)]
     pub mfa: bool,
+    /// Phiên bản quyền của tài khoản lúc cấp token; lệch với cơ sở dữ liệu thì
+    /// token phải làm mới (quyền vừa đổi).
+    #[serde(default)]
+    pub ep: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ws: Option<Uuid>,
     /// Pháp nhân đang làm việc.
@@ -218,6 +222,7 @@ mod tests {
             exp: now + exp_in,
             jti: "j".into(),
             mfa: false,
+            ep: 0,
             ws: Some(Uuid::now_v7()),
             ent: Some(Uuid::now_v7()),
             grants: vec![],

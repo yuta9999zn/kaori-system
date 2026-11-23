@@ -19,6 +19,13 @@ async fn main() -> ExitCode {
     let service = env!("CARGO_PKG_NAME");
     let version = env!("CARGO_PKG_VERSION");
 
+    // `kaori-server gen-secrets`: in hai bí mật mới của xác thực, dạng biến môi
+    // trường, cho máy lập trình và môi trường thử. Không cần cấu hình nào.
+    // Production sinh và cất bí mật trong kho bí mật (K-18), không qua lệnh này.
+    if std::env::args().nth(1).as_deref() == Some("gen-secrets") {
+        return gen_secrets();
+    }
+
     // Cấu hình sai thì dừng ngay và nói rõ sai ở đâu, thay vì chạy với giá trị đoán mò.
     let cfg = match Config::from_env() {
         Ok(cfg) => cfg,
@@ -43,13 +50,6 @@ async fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-
-    // `kaori-server gen-secrets`: in hai bí mật mới của xác thực, dạng biến môi
-    // trường, cho máy lập trình và môi trường thử. Production sinh và cất bí
-    // mật trong kho bí mật (K-18), không qua lệnh này.
-    if std::env::args().nth(1).as_deref() == Some("gen-secrets") {
-        return gen_secrets();
-    }
 
     // `kaori-server migrate`: chạy migration rồi thoát. Bước này chạy một lần ở
     // mỗi lần triển khai, trước khi bản mới nhận request; dùng tài khoản chủ
@@ -81,16 +81,24 @@ async fn main() -> ExitCode {
         (None, None)
     };
 
-    // Xác thực cần cơ sở dữ liệu. Có cơ sở dữ liệu mà thiếu bí mật thì dừng:
-    // chạy một API không đăng nhập được là cấu hình sai, không phải chế độ hạ cấp.
+    // Xác thực cần cơ sở dữ liệu và chỉ vai `api` dùng. Có cơ sở dữ liệu mà thiếu
+    // bí mật thì dừng: chạy một API không đăng nhập được là cấu hình sai, không
+    // phải chế độ hạ cấp.
+    let auth_cfg = AuthConfig {
+        access_ttl: cfg.auth_access_ttl,
+        session_max: cfg.auth_session_max,
+        trusted_proxy_hops: cfg.trusted_proxy_hops,
+    };
     let auth = match (&db, admin_grant) {
-        (Some(db), Some(grant)) => match build_auth(secrets.as_ref(), db.clone(), grant).await {
-            Ok(svc) => Some(svc),
-            Err(p) => {
-                tracing::error!(code = %p.code, cause = p.source_chain().unwrap_or_else(|| p.detail.clone()), "auth.init.failed");
-                return ExitCode::FAILURE;
+        (Some(db), Some(grant)) if cfg.role.serves_http() => {
+            match build_auth(secrets.as_ref(), db.clone(), grant, auth_cfg).await {
+                Ok(svc) => Some(svc),
+                Err(p) => {
+                    tracing::error!(code = %p.code, cause = p.source_chain().unwrap_or_else(|| p.detail.clone()), "auth.init.failed");
+                    return ExitCode::FAILURE;
+                }
             }
-        },
+        }
         _ => None,
     };
 
@@ -170,8 +178,12 @@ async fn connect_db(secrets: &dyn SecretStore, max_connections: u32) -> Result<(
     Db::connect(&DbConfig::new(url.expose(), max_connections)).await
 }
 
-async fn build_auth(secrets: &dyn SecretStore, db: Db, grant: AdminGrant) -> Result<AuthService, kaori_core::Problem> {
-    let cfg = AuthConfig::from_env().map_err(kaori_core::Problem::internal)?;
+async fn build_auth(
+    secrets: &dyn SecretStore,
+    db: Db,
+    grant: AdminGrant,
+    cfg: AuthConfig,
+) -> Result<AuthService, kaori_core::Problem> {
     let keys = JwtKeys::from_secrets(secrets).await?;
     let mfa_key = secrets.get(kaori_auth::MFA_KEY_SECRET).await?;
     let mfa_box = kaori_auth::crypto::SecretBox::from_base64(mfa_key.expose())?;

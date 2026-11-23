@@ -2,11 +2,11 @@
 code: ERR-LOG
 title: "Xử lý exception và ghi log"
 doc_type: architecture
-version: 0.3.0
+version: 0.4.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/pages/architecture/ERR-LOG.md
-hash: sha256:046088b35cca6675792d1354f6dedb95a7a996bb29a7971f277135d6d5ce5f7e
+hash: sha256:5f55ebf90618fb296dace57f9d07ab09539fd63c0b7ba45579a9eb3a6d76dbd8
 ---
 
 # Xử lý exception và ghi log
@@ -171,11 +171,40 @@ Dòng cuối là bài học của watchdog: báo động theo sự **vắng mặ
 |---|---|---|
 | Kiểu lỗi `Problem`, chín lớp, `error_id`, tách nguyên nhân gốc | Đã có, 9 kiểm thử | `kaori-core/src/error.rs` |
 | Ghi log JSON, ngữ cảnh span, che thông tin nhạy cảm | Đã có, 6 kiểm thử | `kaori-core/src/telemetry.rs` |
-| Lớp cửa vào: `request_id`, `trace_id`, một dòng truy cập, bắt panic, quá hạn, địa chỉ không có, sai phương thức, thân hỏng | Đã có, 15 kiểm thử | `kaori-server/src/http.rs`; kiểm thử ở `kaori-server/tests/http_errors.rs` |
-| `tenant_id` và `user_id` trong span | Có chỗ sẵn; được điền khi có xác thực | Lát S1 |
-| Ánh xạ lỗi cơ sở dữ liệu | Chưa | Lát S0, cùng `kaori-db` |
+| Lớp cửa vào: `request_id`, `trace_id`, một dòng truy cập, bắt panic, quá hạn, địa chỉ không có, sai phương thức, thân hỏng | Đã có, 15 kiểm thử | `kaori-http/src/lib.rs`; kiểm thử ở `kaori-server/tests/http_errors.rs` |
+| `tenant_id` và `user_id` trong span | Đã có: bộ trích của `kaori-auth` điền sau khi kiểm token | `kaori-auth/src/extract.rs` |
+| Ánh xạ lỗi cơ sở dữ liệu | Đã có, kiểm trên Postgres thật | `kaori-db` (`map_error`) |
 | Thử lại, circuit breaker cho phụ thuộc ngoài | Chưa | Lát S5 |
 | Vòng chạy việc nền: thử lại có giới hạn, hàng đợi lỗi, thời hạn mỗi việc, nhịp tim, log mang mã việc và tenant | Đã có với hàng đợi trong bộ nhớ; 12 kiểm thử (6 vòng chạy, 6 hợp đồng cổng) | `kaori-infra/src/worker.rs`; kiểm thử ở `kaori-infra/tests/` |
-| Hàng đợi bền vững nối hai tiến trình | Chưa | Cùng `kaori-db` |
+| Hàng đợi bền vững nối hai tiến trình | Đã có, 6 kiểm thử | `kaori-db/src/queue.rs` (`PgQueue`) |
 | Số đo và báo động | Chưa | Cùng hạ tầng AWS, xem [DEPLOY-AWS](DEPLOY-AWS.md) |
 | Phía giao diện | Chưa | Mỗi lát cắt nối các màn hình của lát đó |
+
+## 9. Mã lỗi của xác thực và chính sách
+
+Giao diện dịch thông báo theo các mã dưới đây ([BASE](BASE.md) mục 7).
+
+| Mã | Lớp | Khi nào |
+|---|---|---|
+| `AUTH.TOKEN_MISSING` | `unauthenticated` | Thiếu header `Authorization: Bearer` |
+| `AUTH.TOKEN_INVALID` | `unauthenticated` | Chữ ký sai, sai loại token, token không đúng hình dạng |
+| `AUTH.TOKEN_EXPIRED` | `unauthenticated` | Access token hết hạn: làm mới token |
+| `AUTH.SESSION_REVOKED` | `unauthenticated` | Phiên đã đăng xuất, bị thu hồi, hoặc tài khoản không còn hoạt động |
+| `AUTH.SESSION_EXPIRED` | `unauthenticated` | Phiên tới thời hạn tối đa |
+| `AUTH.INVALID_CREDENTIALS` | `unauthenticated` | Sai email hoặc mật khẩu (một mã cho cả hai) |
+| `AUTH.TOO_MANY_ATTEMPTS` | `rate_limited` | Tài khoản khoá tạm; có `Retry-After` |
+| `AUTH.MFA_INVALID` | `unauthenticated` khi đăng nhập, `validation` khi bật MFA | Mã sai hoặc đã dùng |
+| `AUTH.MFA_REQUIRED` | `forbidden` | `SUPER_ADMIN` chưa qua MFA |
+| `AUTH.MFA_ALREADY_ENABLED`, `AUTH.MFA_NOT_STARTED` | `conflict` | Bật MFA sai thứ tự |
+| `AUTH.REFRESH_INVALID` | `unauthenticated` | Refresh token không còn hiệu lực |
+| `AUTH.REFRESH_REUSED` | `unauthenticated` | Refresh token đã đổi bị gửi lại; cả phiên bị thu hồi |
+| `AUTH.NO_ENTERPRISE_ACCESS` | `forbidden` | Tài khoản chưa được cấp quyền ở pháp nhân nào |
+| `AUTH.ENTERPRISE_NOT_GRANTED` | `forbidden` | Chọn pháp nhân không được cấp quyền |
+| `AUTH.WRONG_PORTAL` | `forbidden` | Token người dùng ở cổng quản trị, hoặc ngược lại |
+| `AUTH.PERMISSION_DENIED` | `forbidden` | Vai không có quyền; `detail` nêu mã quyền |
+| `ENTERPRISE.NOT_FOUND` | `not_found` | Pháp nhân ngoài phạm vi (không tiết lộ sự tồn tại) |
+| `POLICY.CONSENT_REQUIRED` | `forbidden` | Chưa đồng ý bản chính sách hiện hành (CS-08) |
+| `POLICY.CONSENT_MISSING` | `validation` | Đồng ý thiếu văn bản bắt buộc |
+| `POLICY.VERSION_OUTDATED` | `conflict` | Đồng ý một bản không còn hiện hành |
+| `POLICY.NOT_APPLICABLE`, `POLICY.AUDIENCE_INVALID` | `validation` | Văn bản không áp cho loại tài khoản; tham số `audience` sai |
+| `POLICY.NOT_FOUND` | `not_found` | Không có phiên bản chính sách này |

@@ -3,6 +3,7 @@
 use axum::extract::State;
 use axum::routing::get;
 use axum::{Json, Router};
+use kaori_auth::AuthService;
 use kaori_db::Db;
 use serde::Serialize;
 
@@ -13,6 +14,8 @@ use crate::http::ApiResult;
 pub struct AppState {
     /// `None` khi tiến trình chạy không có cơ sở dữ liệu (máy lập trình với hàng đợi trong bộ nhớ).
     pub db: Option<Db>,
+    /// Xác thực; có khi có cơ sở dữ liệu và đủ bí mật (khoá ký JWT, khoá MFA).
+    pub auth: Option<AuthService>,
 }
 
 #[derive(Serialize)]
@@ -47,8 +50,13 @@ async fn ready(State(state): State<AppState>) -> ApiResult<Json<Health>> {
 }
 
 pub fn router(state: AppState) -> Router {
-    Router::new()
+    let auth = state.auth.clone();
+    let mut app = Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
-        .with_state(state)
+        .with_state(state);
+    if let Some(svc) = auth {
+        app = app.merge(kaori_auth::router(svc));
+    }
+    app
 }

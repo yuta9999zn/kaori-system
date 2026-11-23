@@ -2,11 +2,11 @@
 code: ARCH
 title: "Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud"
 doc_type: architecture
-version: 0.4.0
+version: 0.5.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-11-24
 source: docs/source/pages/architecture/ARCH.md
-hash: sha256:eebb605c4c9ab0e091df64cc68d0fe78efa5e18957612e3ce3797c5dc6fd14e2
+hash: sha256:d95c05c7364548e76f78a3001b1a53f78637782d01b9c9b2fc69a9b050398e40
 ---
 
 # Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud
@@ -53,7 +53,7 @@ flowchart TB
 | `JobQueue` | Xếp việc, nhận việc, báo xong, thử lại, hàng đợi lỗi | Bảng hàng đợi trong Postgres | SQS | Ngữ nghĩa "giao ít nhất một lần"; việc phải idempotent (K-13) |
 | `ObjectStore` | Ghi, đọc, xoá tệp theo khoá có tiền tố tenant | Thư mục trên đĩa, hoặc MinIO | S3 | Tầng Bronze chỉ ghi thêm (K-2) |
 | `SecretStore` | Đọc bí mật theo tên | Biến môi trường (chỉ ngoài production) | Secrets Manager và KMS | Production cấm bộ nối biến môi trường (K-18) |
-| `Cache` | Hạn mức, khoá phân tán | Redis | ElastiCache | Mất cache không được làm sai dữ liệu. Khoá idempotency (K-13) nằm trong Postgres, cùng độ bền với dữ liệu ([BASE](BASE.md) mục 9) |
+| `Cache` | Hạn mức, khoá phân tán | Redis | ElastiCache | Chưa có cổng này: giới hạn tần suất đăng nhập tạm đếm trong bộ nhớ từng tiến trình ([BASE](BASE.md) mục 9.2), là ngoại lệ có thời hạn của điều kiện "không trạng thái". Mất cache không được làm sai dữ liệu. Khoá idempotency (K-13) nằm trong Postgres, cùng độ bền với dữ liệu ([BASE](BASE.md) mục 9) |
 | `LlmProvider` | Sinh văn bản, embedding | Ollama | GPU tự chạy; Bedrock khi có consent | Chỉ `kaori-llm` dùng cổng này (K-3) |
 | `Mailer` | Gửi thư từ hàng đợi thư | SMTP | SES | Thư nằm trong bảng hàng đợi trước khi gửi |
 | `Telemetry` | Ghi sự kiện, số đo, dấu vết | JSON ra `stdout` | CloudWatch và bộ thu OpenTelemetry | Ứng dụng luôn ghi ra `stdout`; nền tảng chạy lo việc thu |

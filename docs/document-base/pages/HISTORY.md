@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0026 | 2026-11-24 00:05 | Kaori | BASE B4c sửa theo hai lượt rà soát: giới hạn tần suất theo nhóm, IPv6 /64, trần bảng, X-Forwarded-For nhiều dòng, số proxy bắt buộc ở production; còn nợ khoá tạm tài khoản | ARCH 0.4.0→0.5.0, BASE 0.14.0→0.15.0, VULN 0.1.0→0.2.0 |
 | CHG-0025 | 2026-11-23 23:35 | Kaori | BASE B4c: lớp biên API — /api/v1, đặc tả công khai không có vùng quản trị, giới hạn tần suất theo IP, header bảo mật, CORS | BASE 0.13.0→0.14.0, ERR-LOG 0.10.0→0.11.0, SEC 0.4.0→0.5.0 |
 | CHG-0024 | 2026-11-23 23:06 | Kaori | VERSIONS: Product Owner duyệt thời hạn xử lý lỗ hổng | VERSIONS 0.1.0→0.2.0 |
 | CHG-0023 | 2026-11-23 23:02 | Kaori | VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án | BASE 0.12.0→0.13.0, SEC 0.3.0→0.4.0, VERSIONS ∅→0.1.0 |

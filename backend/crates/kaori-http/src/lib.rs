@@ -10,7 +10,8 @@
 //! 3. `timeout_layer` — quá hạn thì thành lỗi 504.
 //! 4. Định tuyến; địa chỉ không có và sai phương thức cũng trả RFC 7807.
 //!
-//! Mọi phản hồi mang header bảo mật ([`security_headers`]). CORS chỉ bật khi
+//! Ngoài cùng là [`security_headers`]: mọi phản hồi, kể cả preflight CORS, mang
+//! header bảo mật và mặc định `Cache-Control: no-store`. Kế đó là CORS, chỉ bật khi
 //! cấu hình có danh sách origin (`KAORI_CORS_ORIGINS`); mặc định giao diện gọi
 //! API cùng origin qua proxy, như cách đặt vùng công khai và vùng quản trị sau
 //! một reverse proxy.
@@ -196,12 +197,13 @@ pub fn wrap(router: Router, cfg: HttpConfig) -> Router {
         .method_not_allowed_fallback(method_not_allowed)
         .layer(middleware::from_fn_with_state(cfg, timeout_layer))
         .layer(CatchPanicLayer::custom(on_panic))
-        .layer(middleware::from_fn(request_layer))
-        .layer(middleware::map_response(security_headers));
-    match cors {
+        .layer(middleware::from_fn(request_layer));
+    let app = match cors {
         Some(layer) => app.layer(layer),
         None => app,
-    }
+    };
+    // Ngoài cùng: cả phản hồi preflight do CORS tự trả cũng mang header bảo mật.
+    app.layer(middleware::map_response(security_headers))
 }
 
 /// Header bảo mật trên mọi phản hồi của API (kể cả lỗi). API chỉ trả JSON,
@@ -216,6 +218,8 @@ pub async fn security_headers(mut resp: Response) -> Response {
         ("referrer-policy", "no-referrer"),
         ("content-security-policy", "default-src 'none'; frame-ancestors 'none'"),
         ("x-robots-tag", "noindex, nofollow"),
+        // Mặc định không lưu đệm phản hồi của API; route nào lưu được thì tự đặt.
+        ("cache-control", "no-store"),
     ] {
         h.entry(name).or_insert(HeaderValue::from_static(value));
     }
@@ -243,6 +247,7 @@ fn cors_layer(origins: &[String]) -> Option<CorsLayer> {
                 header::CONTENT_TYPE,
                 header::HeaderName::from_static("idempotency-key"),
                 header::HeaderName::from_static("traceparent"),
+                header::HeaderName::from_static(REQUEST_ID_HEADER),
             ])
             .expose_headers([
                 header::RETRY_AFTER,

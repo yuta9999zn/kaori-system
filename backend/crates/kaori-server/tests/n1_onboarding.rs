@@ -1550,3 +1550,79 @@ async fn login_is_rate_limited_per_address_and_auth_bodies_are_capped() {
     let _ = o;
     f.drop_schema().await;
 }
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn every_public_auth_route_is_limited_by_its_own_group() {
+    // Mỗi route nhận `limit` request từ một địa chỉ, request kế tiếp bị 429.
+    // Nhóm đăng nhập và nhóm làm mới token là hai xô riêng.
+    let f = fixture().await;
+    let per_min = kaori_auth::AuthConfig::default().rate_per_min;
+    let send = |method: Method, uri: String, ip: [u8; 4]| {
+        let mut req = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from("{}"))
+            .unwrap_or_else(|e| panic!("{e}"));
+        req.extensions_mut()
+            .insert(axum::extract::ConnectInfo(std::net::SocketAddr::from((ip, 40000))));
+        f.app.clone().oneshot(req)
+    };
+    let cases: [(Method, String, u32, [u8; 4]); 8] = [
+        (Method::POST, "/api/v1/auth/login".into(), per_min, [198, 18, 0, 1]),
+        (
+            Method::POST,
+            "/api/v1/auth/platform/login".into(),
+            per_min,
+            [198, 18, 0, 2],
+        ),
+        (Method::POST, "/api/v1/auth/mfa/verify".into(), per_min, [198, 18, 0, 3]),
+        (
+            Method::POST,
+            "/api/v1/auth/invitations/accept".into(),
+            per_min,
+            [198, 18, 0, 4],
+        ),
+        (Method::POST, "/api/v1/auth/mfa/enroll".into(), per_min, [198, 18, 0, 5]),
+        (
+            Method::POST,
+            "/api/v1/auth/refresh".into(),
+            per_min * 10,
+            [198, 18, 0, 6],
+        ),
+        (
+            Method::GET,
+            "/api/v1/auth/policies/current".into(),
+            per_min * 10,
+            [198, 18, 0, 7],
+        ),
+        (
+            Method::GET,
+            format!("/api/v1/auth/policies/{}", Uuid::now_v7()),
+            per_min * 10,
+            [198, 18, 0, 8],
+        ),
+    ];
+    for (method, uri, limit, ip) in cases {
+        for _ in 0..limit {
+            let resp = ok(send(method.clone(), uri.clone(), ip).await);
+            assert_ne!(resp.status(), StatusCode::TOO_MANY_REQUESTS, "{method} {uri} chặn sớm");
+        }
+        let resp = ok(send(method.clone(), uri.clone(), ip).await);
+        assert_eq!(
+            resp.status(),
+            StatusCode::TOO_MANY_REQUESTS,
+            "{method} {uri} phải bị chặn sau {limit} lần"
+        );
+    }
+    // Hết lượt đăng nhập nhưng vẫn làm mới token được (xô riêng).
+    let resp = ok(send(Method::POST, "/api/v1/auth/refresh".into(), [198, 18, 0, 1]).await);
+    assert_ne!(resp.status(), StatusCode::TOO_MANY_REQUESTS);
+    // Đăng xuất không bị giới hạn: cần phiên, không băm mật khẩu.
+    for _ in 0..(per_min + 5) {
+        let resp = ok(send(Method::POST, "/api/v1/auth/logout".into(), [198, 18, 0, 9]).await);
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    }
+    f.drop_schema().await;
+}

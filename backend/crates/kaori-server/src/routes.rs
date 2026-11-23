@@ -84,7 +84,7 @@ fn spec_response(spec: &'static Result<String, String>) -> ApiResult<impl IntoRe
     }
 }
 
-/// Đặc tả công khai (BASE mục 9.1): `/auth`, `/org`, hệ thống. Không có vùng
+/// Đặc tả công khai (BASE mục 9.2): `/auth`, `/org`, hệ thống. Không có vùng
 /// quản trị nền tảng.
 async fn public_openapi() -> ApiResult<impl IntoResponse> {
     spec_response(&PUBLIC_SPEC)

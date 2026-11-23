@@ -63,8 +63,8 @@ Kiểm thử cần Postgres mang `#[ignore]`: `cargo test` thường báo chúng
 | `KAORI_DB_MAX_CONNECTIONS` | 1–500 | `10` |
 | `KAORI_AUTH_ACCESS_TTL_S` | thời hạn access token, 60–3600 giây | `900` |
 | `KAORI_AUTH_SESSION_MAX_H` | độ dài tối đa của một phiên dù vẫn đang dùng, 1–2160 giờ | `720` |
-| `KAORI_TRUSTED_PROXY_HOPS` | số proxy tin cậy trước tiến trình (sau ALB: `1`); `0` thì không đọc `X-Forwarded-For` | `0` |
-| `KAORI_AUTH_RATE_PER_MIN` | request mỗi phút cho một IP ở đăng nhập, MFA, làm mới token, nhận lời mời (1–1000) | `20` |
+| `KAORI_TRUSTED_PROXY_HOPS` | số proxy tin cậy trước tiến trình: CloudFront + ALB là `2`, chỉ ALB là `1`, nhận thẳng từ Internet là `0`. **Bắt buộc khai ở production.** Đặt sai làm giới hạn tần suất chặn nhầm cả vùng (nhỏ hơn) hoặc bị giả địa chỉ (lớn hơn) | `0` |
+| `KAORI_AUTH_RATE_PER_MIN` | request mỗi phút cho một địa chỉ ở đăng nhập, MFA, nhận lời mời (1–1000); làm mới token và đọc văn bản chính sách gấp 10 | `20` |
 | `KAORI_CORS_ORIGINS` | origin được gọi API từ trình duyệt, cách nhau bằng dấu phẩy; rỗng là tắt CORS | (rỗng) |
 
 Cấu hình sai thì tiến trình dừng ngay và ghi `config.invalid` kèm tên biến và giá trị hợp lệ. Bộ nối `postgres`, `sqs`, `s3`, `aws` chưa có: chọn chúng thì tiến trình dừng với `adapter.not_available`.

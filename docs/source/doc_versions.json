@@ -992,12 +992,20 @@
     "by": "Kaori",
     "note": "B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres",
     "change": "CHG-0020"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B4c sửa theo hai lượt rà soát: giới hạn tần suất theo nhóm, IPv6 /64, trần bảng, X-Forwarded-For nhiều dòng, số proxy bắt buộc ở production; còn nợ khoá tạm tài khoản",
+    "change": "CHG-0026"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "eebb605c4c9ab0e091df64cc68d0fe78efa5e18957612e3ce3797c5dc6fd14e2"
+  "updated": "2026-11-24",
+  "hash": "d95c05c7364548e76f78a3001b1a53f78637782d01b9c9b2fc69a9b050398e40"
  },
  "ARCH-DOCS-PROPOSAL": {
   "history": [
@@ -1184,12 +1192,20 @@
     "by": "Kaori",
     "note": "BASE B4c: lớp biên API — /api/v1, đặc tả công khai không có vùng quản trị, giới hạn tần suất theo IP, header bảo mật, CORS",
     "change": "CHG-0025"
+   },
+   {
+    "version": "0.15.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B4c sửa theo hai lượt rà soát: giới hạn tần suất theo nhóm, IPv6 /64, trần bảng, X-Forwarded-For nhiều dòng, số proxy bắt buộc ở production; còn nợ khoá tạm tài khoản",
+    "change": "CHG-0026"
    }
   ],
-  "version": "0.14.0",
+  "version": "0.15.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "e2be57181db39b0daea5423489be66fa1c3de70cc48e7c689c5220cca64d42e8"
+  "updated": "2026-11-24",
+  "hash": "ed99ff37b481ba1aa9f854ae8e45ef2fd0d9cf2da9a15319a6c3b78132a9a521"
  },
  "BRD": {
   "history": [
@@ -3712,12 +3728,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B4c sửa theo hai lượt rà soát: giới hạn tần suất theo nhóm, IPv6 /64, trần bảng, X-Forwarded-For nhiều dòng, số proxy bắt buộc ở production; còn nợ khoá tạm tài khoản",
+    "change": "CHG-0026"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "d12c39772cb21ed26d8c35feb145a8600865017285bec0d4038341a1e39a0706"
+  "updated": "2026-11-24",
+  "hash": "ca0bd6f92e0737a1b7582340cf060fe8c5caf1714c5b2f827d20c3e6c32c919d"
  },
  "WEB": {
   "history": [

@@ -200,7 +200,7 @@ async fn the_public_spec_is_served_without_any_dependency_and_hides_the_platform
         !paths.iter().any(|p| p.starts_with("/api/v1/platform/")),
         "không lộ vùng quản trị: {paths:?}"
     );
-    for name in ["Workspace", "NewAdmin", "PublishBatch"] {
+    for name in ["Paged_Workspace", "NewAdmin", "PublishBatch"] {
         assert!(
             !body.contains(&format!("\"{name}\": {{")),
             "không lộ lược đồ chỉ vùng quản trị dùng: {name}"
@@ -302,4 +302,66 @@ fn every_schema_reference_points_to_a_defined_schema() {
         let name = part.split('"').next().unwrap_or_default();
         assert!(defined.contains_key(name), "`$ref` tới lược đồ chưa định nghĩa: {name}");
     }
+}
+
+const SECURITY_HEADERS: [(&str, &str); 6] = [
+    ("x-content-type-options", "nosniff"),
+    ("x-frame-options", "DENY"),
+    ("referrer-policy", "no-referrer"),
+    ("content-security-policy", "default-src 'none'; frame-ancestors 'none'"),
+    ("x-robots-tag", "noindex, nofollow"),
+    ("cache-control", "no-store"),
+];
+
+fn assert_security_headers(h: &axum::http::HeaderMap, what: &str) {
+    for (name, value) in SECURITY_HEADERS {
+        assert_eq!(h.get(name).and_then(|v| v.to_str().ok()), Some(value), "{what}: {name}");
+    }
+}
+
+#[tokio::test]
+async fn errors_under_the_api_prefix_are_rfc7807_and_carry_the_security_headers() {
+    use axum::body::Body;
+    use axum::http::{Method, Request, StatusCode};
+    use tower::ServiceExt;
+
+    let (status, headers, body) = get(bare_app(&[]), "/api/v1/khong-co").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        headers.get("content-type").and_then(|v| v.to_str().ok()),
+        Some("application/problem+json")
+    );
+    assert!(body.contains("HTTP.ROUTE_NOT_FOUND"), "{body}");
+    assert_security_headers(&headers, "404");
+
+    let req = Request::builder()
+        .method(Method::DELETE)
+        .uri("/api/v1/openapi.json")
+        .body(Body::empty())
+        .unwrap_or_else(|e| panic!("{e}"));
+    let resp = bare_app(&[]).oneshot(req).await.unwrap_or_else(|e| match e {});
+    assert_eq!(resp.status(), StatusCode::METHOD_NOT_ALLOWED);
+    assert_security_headers(resp.headers(), "405");
+
+    // Preflight do CORS tự trả cũng mang header bảo mật.
+    let req = Request::builder()
+        .method(Method::OPTIONS)
+        .uri("/api/v1/openapi.json")
+        .header("origin", "https://app.kaori.vn")
+        .header("access-control-request-method", "GET")
+        .header("access-control-request-headers", "x-request-id")
+        .body(Body::empty())
+        .unwrap_or_else(|e| panic!("{e}"));
+    let resp = bare_app(&["https://app.kaori.vn"])
+        .oneshot(req)
+        .await
+        .unwrap_or_else(|e| match e {});
+    assert_security_headers(resp.headers(), "preflight");
+    let allowed = resp
+        .headers()
+        .get("access-control-allow-headers")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_string();
+    assert!(allowed.contains("x-request-id"), "{allowed}");
 }

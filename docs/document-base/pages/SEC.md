@@ -2,16 +2,16 @@
 code: SEC
 title: "An ninh"
 doc_type: security
-version: 0.3.0
+version: 0.4.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/ops/SEC.md
-hash: sha256:a37d69a15622a7884c07a26cdc98cc21f447c4852905075c9d6ab69861ae51f2
+hash: sha256:dd1328d7d83031b5242d211ef962d9fd27bd8f5a19269e31c50ca545ad3c2190
 ---
 
 # An ninh
 
-Cấu hình và quy tắc an ninh của hệ thống. Danh mục lỗ hổng theo lớp tấn công ở [VULN](VULN.md); kiểm thử an ninh ở [TEST-SEC](TEST-SEC.md).
+Cấu hình và quy tắc an ninh của hệ thống. Danh mục lỗ hổng theo lớp tấn công ở [VULN](VULN.md); kiểm thử an ninh ở [TEST-SEC](TEST-SEC.md); phiên bản thư viện và quy trình vá lỗ hổng đã công bố ở [VERSIONS](VERSIONS.md).
 
 ## 1. Mô hình tin cậy
 

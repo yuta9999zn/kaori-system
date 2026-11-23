@@ -1168,12 +1168,20 @@
     "by": "Kaori",
     "note": "BASE B4b sửa theo hai lượt rà soát: kiểm hợp đồng thêm tham số truy vấn, Content-Type, 401; ghi chú nội bộ không lên đặc tả",
     "change": "CHG-0022"
+   },
+   {
+    "version": "0.13.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án",
+    "change": "CHG-0023"
    }
   ],
-  "version": "0.12.0",
+  "version": "0.13.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "a34fcf2afa11fe60351c70dd1f508d40006005d9e41a89e7835a56273716300f"
+  "hash": "28164cb0b66e7a7be00ab989799686e587a35f68f0f1488ff00e6d8c41fe5c9f"
  },
  "BRD": {
   "history": [
@@ -2920,12 +2928,20 @@
     "by": "Kaori",
     "note": "B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres",
     "change": "CHG-0020"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án",
+    "change": "CHG-0023"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "a37d69a15622a7884c07a26cdc98cc21f447c4852905075c9d6ab69861ae51f2"
+  "hash": "dd1328d7d83031b5242d211ef962d9fd27bd8f5a19269e31c50ca545ad3c2190"
  },
  "SRD-AI": {
   "history": [
@@ -3606,6 +3622,30 @@
   "status": "in_review",
   "updated": "2026-11-22",
   "hash": "6ab9354a6edbbae04c7806503d089714d7dcc07a8d40aeb7fc2ed2f66e54b182"
+ },
+ "VERSIONS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án",
+    "change": "CHG-0023"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: Product Owner duyệt thời hạn xử lý lỗ hổng",
+    "change": "CHG-0024"
+   }
+  ],
+  "version": "0.2.0",
+  "status": "in_review",
+  "updated": "2026-11-23",
+  "hash": "c11940e79444627b8cb4dc81cf4120142dd9a54db509b1b62778725a5014e84a"
  },
  "VR": {
   "history": [

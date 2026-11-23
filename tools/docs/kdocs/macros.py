@@ -114,20 +114,22 @@ def history(ctx, page, a):
 def stats(ctx, page, a):
     m = ctx.m
     rows = [["Tài liệu", len(m.pages)], ["Bất biến (K)", len(m.invariants)], ["Thuật ngữ có chú giải", len(m.glossary)],
-            ["Migration", len(m.migrations)], ["Endpoint API", len(m.apis)], ["Knob cấu hình", len(m.knobs)]]
+            ["Migration", len(m.migrations)], ["Endpoint API", len(m.apis)], ["Knob cấu hình", len(m.knobs)],
+            ["Mục trong sổ phiên bản", sum(1 for i in m.inventory if i["kind"] != "lockcount")]]
     return table(["Hạng mục", "Số lượng"], rows)
 
 
 from .macros_ba import MACROS as _BA  # noqa: E402
+from .macros_versions import MACROS as _VER  # noqa: E402
 
-MACROS = {**_BA, "doc-index": doc_index, "children": children, "invariants": invariants, "glossary": glossary,
+MACROS = {**_BA, **_VER, "doc-index": doc_index, "children": children, "invariants": invariants, "glossary": glossary,
           "migrations": migrations, "api": api, "api-summary": api_summary, "knobs": knobs, "history": history,
           "stats": stats}
 
 
 # Macro chiếu trạng thái của CHÍNH bộ tài liệu (phiên bản, nhật ký, số đếm). Nếu tính
 # vào băm thì mỗi lần ghi nhật ký lại làm đổi băm của trang chứa nó — vòng lặp vô tận.
-VOLATILE = {"history", "doc-index", "children", "stats", "modules", "status-summary"}
+VOLATILE = {"history", "version-log", "doc-index", "children", "stats", "modules", "status-summary"}
 
 
 def expand(ctx, page, for_hash=False):

@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.12.0",
+   "version": "0.13.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "a34fcf2afa11fe60351c70dd1f508d40006005d9e41a89e7835a56273716300f"
+   "hash": "28164cb0b66e7a7be00ab989799686e587a35f68f0f1488ff00e6d8c41fe5c9f"
   },
   {
    "code": "DEPLOY-AWS",
@@ -1867,11 +1867,23 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/SEC.md",
    "source": "docs/source/pages/ops/SEC.md",
-   "hash": "a37d69a15622a7884c07a26cdc98cc21f447c4852905075c9d6ab69861ae51f2"
+   "hash": "dd1328d7d83031b5242d211ef962d9fd27bd8f5a19269e31c50ca545ad3c2190"
+  },
+  {
+   "code": "VERSIONS",
+   "title": "Phiên bản ngôn ngữ, công cụ và thư viện",
+   "doc_type": "security",
+   "section": "7",
+   "parent": "",
+   "version": "0.2.0",
+   "status": "in_review",
+   "path": "pages/VERSIONS.md",
+   "source": "docs/source/pages/ops/VERSIONS.md",
+   "hash": "c11940e79444627b8cb4dc81cf4120142dd9a54db509b1b62778725a5014e84a"
   },
   {
    "code": "VULN",
@@ -1975,6 +1987,7 @@
   "invariants": "data/invariants.json",
   "migrations": "data/migrations.json",
   "apis": "data/apis.json",
-  "knobs": "data/knobs.json"
+  "knobs": "data/knobs.json",
+  "versions": "data/versions.json"
  }
 }

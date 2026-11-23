@@ -6,6 +6,7 @@
 //! | `POST /auth/platform/login` | công khai | đăng nhập nhân viên Kaori |
 //! | `POST /auth/mfa/verify` | công khai (phiếu MFA) | bước hai khi tài khoản bật MFA |
 //! | `POST /auth/refresh` | công khai (refresh token) | xoay refresh token |
+//! | `POST /auth/invitations/accept` | công khai (token lời mời) | đặt mật khẩu lần đầu hoặc đặt lại mật khẩu |
 //! | `POST /auth/logout` | `AnySession` | kết thúc phiên |
 //! | `GET /auth/policies/current` | công khai | bản hiện hành của văn bản bắt buộc |
 //! | `GET /auth/policies/pending` | `AnySession` | văn bản tài khoản còn phải đồng ý |
@@ -30,7 +31,8 @@ use uuid::Uuid;
 
 use crate::extract::{ActiveSession, AnySession, AuthVerifier};
 use crate::service::{
-    AccessToken, AuthService, ClientInfo, LoginOutcome, Me, MfaEnrollment, PolicyText, PolicyVersion, SessionTokens,
+    AcceptOutcome, AccessToken, AuthService, ClientInfo, LoginOutcome, Me, MfaEnrollment, PolicyText, PolicyVersion,
+    SessionTokens,
 };
 use crate::token::SubjectKind;
 
@@ -46,6 +48,7 @@ pub fn router(service: AuthService) -> Router {
         .route("/auth/login", post(login_user))
         .route("/auth/platform/login", post(login_platform))
         .route("/auth/mfa/verify", post(mfa_verify))
+        .route("/auth/invitations/accept", post(accept_invitation))
         .route("/auth/refresh", post(refresh))
         .route("/auth/logout", post(logout))
         .route("/auth/me", get(me))
@@ -83,12 +86,17 @@ pub fn forwarded_ip(header: Option<&str>, hops: usize) -> Option<IpAddr> {
     header?.rsplit(',').nth(hops - 1)?.trim().parse().ok()
 }
 
-impl FromRequestParts<AuthService> for Client {
+impl<S> FromRequestParts<S> for Client
+where
+    AuthService: FromRef<S>,
+    S: Send + Sync,
+{
     type Rejection = std::convert::Infallible;
 
-    async fn from_request_parts(parts: &mut Parts, svc: &AuthService) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let hops = AuthService::from_ref(state).config().trusted_proxy_hops;
         let xff = parts.headers.get("x-forwarded-for").and_then(|v| v.to_str().ok());
-        let ip = forwarded_ip(xff, svc.config().trusted_proxy_hops);
+        let ip = forwarded_ip(xff, hops);
         let user_agent = parts
             .headers
             .get(header::USER_AGENT)
@@ -175,6 +183,37 @@ async fn mfa_verify(
 ) -> ApiResult<Json<LoginResponse>> {
     let t = svc.verify_mfa(&b.mfa_challenge, &b.code, &client).await?;
     Ok(Json(LoginResponse::Ok(Box::new(t))))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AcceptBody {
+    token: String,
+    password: String,
+    /// Phiên bản chính sách người dùng đã tự đánh dấu đồng ý trên màn hình nhận lời mời.
+    #[serde(default)]
+    accepted_policy_versions: Vec<Uuid>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+enum AcceptResponse {
+    Ok(Box<SessionTokens>),
+    PasswordReset,
+}
+
+async fn accept_invitation(
+    State(svc): State<AuthService>,
+    Client(client): Client,
+    ApiJson(b): ApiJson<AcceptBody>,
+) -> ApiResult<Json<AcceptResponse>> {
+    let out = svc
+        .accept_invitation(&b.token, b.password, &b.accepted_policy_versions, &client)
+        .await?;
+    Ok(Json(match out {
+        AcceptOutcome::Session(t) => AcceptResponse::Ok(t),
+        AcceptOutcome::PasswordReset => AcceptResponse::PasswordReset,
+    }))
 }
 
 #[derive(Deserialize)]

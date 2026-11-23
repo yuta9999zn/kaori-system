@@ -113,7 +113,6 @@ async fn fixture() -> Fixture {
     let hash = ok(kaori_auth::password::hash(password.clone()).await);
     let (ws, parent, sub) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
     let user = Uuid::now_v7();
-    let (terms, privacy) = (Uuid::now_v7(), Uuid::now_v7());
     let (terms_v1, privacy_v1) = (Uuid::now_v7(), Uuid::now_v7());
     let user_email = format!("cfo.{}@tapdoan.vn", user.simple());
     let admin_email = format!("ops.{}@kaori.vn", user.simple());
@@ -167,19 +166,17 @@ async fn fixture() -> Fixture {
     .bind(&hash)
     .execute(&mut *c)
     .await);
-    for (doc, code, title) in [
-        (terms, "terms", "Điều khoản sử dụng"),
-        (privacy, "privacy", "Chính sách quyền riêng tư"),
-    ] {
-        ok(
-            sqlx::query("INSERT INTO policy_documents (id, code, title, audience) VALUES ($1, $2, $3, 'all')")
-                .bind(doc)
-                .bind(code)
-                .bind(title)
-                .execute(&mut *c)
-                .await,
-        );
-    }
+    // Hai văn bản bắt buộc đã được migration 0156 gieo sẵn.
+    let terms: Uuid = ok(
+        sqlx::query_scalar("SELECT id FROM policy_documents WHERE code = 'terms'")
+            .fetch_one(&mut *c)
+            .await,
+    );
+    let privacy: Uuid = ok(
+        sqlx::query_scalar("SELECT id FROM policy_documents WHERE code = 'privacy'")
+            .fetch_one(&mut *c)
+            .await,
+    );
     publish(&mut tx, terms, terms_v1, "1.0", "now() - interval '1 day'", true).await;
     publish(&mut tx, privacy, privacy_v1, "1.0", "now() - interval '1 day'", true).await;
     ok(tx.commit().await);

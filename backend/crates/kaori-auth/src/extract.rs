@@ -8,7 +8,7 @@
 //! | Bộ trích | Ai | Trạng thái phiên nhận |
 //! |---|---|---|
 //! | [`Auth`] | người dùng doanh nghiệp | đang hoạt động, đã đồng ý chính sách |
-//! | [`PlatformAuth`] | nhân viên Kaori | đang hoạt động, đã đồng ý; `SUPER_ADMIN` phải đã qua MFA |
+//! | [`PlatformAuth`] | nhân viên Kaori | đang hoạt động, đã đồng ý, đã qua MFA (mọi vai, D9) |
 //! | [`ActiveSession`] | cả hai | đang hoạt động, đã đồng ý (route của chính tài khoản: MFA, hồ sơ) |
 //! | [`AnySession`] | cả hai | kể cả khi chưa đồng ý chính sách — chỉ route chính sách và đăng xuất (CS-08) |
 
@@ -269,10 +269,11 @@ impl PlatformAuth {
                 "Chỉ nhân viên Kaori dùng được cổng quản trị nền tảng.",
             )
         })?;
-        if role == PlatformRole::SuperAdmin && !identity.mfa {
+        // D9: mọi vai nhân viên Kaori đều xem được dữ liệu khách, nên đều phải qua MFA.
+        if !identity.mfa {
             return Err(Problem::forbidden(
                 "AUTH.MFA_REQUIRED",
-                "Tài khoản SUPER_ADMIN phải bật và xác thực MFA trước khi dùng cổng quản trị.",
+                "Nhân viên Kaori phải bật và xác thực MFA trước khi dùng cổng quản trị.",
             ));
         }
         Ok(PlatformAuth { identity, role })
@@ -422,6 +423,16 @@ mod tests {
                 .map(|p| p.code.clone())
                 .as_deref(),
             Some("AUTH.MFA_REQUIRED")
+        );
+        let mut support = id.clone();
+        support.platform_role = Some(PlatformRole::Support);
+        assert_eq!(
+            PlatformAuth::from_identity(support)
+                .err()
+                .map(|p| p.code.clone())
+                .as_deref(),
+            Some("AUTH.MFA_REQUIRED"),
+            "D9: mọi vai nhân viên đều cần MFA"
         );
         id.mfa = true;
         assert!(PlatformAuth::from_identity(id.clone()).is_ok());

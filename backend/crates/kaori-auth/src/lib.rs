@@ -15,6 +15,7 @@
 
 pub mod crypto;
 pub mod extract;
+pub mod invitation;
 pub mod password;
 pub mod permission;
 pub mod routes;
@@ -26,7 +27,7 @@ pub use extract::{ActiveSession, AnySession, Auth, AuthVerifier, Identity, Platf
 pub use permission::{Permission, PlatformRole, Role};
 pub use routes::router;
 pub use routes::Client;
-pub use service::{AuthConfig, AuthService, ClientInfo};
+pub use service::{AcceptOutcome, AuthConfig, AuthService, ClientInfo};
 pub use token::{JwtKeys, SubjectKind};
 
 /// Tên bí mật của khoá mã hoá bí mật TOTP (32 byte, base64).

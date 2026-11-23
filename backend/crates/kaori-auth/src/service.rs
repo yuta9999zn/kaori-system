@@ -29,6 +29,7 @@ use uuid::Uuid;
 
 use crate::crypto::{base32_encode, new_refresh_token, sha256_hex, SecretBox};
 use crate::extract::{AuthVerifier, Identity};
+use crate::invitation;
 use crate::permission::{PlatformRole, Role};
 use crate::token::{ChallengeClaims, Claims, GrantClaim, JwtKeys, SubjectKind, AUD_ACCESS, AUD_MFA, ISSUER};
 use crate::totp;
@@ -137,6 +138,15 @@ impl fmt::Debug for LoginOutcome {
             LoginOutcome::MfaRequired { .. } => f.write_str("MfaRequired([redacted])"),
         }
     }
+}
+
+/// Kết quả nhận lời mời.
+#[derive(Debug, Clone)]
+pub enum AcceptOutcome {
+    /// Lời mời: tài khoản đã kích hoạt và đăng nhập luôn.
+    Session(Box<SessionTokens>),
+    /// Đặt lại mật khẩu: đã đổi, đăng nhập lại bằng mật khẩu mới.
+    PasswordReset,
 }
 
 #[derive(Clone, Serialize)]
@@ -1028,6 +1038,121 @@ impl AuthService {
         })
     }
 
+    // ------------------------------------------------------------ lời mời
+
+    /// Nhận lời mời (đặt mật khẩu lần đầu, đăng nhập luôn) hoặc đặt lại mật
+    /// khẩu (không đăng nhập: tài khoản bật MFA vẫn phải qua MFA).
+    ///
+    /// `accepted_policy_versions` không rỗng thì sự đồng ý được ghi cùng giao
+    /// dịch với tài khoản (SRS-CONSENT mục 3, cách `register_form`). Rỗng thì
+    /// cổng đồng ý chặn tài khoản cho tới khi đồng ý.
+    pub async fn accept_invitation(
+        &self,
+        token: &str,
+        password: String,
+        accepted_policy_versions: &[Uuid],
+        client: &ClientInfo,
+    ) -> Result<AcceptOutcome, Problem> {
+        let token_hash = sha256_hex(token.trim().as_bytes());
+        const OPEN: &str = "used_at IS NULL AND revoked_at IS NULL AND expires_at > now()";
+        let mut tx = self.tx("auth.invitation_read").await?;
+        let found: Option<(Uuid, String, Uuid, String)> = sqlx::query_as(&format!(
+            "SELECT id, subject_kind, subject_id, purpose FROM invitations WHERE token_hash = $1 AND {OPEN}"
+        ))
+        .bind(&token_hash)
+        .fetch_optional(tx.conn())
+        .await
+        .map_err(map_error)?;
+        tx.rollback().await?;
+        let (inv_id, kind, subject_id, purpose) = found.ok_or_else(invitation::invalid)?;
+        let kind = parse_kind(&kind)?;
+        let seen = self
+            .peek(kind, By::Id(subject_id), "")
+            .await?
+            .ok_or_else(invitation::invalid)?;
+        kaori_core::validate::password(&password, Some(&seen.email))?;
+        // Băm ngoài giao dịch, rồi khoá và kiểm lại lời mời.
+        let new_hash = crate::password::hash(password).await?;
+
+        let mut tx = self.tx("auth.invitation_accept").await?;
+        let still_open: Option<Uuid> = sqlx::query_scalar(&format!(
+            "SELECT id FROM invitations WHERE id = $1 AND {OPEN} FOR UPDATE"
+        ))
+        .bind(inv_id)
+        .fetch_optional(tx.conn())
+        .await
+        .map_err(map_error)?;
+        if still_open.is_none() {
+            return Err(invitation::invalid());
+        }
+        let s = fetch_subject(tx.conn(), kind, By::Id(subject_id), "", true)
+            .await?
+            .ok_or_else(invitation::invalid)?;
+        let reset = purpose == "reset";
+        let expected = if reset { "active" } else { "invited" };
+        if s.status != expected {
+            return Err(invitation::invalid());
+        }
+        sqlx::query(&format!(
+            "UPDATE {} SET password_hash = $2, status = 'active', failed_logins = 0, locked_until = NULL WHERE id = $1",
+            kind.table()
+        ))
+        .bind(s.id)
+        .bind(&new_hash)
+        .execute(tx.conn())
+        .await
+        .map_err(map_error)?;
+        if reset {
+            // Mật khẩu cũ có thể đã lộ: mọi phiên đang mở kết thúc.
+            sqlx::query(
+                "UPDATE auth_sessions SET revoked_at = now(), revoked_reason = 'password_reset'                   WHERE subject_kind = $1 AND subject_id = $2 AND revoked_at IS NULL",
+            )
+            .bind(kind.as_str())
+            .bind(s.id)
+            .execute(tx.conn())
+            .await
+            .map_err(map_error)?;
+        }
+        sqlx::query("UPDATE invitations SET used_at = now() WHERE id = $1")
+            .bind(inv_id)
+            .execute(tx.conn())
+            .await
+            .map_err(map_error)?;
+        audit::record(
+            tx.conn(),
+            &AuditEntry::new(actor(kind, s.id), "auth.invitation_accept", Outcome::Success)
+                .workspace(s.workspace_id)
+                .target("invitation", inv_id)
+                .request(client.request_id.as_deref())
+                .details(json!({ "purpose": purpose })),
+        )
+        .await?;
+        if reset {
+            tx.commit().await?;
+            return Ok(AcceptOutcome::PasswordReset);
+        }
+        if !accepted_policy_versions.is_empty() {
+            record_consent(
+                tx.conn(),
+                ConsentSubject {
+                    kind,
+                    subject_id: s.id,
+                    workspace_id: s.workspace_id,
+                    enterprise_id: None,
+                },
+                accepted_policy_versions,
+                Some("register_form"),
+                client,
+            )
+            .await?;
+        }
+        let s = fetch_subject(tx.conn(), kind, By::Id(subject_id), "", true)
+            .await?
+            .ok_or_else(invitation::invalid)?;
+        let tokens = self.complete_login(tx, kind, s, None, false, client).await?;
+        Ok(AcceptOutcome::Session(Box::new(tokens)))
+    }
+
     // ------------------------------------------------------------ MFA
 
     /// Bắt đầu bật MFA. Bắt nhập lại mật khẩu: một access token bị lộ không đủ
@@ -1198,87 +1323,121 @@ impl AuthService {
                 "Cần đồng ý từng văn bản bắt buộc.",
             ));
         }
-        let mut ids = version_ids.to_vec();
-        ids.sort();
-        ids.dedup();
         let mut tx = self.tx("auth.consent").await?;
-        let mut recorded = Vec::with_capacity(ids.len());
-        for vid in &ids {
-            let row: Option<(Uuid, String, String, String, bool)> = sqlx::query_as(
-                "SELECT v.document_id, d.code, d.audience, v.language, \
-                        v.effective_at <= now() AND v.effective_at = ( \
-                            SELECT max(v2.effective_at) FROM policy_versions v2 \
-                             WHERE v2.document_id = v.document_id AND v2.effective_at <= now()) AS is_current \
-                   FROM policy_versions v JOIN policy_documents d ON d.id = v.document_id WHERE v.id = $1",
-            )
-            .bind(vid)
-            .fetch_optional(tx.conn())
-            .await
-            .map_err(map_error)?;
-            let Some((doc, code, aud, lang, true)) = row else {
-                return Err(Problem::conflict(
-                    "POLICY.VERSION_OUTDATED",
-                    "Văn bản đã có phiên bản mới hơn. Hãy tải lại và đọc bản hiện hành.",
-                ));
-            };
-            if aud != "all" && aud != audience(id.kind) {
-                return Err(Problem::validation(
-                    "POLICY.NOT_APPLICABLE",
-                    "Văn bản này không áp dụng cho loại tài khoản của bạn.",
-                ));
-            }
-            let prior: bool = sqlx::query_scalar(
-                "SELECT EXISTS (SELECT 1 FROM user_policy_consents c JOIN policy_versions v ON v.id = c.policy_version_id \
-                                 WHERE c.subject_kind = $1 AND c.subject_id = $2 AND v.document_id = $3)",
-            )
-            .bind(id.kind.as_str())
-            .bind(id.subject_id)
-            .bind(doc)
-            .fetch_one(tx.conn())
-            .await
-            .map_err(map_error)?;
-            sqlx::query(
-                "INSERT INTO user_policy_consents \
-                     (id, subject_kind, subject_id, workspace_id, policy_version_id, action, method, language, ip, user_agent) \
-                 VALUES ($1, $2, $3, $4, $5, 'grant', $6, $7, $8::inet, $9)",
-            )
-            .bind(Uuid::now_v7())
-            .bind(id.kind.as_str())
-            .bind(id.subject_id)
-            .bind(id.workspace_id)
-            .bind(vid)
-            .bind(if prior { "reconsent" } else { "first_login" })
-            .bind(&lang)
-            .bind(ip_text(client))
-            .bind(client.user_agent.as_deref())
-            .execute(tx.conn())
-            .await
-            .map_err(map_error)?;
-            recorded.push(json!({ "document": code, "version_id": vid }));
-        }
-        let missing: i64 = sqlx::query_scalar("SELECT count(*) FROM kaori_policy_pending($1, $2)")
-            .bind(id.kind.as_str())
-            .bind(id.subject_id)
-            .fetch_one(tx.conn())
-            .await
-            .map_err(map_error)?;
-        if missing > 0 {
-            return Err(Problem::validation(
-                "POLICY.CONSENT_MISSING",
-                "Cần đồng ý tất cả văn bản bắt buộc cùng lúc.",
-            ));
-        }
-        audit::record(
+        record_consent(
             tx.conn(),
-            &AuditEntry::new(actor(id.kind, id.subject_id), "policy.consent", Outcome::Success)
-                .workspace(id.workspace_id)
-                .enterprise(id.enterprise_id)
-                .request(client.request_id.as_deref())
-                .details(json!({ "versions": recorded })),
+            ConsentSubject {
+                kind: id.kind,
+                subject_id: id.subject_id,
+                workspace_id: id.workspace_id,
+                enterprise_id: id.enterprise_id,
+            },
+            version_ids,
+            None,
+            client,
         )
         .await?;
         tx.commit().await
     }
+}
+
+/// Chủ thể của một lần đồng ý.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ConsentSubject {
+    pub kind: SubjectKind,
+    pub subject_id: Uuid,
+    pub workspace_id: Option<Uuid>,
+    pub enterprise_id: Option<Uuid>,
+}
+
+/// Ghi sự đồng ý trên giao dịch đang mở. `method` bỏ trống thì tự chọn
+/// `first_login` hoặc `reconsent`; nhận lời mời truyền `register_form`.
+pub(crate) async fn record_consent(
+    conn: &mut PgConnection,
+    who: ConsentSubject,
+    version_ids: &[Uuid],
+    method: Option<&'static str>,
+    client: &ClientInfo,
+) -> Result<(), Problem> {
+    let mut ids = version_ids.to_vec();
+    ids.sort();
+    ids.dedup();
+    let mut recorded = Vec::with_capacity(ids.len());
+    for vid in &ids {
+        let row: Option<(Uuid, String, String, String, bool)> = sqlx::query_as(
+            "SELECT v.document_id, d.code, d.audience, v.language, \
+                    v.effective_at <= now() AND v.effective_at = ( \
+                        SELECT max(v2.effective_at) FROM policy_versions v2 \
+                         WHERE v2.document_id = v.document_id AND v2.effective_at <= now()) AS is_current \
+               FROM policy_versions v JOIN policy_documents d ON d.id = v.document_id WHERE v.id = $1",
+        )
+        .bind(vid)
+        .fetch_optional(&mut *conn)
+        .await
+        .map_err(map_error)?;
+        let Some((doc, code, aud, lang, true)) = row else {
+            return Err(Problem::conflict(
+                "POLICY.VERSION_OUTDATED",
+                "Văn bản đã có phiên bản mới hơn. Hãy tải lại và đọc bản hiện hành.",
+            ));
+        };
+        if aud != "all" && aud != audience(who.kind) {
+            return Err(Problem::validation(
+                "POLICY.NOT_APPLICABLE",
+                "Văn bản này không áp dụng cho loại tài khoản của bạn.",
+            ));
+        }
+        let prior: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM user_policy_consents c JOIN policy_versions v ON v.id = c.policy_version_id \
+                             WHERE c.subject_kind = $1 AND c.subject_id = $2 AND v.document_id = $3)",
+        )
+        .bind(who.kind.as_str())
+        .bind(who.subject_id)
+        .bind(doc)
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(map_error)?;
+        sqlx::query(
+            "INSERT INTO user_policy_consents \
+                 (id, subject_kind, subject_id, workspace_id, policy_version_id, action, method, language, ip, user_agent) \
+             VALUES ($1, $2, $3, $4, $5, 'grant', $6, $7, $8::inet, $9)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(who.kind.as_str())
+        .bind(who.subject_id)
+        .bind(who.workspace_id)
+        .bind(vid)
+        .bind(method.unwrap_or(if prior { "reconsent" } else { "first_login" }))
+        .bind(&lang)
+        .bind(ip_text(client))
+        .bind(client.user_agent.as_deref())
+        .execute(&mut *conn)
+        .await
+        .map_err(map_error)?;
+        recorded.push(json!({ "document": code, "version_id": vid }));
+    }
+    let missing: i64 = sqlx::query_scalar("SELECT count(*) FROM kaori_policy_pending($1, $2)")
+        .bind(who.kind.as_str())
+        .bind(who.subject_id)
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(map_error)?;
+    if missing > 0 {
+        return Err(Problem::validation(
+            "POLICY.CONSENT_MISSING",
+            "Cần đồng ý tất cả văn bản bắt buộc cùng lúc.",
+        ));
+    }
+    audit::record(
+        &mut *conn,
+        &AuditEntry::new(actor(who.kind, who.subject_id), "policy.consent", Outcome::Success)
+            .workspace(who.workspace_id)
+            .enterprise(who.enterprise_id)
+            .request(client.request_id.as_deref())
+            .details(json!({ "versions": recorded })),
+    )
+    .await?;
+    Ok(())
 }
 
 const POLICY_SELECT: &str = "SELECT DISTINCT ON (d.id) v.id, d.code, d.title, v.version, v.language, v.effective_at, \

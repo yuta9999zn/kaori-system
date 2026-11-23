@@ -16,6 +16,8 @@ pub struct AppState {
     pub db: Option<Db>,
     /// Xác thực; có khi có cơ sở dữ liệu và đủ bí mật (khoá ký JWT, khoá MFA).
     pub auth: Option<AuthService>,
+    /// Route quản trị nền tảng và tổ chức; có khi có xác thực.
+    pub admin: Option<kaori_admin::AdminState>,
 }
 
 #[derive(Serialize)]
@@ -51,12 +53,16 @@ async fn ready(State(state): State<AppState>) -> ApiResult<Json<Health>> {
 
 pub fn router(state: AppState) -> Router {
     let auth = state.auth.clone();
+    let admin = state.admin.clone();
     let mut app = Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
         .with_state(state);
     if let Some(svc) = auth {
         app = app.merge(kaori_auth::router(svc));
+    }
+    if let Some(a) = admin {
+        app = app.merge(kaori_admin::router(a));
     }
     app
 }

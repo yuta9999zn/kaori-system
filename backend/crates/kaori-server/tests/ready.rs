@@ -62,6 +62,7 @@ async fn ready_follows_the_database_but_health_does_not() {
     let state = AppState {
         db: Some(db.clone()),
         auth: None,
+        admin: None,
     };
 
     let (status, _, _) = get(state.clone(), "/ready").await;

@@ -257,7 +257,7 @@ async fn consent_records_and_published_policy_versions_cannot_be_changed() {
             .await
             .unwrap_or_else(|e| panic!("{e:?}"));
     sqlx::raw_sql(&format!(
-        "INSERT INTO policy_documents (id, code, title, audience) VALUES ('{doc}', 'terms', 'Điều khoản', 'all');
+        "INSERT INTO policy_documents (id, code, title, audience) VALUES ('{doc}', 'test_terms', 'Điều khoản thử', 'all');
          INSERT INTO policy_versions (id, document_id, version, language, body_md, content_sha256, effective_at)
              VALUES ('{ver}', '{doc}', '1.0', 'vi', 'Nội dung', repeat('a', 64), now());
          INSERT INTO users (id, workspace_id, email, display_name) VALUES ('{user}', '{ws}', 'an@mot.vn', 'An');",

@@ -4,7 +4,7 @@ title: "An ninh"
 doc_type: security
 version: 0.5.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-11-24
 source: docs/source/pages/ops/SEC.md
 hash: sha256:bd79333cb6635dda4973bbe8257078368f054a3b27d9922b9fe8147020d73c86
 ---

@@ -23,7 +23,7 @@ Thứ tự làm từ nay tới khi bản xây lại thay hết hệ thống cũ.
 | M1. Bộ tài liệu bản đầu | Đủ các loại tài liệu; công cụ đối chiếu với mã; CI kiểm | Đang làm |
 | M2. Mốc gốc tài liệu 1.0 | Product Owner duyệt PRN, BRD, ARCH, INV và FDD của các phân hệ thuộc lát S1 tới S3 | Chưa |
 | M3. Nền backend (S0) | Lỗi, log, cấu hình, các cổng, `TenantTx`, bộ kiểm thử bất biến, image chạy trên máy chủ đơn | Đang làm |
-| M4. Đăng nhập và quản trị (S1, S2) | `/login` và toàn bộ `/platform` chạy với backend Rust; xoá api-gateway và auth-service | Chưa |
+| M4. Đăng nhập và quản trị (S1, S2) | `/login` và toàn bộ `/platform` chạy với backend Rust; xoá api-gateway và auth-service | Chưa. api-gateway và auth-service đã xoá ngày 23/11/2026 ([[page:BASE]] D11); đăng nhập và quản trị có ở backend Rust, chờ giao diện (B6) |
 | M5. Doanh nghiệp và dữ liệu (S3, S4) | Người dùng, tổ chức, pipeline dữ liệu chạy với backend Rust; xoá data-pipeline | Chưa |
 | M6. AI, tài liệu, quy trình (S5, S6) | Trợ lý AI, kho tài liệu, quy trình chạy với backend Rust; xoá llm-gateway và notification-service | Chưa |
 | M7. Quyết định và tuân thủ (S7) | Xoá ai-orchestrator trừ phần phân tích | Chưa |

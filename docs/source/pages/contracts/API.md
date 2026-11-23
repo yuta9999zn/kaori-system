@@ -20,5 +20,5 @@ Quy ước chung: đường dẫn gốc `/api/v1`; xác thực bằng JWT trong 
 {{macro:coverage kind=tags}}
 
 :::warning Chưa có trong sổ
-Hai service Java (api-gateway, auth-service), llm-gateway và notification-service chưa xuất đặc tả OpenAPI vào `docs/api-specs/`, nên endpoint của chúng (đăng nhập, quản trị nền tảng, suy luận LLM, gửi thông báo) chưa nằm trong sổ này. Bản Rust sinh một đặc tả duy nhất cho toàn bộ backend.
+Hai service Java (api-gateway, auth-service) đã gỡ khỏi dự án ngày 23/11/2026 ([[page:BASE]] D11); đăng nhập và quản trị nay ở backend Rust. llm-gateway và notification-service chưa xuất đặc tả OpenAPI vào `docs/api-specs/`, nên endpoint của chúng (đăng nhập, quản trị nền tảng, suy luận LLM, gửi thông báo) chưa nằm trong sổ này. Bản Rust sinh một đặc tả duy nhất cho toàn bộ backend.
 :::

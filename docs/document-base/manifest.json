@@ -55,11 +55,11 @@
    "doc_type": "plan",
    "section": "1",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/PLAN.md",
    "source": "docs/source/pages/product/PLAN.md",
-   "hash": "dc97bdccec53f89e9cf374bd20f2370c52b1640943d9170e494c3471e4421364"
+   "hash": "6e9963a09dfd41679501ae9855ed16eeb691175d82ed6977a9a1b50fda41bb29"
   },
   {
    "code": "PLAN-GAPS",
@@ -79,11 +79,11 @@
    "doc_type": "brd",
    "section": "2",
    "parent": "",
-   "version": "0.5.0",
+   "version": "0.6.0",
    "status": "in_review",
    "path": "pages/BRD.md",
    "source": "docs/source/pages/business/BRD.md",
-   "hash": "1b8219ec5bba7a5975ce241e5c9ea0ca635f1a4fe554459b7d6d26849a67ef9c"
+   "hash": "f8b6001a32abf26d92ab34355c5ab96a38212696eb5787d8e97339cb492d7605"
   },
   {
    "code": "STAKEHOLDERS",
@@ -199,11 +199,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/FDD-IDENTITY.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/IDENTITY.json",
-   "hash": "02d9765adaacabf9320a494a8b95db70e0531d13abbc03149e2954a91a402ef0"
+   "hash": "45ef2955e64bb3cd3a556168a077f950fdb27c2364864a47bae230e3b98054bb"
   },
   {
    "code": "FDD-ORG",
@@ -211,11 +211,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/FDD-ORG.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/ORG.json",
-   "hash": "7827b579814174a14b94830ad2b683688bf3ad621a26f86183553eae5620e4af"
+   "hash": "bf1b974171bb143ebe7b1c9c3841bcac8b3b86a1c55828697837195c4d8553f6"
   },
   {
    "code": "FDD-DATA",
@@ -283,11 +283,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/FDD-DECISION.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/DECISION.json",
-   "hash": "045dd42bd04823f5c0204f60a8ac93bc604439f8eca31a7c33e678c5efd3792a"
+   "hash": "9ad40bfe6a479858e6e0c7f461ff8222731b99088978fb705a49f2c3d618db8e"
   },
   {
    "code": "FDD-CUSTOMER",
@@ -319,11 +319,11 @@
    "doc_type": "fdd",
    "section": "2",
    "parent": "FDD",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/FDD-PLATFORM.md",
    "source": "docs/source/templates/fdd.md + docs/source/data/modules/PLATFORM.json",
-   "hash": "e893a11a78a6ba992a82be79af6ede6573d94da9cb9a0a359de48963ed2a183f"
+   "hash": "eff2282c9254c74acdf57c369614d2b001482c29b253ab097e042f0192d13fcb"
   },
   {
    "code": "ARCH",
@@ -343,11 +343,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.9.0",
+   "version": "0.10.0",
    "status": "in_review",
    "path": "pages/REBUILD-RUST.md",
    "source": "docs/source/pages/architecture/REBUILD-RUST.md",
-   "hash": "ab03afebde3c4338cab6383ce28f614f6f31f76365e79dd07709c15486eead05"
+   "hash": "853ae806d71a4b96477c55c6329d5ff8717ecaf1f690e95db29cd6afa0812abc"
   },
   {
    "code": "BASE",
@@ -355,7 +355,7 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.15.0",
+   "version": "0.14.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
@@ -943,11 +943,11 @@
    "doc_type": "registry",
    "section": "4",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/API.md",
    "source": "docs/source/pages/contracts/API.md",
-   "hash": "373fb48079d9dcd00602e2c7f3ad7b6999f9697b9e67a06c058e1e9c45648676"
+   "hash": "26c7892f9d10179617a54ff498bd91a6babcbed47b72aef76f0611839c013cfa"
   },
   {
    "code": "MIG",
@@ -1255,11 +1255,11 @@
    "doc_type": "srs",
    "section": "5",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/SRS-CONSENT.md",
    "source": "docs/source/pages/spec/SRS-CONSENT.md",
-   "hash": "710f772017103daaab6b55c29e3d1ae51539ce9ba26fadb5ce8487478344f995"
+   "hash": "f63383a5eb6429aadd72942ffe38372bb364f22fcb4c316d889130cdf42e2784"
   },
   {
    "code": "WEB",
@@ -1315,11 +1315,11 @@
    "doc_type": "prd",
    "section": "5",
    "parent": "PRD",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/PRD-IDENTITY.md",
    "source": "docs/source/templates/prd.md + docs/source/data/modules/IDENTITY.json",
-   "hash": "f9182f31941523ad875a567e8a7830c2dcbd9e3b03e361b12e7e32651efdb746"
+   "hash": "e7360c687d88e4d896bbed1aeb849bc1976fadbd0c83ba774054b2e399a3d4a0"
   },
   {
    "code": "SRD-IDENTITY",
@@ -1339,11 +1339,11 @@
    "doc_type": "prd",
    "section": "5",
    "parent": "PRD",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/PRD-ORG.md",
    "source": "docs/source/templates/prd.md + docs/source/data/modules/ORG.json",
-   "hash": "f227c431b60c42ffd8da0fd7e33965e3b08bbdd7003143f144d232a6d1123e2c"
+   "hash": "631a59a92cf312376478f177cba595bb15a4748c699205dc1cb2746680ee5696"
   },
   {
    "code": "SRD-ORG",
@@ -1483,11 +1483,11 @@
    "doc_type": "prd",
    "section": "5",
    "parent": "PRD",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/PRD-DECISION.md",
    "source": "docs/source/templates/prd.md + docs/source/data/modules/DECISION.json",
-   "hash": "56ff89f2b3fa1adb55d3cdae1d1ef4c675df0f063434d6b9bd5f09d28523c5ef"
+   "hash": "736009b1efdd2349485c95b7dc7d86966e7a4776cbac5e558094ae3843f9dda1"
   },
   {
    "code": "SRD-DECISION",
@@ -1555,11 +1555,11 @@
    "doc_type": "prd",
    "section": "5",
    "parent": "PRD",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/PRD-PLATFORM.md",
    "source": "docs/source/templates/prd.md + docs/source/data/modules/PLATFORM.json",
-   "hash": "0b913c98281a6eb6a6cc27131e0e20998215c1f4d95a1dea72708c57b1670713"
+   "hash": "ec4311fccb2be2537b0ef2ed7a475bc5437972575d968f03153653e41fc1cfb3"
   },
   {
    "code": "SRD-PLATFORM",
@@ -1711,11 +1711,11 @@
    "doc_type": "test",
    "section": "6",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/RTM.md",
    "source": "docs/source/pages/test/RTM.md",
-   "hash": "417caba349adc5e1897d4dd4f557e664a58cccecc9b8655c17353d3d9ba43b65"
+   "hash": "a139f37c43a559a600273e84c02e2703abae7b9327d5a6c699e5c3ae6b4f1f3e"
   },
   {
    "code": "TC",
@@ -1879,11 +1879,11 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/VERSIONS.md",
    "source": "docs/source/pages/ops/VERSIONS.md",
-   "hash": "c11940e79444627b8cb4dc81cf4120142dd9a54db509b1b62778725a5014e84a"
+   "hash": "b09049ca64dbca6cedebce1eb9f7cb6dfe75f3f24983ac3c8e25efa133fe243b"
   },
   {
    "code": "VULN",

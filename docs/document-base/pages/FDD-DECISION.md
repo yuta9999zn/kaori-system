@@ -2,11 +2,11 @@
 code: FDD-DECISION
 title: "Thiết kế chức năng: Quyết định, rủi ro, chiến lược và báo cáo"
 doc_type: fdd
-version: 0.2.0
+version: 0.3.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/templates/fdd.md + docs/source/data/modules/DECISION.json
-hash: sha256:045dd42bd04823f5c0204f60a8ac93bc604439f8eca31a7c33e678c5efd3792a
+hash: sha256:9ad40bfe6a479858e6e0c7f461ff8222731b99088978fb705a49f2c3d618db8e
 ---
 
 # Thiết kế chức năng: Quyết định, rủi ro, chiến lược và báo cáo
@@ -106,14 +106,14 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 | FR-DECISION-007 | **Ghi đè quyết định của AI** | Hệ thống phải cho người dùng ghi đè một quyết định bằng giá trị đúng (tối đa 500 ký tự) và lý do bắt buộc (tối đa 2.000 ký tự), lưu thành dòng mới và phát event kaori.feedback.actions. | Must | Đã có | `POST /decisions/{decision_id}/override` |
 | FR-DECISION-008 | **Thu hồi ghi đè** | Hệ thống phải cho thu hồi một ghi đè còn hiệu lực và trả 409 nếu ghi đè đó đã bị thu hồi trước đó. | Should | Đã có | `POST /decisions/{decision_id}/override/{override_id}/revoke` |
 | FR-DECISION-009 | **Giải thích quyết định bằng AI** | Hệ thống phải sinh danh sách top factors, narrative và giải thích độ tin cậy cho một quyết định qua llm-gateway; kết quả không được lưu lại. | Should | Đã có | `POST /explainability/explain` |
-| FR-DECISION-010 | **Quản lý sổ đăng ký rủi ro** | Hệ thống phải cho liệt kê, xem, tạo, sửa, xoá mềm rủi ro theo tenant, lọc theo status, severity, category, và trả số rủi ro theo từng mức độ. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java` |
+| FR-DECISION-010 | **Quản lý sổ đăng ký rủi ro** | Hệ thống phải cho liệt kê, xem, tạo, sửa, xoá mềm rủi ro theo tenant, lọc theo status, severity, category, và trả số rủi ro theo từng mức độ. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-DECISION-011 | **Tự tính điểm và mức rủi ro** | Hệ thống phải tự tính score = likelihood × impact và suy ra severity bằng trigger cơ sở dữ liệu trên mỗi lần thêm hoặc sửa rủi ro. | Must | Đã có | `infrastructure/postgres/migrations/033_risk_items.sql` |
 | FR-DECISION-012 | **Xuất sổ rủi ro ra tệp** | Hệ thống phải cho xuất sổ rủi ro theo bộ lọc và cột đã chọn; hiện chỉ có CSV sinh phía trình duyệt, chưa có endpoint export, PDF và gửi email. | Should | Một phần | `frontend/components/p2/templates/f039-risks-export.tsx` |
-| FR-DECISION-013 | **Quản lý quy tắc cảnh báo** | Hệ thống phải cho liệt kê, tạo, sửa, xoá mềm quy tắc cảnh báo theo tenant và liệt kê lịch sử cảnh báo; hiện quy tắc tự đặt chỉ được lưu, chưa có dispatcher nào đánh giá chúng để bắn cảnh báo. | Must | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseAlertController.java` |
-| FR-DECISION-014 | **Cảnh báo ngưỡng quota billing** | Hệ thống phải gửi email cảnh báo khi tenant lần đầu vượt 80% hoặc 95% quota trong tháng billing, tôn trọng cooldown 6 giờ và ghi alert_events cho cả lần bắn lẫn lần bị chặn. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingAlertService.java` |
+| FR-DECISION-013 | **Quản lý quy tắc cảnh báo** | Hệ thống phải cho liệt kê, tạo, sửa, xoá mềm quy tắc cảnh báo theo tenant và liệt kê lịch sử cảnh báo; hiện quy tắc tự đặt chỉ được lưu, chưa có dispatcher nào đánh giá chúng để bắn cảnh báo. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseAlertController.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| FR-DECISION-014 | **Cảnh báo ngưỡng quota billing** | Hệ thống phải gửi email cảnh báo khi tenant lần đầu vượt 80% hoặc 95% quota trong tháng billing, tôn trọng cooldown 6 giờ và ghi alert_events cho cả lần bắn lẫn lần bị chặn. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingAlertService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-DECISION-015 | **Xử lý từng cảnh báo** | Hệ thống phải cho người dùng xác nhận, đóng, tạm hoãn và bình luận trên một cảnh báo đã bắn. | Could | Chưa có | `frontend/components/p2/templates/63-alert-detail.tsx` |
-| FR-DECISION-016 | **Quản lý OKR theo quý** | Hệ thống phải cho tạo, sửa, xoá mềm objective cùng 1–10 key result theo quý, cập nhật current_value của từng key result và trả tổng quan số objective theo trạng thái. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseOkrController.java` |
-| FR-DECISION-017 | **Tự tính trạng thái OKR** | Hệ thống phải tự tính trạng thái objective (on_track, at_risk, off_track) từ độ trễ giữa phần quý đã trôi qua và tiến độ trung bình của key result mỗi lần lưu. | Should | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java` |
+| FR-DECISION-016 | **Quản lý OKR theo quý** | Hệ thống phải cho tạo, sửa, xoá mềm objective cùng 1–10 key result theo quý, cập nhật current_value của từng key result và trả tổng quan số objective theo trạng thái. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseOkrController.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| FR-DECISION-017 | **Tự tính trạng thái OKR** | Hệ thống phải tự tính trạng thái objective (on_track, at_risk, off_track) từ độ trễ giữa phần quý đã trôi qua và tiến độ trung bình của key result mỗi lần lưu. | Should | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-DECISION-018 | **Liên kết OKR với workflow** | Hệ thống phải cho gắn một workflow vào một OKR kèm trọng số đóng góp; backend đã có nhưng màn hình OKR chưa gọi. | Could | Một phần | `POST /p2/strategy/okr/{okr_id}/link-workflow` |
 | FR-DECISION-019 | **Lộ trình chiến lược và họp đánh giá** | Hệ thống phải hiển thị milestone của các initiative theo thời gian và lịch họp đánh giá kèm gói insight do AI chuẩn bị. | Could | Chưa có | `frontend/components/p2/templates/54-strategy-timeline.tsx` |
 | FR-DECISION-020 | **Sinh báo cáo tự động bằng AI** | Hệ thống phải nhận yêu cầu sinh báo cáo từ một mẫu, trả 202 kèm report_id ngay, chạy nền qua llm-gateway và chuyển trạng thái sang ready hoặc failed. | Must | Đã có | `POST /reports/generate` |
@@ -132,9 +132,9 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 | RULE-DECISION-04 | Lỗi phát event Kafka không làm huỷ dòng ghi đè hay dòng đã-hành-động đã lưu. | `services/ai-orchestrator/routers/decisions.py` |
 | RULE-DECISION-05 | Một lần xuất CSV nhật ký quyết định tối đa 10.000 dòng; vượt ngưỡng thì cắt và báo qua header X-Export-Truncated. | `services/ai-orchestrator/routers/decisions.py` |
 | RULE-DECISION-06 | Rủi ro: likelihood và impact là số nguyên 1–5; score = likelihood × impact; severity = critical khi score ≥ 15, high khi ≥ 9, medium khi ≥ 5, còn lại low. Ứng dụng không tự đặt score/severity. | `infrastructure/postgres/migrations/033_risk_items.sql` |
-| RULE-DECISION-07 | Chỉ vai trò MANAGER được tạo, sửa, xoá rủi ro, quy tắc cảnh báo và OKR; các vai trò khác chỉ đọc. Xoá là xoá mềm. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java` |
-| RULE-DECISION-08 | Quy tắc cảnh báo v0 chỉ nhận metric billing_quota_pct, kênh email, toán tử gt/gte/lt/lte/eq, ngưỡng ≥ 0, cooldown 0–86.400 giây, tên ≤ 120 ký tự. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AlertRuleService.java` |
-| RULE-DECISION-09 | OKR: quý viết dạng 'Q[1-4] YYYY'; mỗi objective có 1–10 key result với target > 0; trạng thái theo độ trễ = phần quý đã trôi qua − tiến độ trung bình: ≤ 5% on_track, ≤ 15% at_risk, lớn hơn là off_track. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java` |
+| RULE-DECISION-07 | Chỉ vai trò MANAGER được tạo, sửa, xoá rủi ro, quy tắc cảnh báo và OKR; các vai trò khác chỉ đọc. Xoá là xoá mềm. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseRiskController.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| RULE-DECISION-08 | Quy tắc cảnh báo v0 chỉ nhận metric billing_quota_pct, kênh email, toán tử gt/gte/lt/lte/eq, ngưỡng ≥ 0, cooldown 0–86.400 giây, tên ≤ 120 ký tự. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/AlertRuleService.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| RULE-DECISION-09 | OKR: quý viết dạng 'Q[1-4] YYYY'; mỗi objective có 1–10 key result với target > 0; trạng thái theo độ trễ = phần quý đã trôi qua − tiến độ trung bình: ≤ 5% on_track, ≤ 15% at_risk, lớn hơn là off_track. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/OkrService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | RULE-DECISION-10 | Chỉ báo cáo ở trạng thái ready mới được phân phối hoặc xuất PDF; mỗi lần phân phối tối đa 50 người nhận sau khi khử trùng lặp. | `services/ai-orchestrator/reports/service.py` |
 ## 6. Dữ liệu
 

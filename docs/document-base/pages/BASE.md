@@ -2,7 +2,7 @@
 code: BASE
 title: "Nền dựng module: vào doanh nghiệp là xây được ngay"
 doc_type: plan
-version: 0.15.0
+version: 0.14.0
 status: in_review
 updated: 2026-11-24
 source: docs/source/pages/architecture/BASE.md

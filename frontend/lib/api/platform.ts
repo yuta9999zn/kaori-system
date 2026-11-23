@@ -301,7 +301,7 @@ export interface QuotaFilters {
   status?: BillingStatus;
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8090';
 
 export const platformBillingApi = {
   /** GET /api/v1/platform/billing/overview */

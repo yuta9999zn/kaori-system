@@ -15,8 +15,8 @@ order: 5
 
 | Service | Ngôn ngữ | Dòng mã | Dòng kiểm thử | Việc |
 |---|---|---|---|---|
-| api-gateway | Java | 1.114 | 1.376 | Kiểm JWT, định tuyến, phân quyền cổng admin |
-| auth-service | Java | 13.915 | 13.147 | Đăng nhập, MFA, SSO, workspace, admin nền tảng, billing |
+| api-gateway | Java (đã xoá 23/11/2026, [[page:BASE]] D11) | 1.114 | 1.376 | Kiểm JWT, định tuyến, phân quyền cổng admin |
+| auth-service | Java (đã xoá 23/11/2026, [[page:BASE]] D11) | 13.915 | 13.147 | Đăng nhập, MFA, SSO, workspace, admin nền tảng, billing |
 | data-pipeline | Python | 14.549 | 13.280 | Tải lên, Bronze, nhận diện cột, làm sạch, chất lượng |
 | ai-orchestrator | Python | 73.517 | 55.151 | Phân tích, workflow, tài liệu, chat, tuân thủ, báo cáo |
 | llm-gateway | Python | 6.324 | 5.524 | Cửa duy nhất gọi LLM |
@@ -176,6 +176,6 @@ Product Owner chốt theo đề xuất:
 |---|---|---|
 | R1 | Mã Rust đặt ở đâu? | Cùng repo, thư mục `backend/`; `services/` bị xoá dần theo lát cắt |
 | R2 | Một tiến trình hay nhiều service? | Một chương trình (modular monolith), ranh giới giữ bằng crate. Khi triển khai, cùng một image chạy ở hai vai `api` và `worker`; xem [[page:DEPLOY-AWS]] |
-| R3 | Có giữ Kafka không? | Bỏ. Sự kiện đi qua bảng hàng đợi trong Postgres, Redis Streams, và SQS khi lên AWS |
+| R3 | Có giữ Kafka không? | Bỏ. Sự kiện đi qua bảng hàng đợi trong Postgres, Redis Streams, và SQS khi lên AWS. Kafka, ZooKeeper, kafka-ui đã gỡ khỏi `docker-compose` ngày 23/11/2026 ([[page:BASE]] D11) |
 | R4 | Schema: giữ 148 tệp migration hay gộp? | Gộp thành một bản gốc tại MIG-151 cho hệ thống mới; tệp cũ đưa vào lưu trữ. **Đã thay bởi [[page:BASE]] D2 (23/11/2026): schema mới từ cơ sở dữ liệu trống, không gộp** |
 | R5 | Phần phân tích xây sau bằng gì? | Rust với polars; xác nhận lại khi tới lát đó |

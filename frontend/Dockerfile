@@ -12,9 +12,9 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 # NEXT_PUBLIC_* must be present at BUILD time — Next.js inlines them into the
 # client bundle. Compose passes NEXT_PUBLIC_API_URL as a build arg; without
-# this ARG/ENV pair the build silently falls back to localhost:8080 and a
+# this ARG/ENV pair the build silently falls back to localhost:8090 (kaori-server) and a
 # cloud deploy's browser calls the wrong host.
-ARG NEXT_PUBLIC_API_URL=http://localhost:8080
+ARG NEXT_PUBLIC_API_URL=http://localhost:8090
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN npm run build
 

@@ -4,7 +4,7 @@ title: "Xử lý exception và ghi log"
 doc_type: architecture
 version: 0.11.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-11-24
 source: docs/source/pages/architecture/ERR-LOG.md
 hash: sha256:140b9df40eaf3a921f19d4a8e9428d40ee0cdea9cc622e961374cee0f194447e
 ---

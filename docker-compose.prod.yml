@@ -17,10 +17,6 @@
 # the base file's mounts stay harmless when the repo is present.
 
 services:
-  api-gateway:
-    restart: unless-stopped
-  auth-service:
-    restart: unless-stopped
   data-pipeline:
     restart: unless-stopped
   ai-orchestrator:
@@ -34,10 +30,6 @@ services:
   redis:
     restart: unless-stopped
   vault:
-    restart: unless-stopped
-  kafka:
-    restart: unless-stopped
-  zookeeper:
     restart: unless-stopped
   ollama:
     restart: unless-stopped

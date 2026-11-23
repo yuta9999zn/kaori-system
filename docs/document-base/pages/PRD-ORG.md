@@ -2,11 +2,11 @@
 code: PRD-ORG
 title: "Yêu cầu sản phẩm: Tổ chức doanh nghiệp"
 doc_type: prd
-version: 0.1.0
+version: 0.2.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/templates/prd.md + docs/source/data/modules/ORG.json
-hash: sha256:f227c431b60c42ffd8da0fd7e33965e3b08bbdd7003143f144d232a6d1123e2c
+hash: sha256:631a59a92cf312376478f177cba595bb15a4748c699205dc1cb2746680ee5696
 ---
 
 # Yêu cầu sản phẩm: Tổ chức doanh nghiệp
@@ -33,18 +33,18 @@ Phân hệ mô tả cấu trúc của doanh nghiệp trong Kaori (tập đoàn, 
 | FR-ORG-007 | **Liệt kê phòng ban** | Hệ thống phải liệt kê phòng ban của doanh nghiệp kèm loại phòng ban, mức nhạy cảm dữ liệu cá nhân và số workflow. | Must | Đã có | `GET /departments` |
 | FR-ORG-008 | **Tạo phòng ban** | Hệ thống phải cho tạo phòng ban với tên, loại, mô tả, mức nhạy cảm dữ liệu cá nhân, và tự tạo nguồn dữ liệu Manual upload cho phòng ban đó. | Must | Đã có | `POST /departments` |
 | FR-ORG-009 | **Sửa và ngừng phòng ban** | Hệ thống phải cho đổi tên, đổi loại hoặc ngừng một phòng ban; hiện router chỉ có liệt kê, xem và tạo. | Should | Chưa có | `services/ai-orchestrator/routers/workflow_builder.py` |
-| FR-ORG-010 | **Liệt kê người dùng doanh nghiệp** | Hệ thống phải liệt kê người dùng của doanh nghiệp theo trang (tối đa 200 dòng mỗi trang), lọc được theo vai trò và trạng thái, cho mọi vai trò doanh nghiệp. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseUserController.java` |
-| FR-ORG-011 | **Mời người dùng qua email** | Hệ thống phải tạo người dùng với mật khẩu ngẫu nhiên, bật cờ must_change_password và gửi email mời chứa liên kết đặt mật khẩu khi MANAGER mời bằng email và vai trò. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` |
-| FR-ORG-012 | **Đổi vai trò và trạng thái** | Hệ thống phải cho MANAGER đổi vai trò của người dùng trong bốn vai trò và đổi trạng thái giữa active và inactive. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseUserController.java` |
-| FR-ORG-013 | **Xoá mềm người dùng** | Hệ thống phải xử lý lệnh xoá người dùng bằng cách đặt trạng thái deleted, và gọi lại lệnh xoá trên người dùng đã xoá không gây lỗi. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` |
+| FR-ORG-010 | **Liệt kê người dùng doanh nghiệp** | Hệ thống phải liệt kê người dùng của doanh nghiệp theo trang (tối đa 200 dòng mỗi trang), lọc được theo vai trò và trạng thái, cho mọi vai trò doanh nghiệp. | Must | Đã có | `backend/crates/kaori-admin/src/org.rs` |
+| FR-ORG-011 | **Mời người dùng qua email** | Hệ thống phải tạo người dùng với mật khẩu ngẫu nhiên, bật cờ must_change_password và gửi email mời chứa liên kết đặt mật khẩu khi MANAGER mời bằng email và vai trò. | Must | Một phần | `backend/crates/kaori-admin/src/org.rs` |
+| FR-ORG-012 | **Đổi vai trò và trạng thái** | Hệ thống phải cho MANAGER đổi vai trò của người dùng trong bốn vai trò và đổi trạng thái giữa active và inactive. | Must | Một phần | `backend/crates/kaori-admin/src/org.rs` |
+| FR-ORG-013 | **Xoá mềm người dùng** | Hệ thống phải xử lý lệnh xoá người dùng bằng cách đặt trạng thái deleted, và gọi lại lệnh xoá trên người dùng đã xoá không gây lỗi. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-ORG-014 | **Trang chi tiết người dùng** | Hệ thống phải hiện hồ sơ, lịch sử hoạt động và nút gửi lại email đặt mật khẩu của một người dùng; màn hình gọi GET /api/v1/enterprises/users/{id}, /activity và /reset-password, cả ba chưa có ở backend. | Could | Chưa có | `frontend/components/p2/templates/13-user-id-detail.tsx` |
 | FR-ORG-015 | **Gợi ý vai trò theo phòng ban** | Hệ thống phải gợi ý vai trò mặc định theo loại phòng ban và cấp bậc, và cho MANAGER áp dụng gợi ý hoặc ghi đè, có ghi audit; API đã có, giao diện /p2 chưa dùng. | Should | Một phần | `GET /departments/{department_id}/role-template` |
 | FR-ORG-016 | **Onboard nhân viên từ CSV** | Hệ thống phải tạo hàng loạt người dùng trạng thái pending từ tệp CSV nhân sự đã tải lên, không tạo trùng email trong cùng doanh nghiệp; API đã có, giao diện /p2 chưa dùng. | Could | Một phần | `POST /enterprise-users/onboard-from-csv` |
-| FR-ORG-017 | **Xem và sửa cài đặt doanh nghiệp** | Hệ thống phải trả cài đặt của doanh nghiệp cho mọi vai trò và chỉ cho MANAGER sửa theme, consent_external_ai, notification_email, branding_logo_url, branding_accent_color. | Must | Đã có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java` |
-| FR-ORG-018 | **Thương hiệu doanh nghiệp** | Hệ thống phải cho doanh nghiệp đặt logo, màu, khẩu hiệu trang đăng nhập và tên người gửi email; backend mới lưu URL logo và màu nhấn qua cài đặt, còn màn hình /p2/branding gọi /api/v1/branding chưa tồn tại. | Should | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java` |
+| FR-ORG-017 | **Xem và sửa cài đặt doanh nghiệp** | Hệ thống phải trả cài đặt của doanh nghiệp cho mọi vai trò và chỉ cho MANAGER sửa theme, consent_external_ai, notification_email, branding_logo_url, branding_accent_color. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| FR-ORG-018 | **Thương hiệu doanh nghiệp** | Hệ thống phải cho doanh nghiệp đặt logo, màu, khẩu hiệu trang đăng nhập và tên người gửi email; backend mới lưu URL logo và màu nhấn qua cài đặt, còn màn hình /p2/branding gọi /api/v1/branding chưa tồn tại. | Should | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-ORG-019 | **Mẫu email theo thương hiệu** | Hệ thống phải cho sửa tiêu đề, nội dung các mẫu email và gửi thử; hiện chỉ có màn hình khung với danh sách mẫu viết cứng, chưa có backend. | Could | Chưa có | `frontend/components/p2/templates/74-branding-email.tsx` |
-| FR-ORG-020 | **Xem gói cước và mức dùng** | Hệ thống phải trả gói hiện tại, mức dùng tháng này, dự báo cuối tháng, cờ cảnh báo 80% và 95%, và yêu cầu nâng cấp đang chờ; backend đã có, màn hình /p2/subscription/quota-screen gọi /api/v1/subscription/* chưa tồn tại. | Must | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java` |
-| FR-ORG-021 | **Gửi yêu cầu nâng cấp gói** | Hệ thống phải ghi nhận yêu cầu nâng cấp của MANAGER khi gói đích tồn tại, khác gói hiện tại và chưa có yêu cầu nào đang chờ; backend đã có, màn hình /p2/subscription/upgrade gọi /api/v1/subscription/upgrade chưa tồn tại. | Should | Một phần | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSubscriptionController.java` |
+| FR-ORG-020 | **Xem gói cước và mức dùng** | Hệ thống phải trả gói hiện tại, mức dùng tháng này, dự báo cuối tháng, cờ cảnh báo 80% và 95%, và yêu cầu nâng cấp đang chờ; backend đã có, màn hình /p2/subscription/quota-screen gọi /api/v1/subscription/* chưa tồn tại. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java` (đã gỡ, xem commit `20003d49d6e3`) |
+| FR-ORG-021 | **Gửi yêu cầu nâng cấp gói** | Hệ thống phải ghi nhận yêu cầu nâng cấp của MANAGER khi gói đích tồn tại, khác gói hiện tại và chưa có yêu cầu nào đang chờ; backend đã có, màn hình /p2/subscription/upgrade gọi /api/v1/subscription/upgrade chưa tồn tại. | Should | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSubscriptionController.java` (đã gỡ, xem commit `20003d49d6e3`) |
 | FR-ORG-022 | **Danh mục mẫu ngành** | Hệ thống phải liệt kê các mẫu ngành và trả chi tiết một ngành gồm phòng ban mẫu, workflow gợi ý, KPI, lược đồ dữ liệu và quyền theo vai trò. | Should | Đã có | `GET /industries/{industry_id}` |
 | FR-ORG-023 | **Khởi tạo tổ chức theo ngành** | Hệ thống phải tạo phòng ban và workflow lõi của mẫu ngành cho doanh nghiệp, hỗ trợ chạy thử không ghi dữ liệu và bỏ qua phòng ban không bắt buộc. | Should | Đã có | `POST /enterprises/{enterprise_id}/bootstrap-from-industry` |
 | FR-ORG-024 | **Kiểm tra trạng thái bootstrap** | Hệ thống phải cho biết doanh nghiệp đã bootstrap chưa và theo ngành nào; endpoint đã có ở ai-orchestrator nhưng gateway chưa định tuyến đường dẫn này và chưa có màn hình dùng. | Could | Một phần | `GET /enterprises/{enterprise_id}/bootstrap-status` |
@@ -332,17 +332,17 @@ Mỗi use case có luồng chính, luồng phụ và luồng ngoại lệ. Ca ki
 | FR-ORG-008 | Tạo phòng ban | Đã có | UC-ORG-03 | `/p2/departments` | 4 |
 | FR-ORG-009 | Sửa và ngừng phòng ban | Chưa có | **chưa có use case** | — | — |
 | FR-ORG-010 | Liệt kê người dùng doanh nghiệp | Đã có | UC-ORG-05 | `/p2/users/manager` | 6 |
-| FR-ORG-011 | Mời người dùng qua email | Đã có | UC-ORG-04 | `/p2/users/invite` | 6 |
-| FR-ORG-012 | Đổi vai trò và trạng thái | Đã có | UC-ORG-05 | `/p2/users/manager` | 6 |
-| FR-ORG-013 | Xoá mềm người dùng | Đã có | UC-ORG-05 | `/p2/users/manager` | 6 |
+| FR-ORG-011 | Mời người dùng qua email | Một phần | UC-ORG-04 | `/p2/users/invite` | 6 |
+| FR-ORG-012 | Đổi vai trò và trạng thái | Một phần | UC-ORG-05 | `/p2/users/manager` | 6 |
+| FR-ORG-013 | Xoá mềm người dùng | Chưa có | UC-ORG-05 | `/p2/users/manager` | 6 |
 | FR-ORG-014 | Trang chi tiết người dùng | Chưa có | **chưa có use case** | — | — |
 | FR-ORG-015 | Gợi ý vai trò theo phòng ban | Một phần | UC-ORG-05 | `/p2/users/manager` | 6 |
 | FR-ORG-016 | Onboard nhân viên từ CSV | Một phần | **chưa có use case** | — | — |
-| FR-ORG-017 | Xem và sửa cài đặt doanh nghiệp | Đã có | UC-ORG-07 | `/p2/settings` | 5 |
-| FR-ORG-018 | Thương hiệu doanh nghiệp | Một phần | UC-ORG-07 | `/p2/settings` | 5 |
+| FR-ORG-017 | Xem và sửa cài đặt doanh nghiệp | Chưa có | UC-ORG-07 | `/p2/settings` | 5 |
+| FR-ORG-018 | Thương hiệu doanh nghiệp | Chưa có | UC-ORG-07 | `/p2/settings` | 5 |
 | FR-ORG-019 | Mẫu email theo thương hiệu | Chưa có | **chưa có use case** | — | — |
-| FR-ORG-020 | Xem gói cước và mức dùng | Một phần | UC-ORG-08 | `/p2/subscription/quota-screen`<br>`/p2/subscription/upgrade` | 6 |
-| FR-ORG-021 | Gửi yêu cầu nâng cấp gói | Một phần | UC-ORG-08 | `/p2/subscription/quota-screen`<br>`/p2/subscription/upgrade` | 6 |
+| FR-ORG-020 | Xem gói cước và mức dùng | Chưa có | UC-ORG-08 | `/p2/subscription/quota-screen`<br>`/p2/subscription/upgrade` | 6 |
+| FR-ORG-021 | Gửi yêu cầu nâng cấp gói | Chưa có | UC-ORG-08 | `/p2/subscription/quota-screen`<br>`/p2/subscription/upgrade` | 6 |
 | FR-ORG-022 | Danh mục mẫu ngành | Đã có | UC-ORG-06 | `/p2/onboarding/bootstrap-preview` | 6 |
 | FR-ORG-023 | Khởi tạo tổ chức theo ngành | Đã có | UC-ORG-06 | `/p2/onboarding/bootstrap-preview` | 6 |
 | FR-ORG-024 | Kiểm tra trạng thái bootstrap | Một phần | UC-ORG-06 | `/p2/onboarding/bootstrap-preview` | 6 |

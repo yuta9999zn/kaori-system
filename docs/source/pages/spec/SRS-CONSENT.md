@@ -119,7 +119,7 @@ Mã lỗi mới, theo [[page:ERR-LOG]]: `POLICY.CONSENT_REQUIRED` (lớp `forbid
 | Phát hành phiên bản ở cổng quản trị | S2 |
 | Rút lại sự đồng ý, xuất bằng chứng | S3 |
 
-Tính năng nằm ở lớp xác thực nên được cài đặt một lần trong bản Rust, không cài vào auth-service Java sắp bị xoá. Nếu cần bật sớm trên hệ thống hiện tại, đó là một change request riêng.
+Tính năng nằm ở lớp xác thực nên được cài đặt một lần trong bản Rust, không cài vào auth-service Java (đã xoá ngày 23/11/2026). Nếu cần bật sớm trên hệ thống hiện tại, đó là một change request riêng.
 
 ## 9. Câu hỏi mở
 

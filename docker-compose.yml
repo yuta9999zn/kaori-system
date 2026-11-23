@@ -56,58 +56,6 @@ services:
       timeout: 3s
       retries: 5
 
-  zookeeper:
-    image: confluentinc/cp-zookeeper:7.5.0
-    # Tự dậy lại sau khi Docker/WSL bị tắt ngang (container thoát mã 255).
-    restart: unless-stopped
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-    volumes:
-      - zookeeper_data:/var/lib/zookeeper/data
-      # Log giao dịch của ZooKeeper PHẢI bền như thư mục data. Trước đây nó
-      # nằm ở volume ẩn danh, mất mỗi lần container bị tạo lại → ZooKeeper
-      # quên topic, Kafka tự tạo lại với topic ID mới, lệch với
-      # partition.metadata trên kafka_data → __consumer_offsets mất leader,
-      # orchestrator kẹt "Marking the coordinator dead" mãi (13/11/2026).
-      - zookeeper_log:/var/lib/zookeeper/log
-
-  kafka:
-    image: confluentinc/cp-kafka:7.5.0
-    # Sau khi tắt ngang, znode tạm /brokers/ids/1 của phiên cũ còn sống tới
-    # hết session timeout của ZooKeeper; Kafka dậy sớm hơn thì chết vì
-    # NodeExistsException. Tự khởi động lại = tự thử lại sau timeout đó.
-    restart: unless-stopped
-    depends_on:
-      - zookeeper
-    environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
-    ports:
-      - "29092:29092"
-    volumes:
-      - kafka_data:/var/lib/kafka/data
-    healthcheck:
-      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "kafka:9092"]
-      interval: 15s
-      timeout: 10s
-      retries: 5
-
-  kafka-ui:
-    image: provectuslabs/kafka-ui:latest
-    depends_on:
-      - kafka
-    environment:
-      KAFKA_CLUSTERS_0_NAME: kaori
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
-    ports:
-      - "8085:8080"
-
   ollama:
     image: ollama/ollama:latest
     volumes:
@@ -132,115 +80,6 @@ services:
   # Application Services
   # ============================================================
 
-  api-gateway:
-    build: ./services/api-gateway
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    environment:
-      SPRING_R2DBC_URL: r2dbc:postgresql://postgres:5432/kaori
-      SPRING_R2DBC_USERNAME: kaori_app
-      SPRING_R2DBC_PASSWORD: ${KAORI_APP_PASSWORD:-kaori_app_password}
-      SPRING_REDIS_HOST: redis
-      REDIS_HOST: redis
-      # Trần đọc của gateway. PHẢI luôn lớn hơn mọi trần LLM trong request
-      # path phía sau (KAORI_INSIGHTS_LLM_DEADLINE_S…) — xem ghi chú trong
-      # api-gateway/src/main/resources/application.yml.
-      GATEWAY_RESPONSE_TIMEOUT: ${GATEWAY_RESPONSE_TIMEOUT:-30s}
-      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
-      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:3000}
-      AUTH_SERVICE_URL: http://auth-service:8091
-      DATA_PIPELINE_URL: http://data-pipeline:8092
-      AI_ORCHESTRATOR_URL: http://ai-orchestrator:8093
-      RATE_LIMIT_JWT_PER_MIN: ${RATE_LIMIT_JWT_PER_MIN:-60}
-      RATE_LIMIT_IP_PER_MIN: ${RATE_LIMIT_IP_PER_MIN:-300}
-    ports:
-      - "8080:8080"
-    # B3 PR #9 — bounded heap (-Xmx400m in Dockerfile) + ~200m non-heap
-    # leaves room for ~768m total. CPU cap of 1.0 lets the gateway burst
-    # but prevents one wedged route from monopolising the host.
-    deploy:
-      resources:
-        limits:
-          memory: 768M
-          cpus: "1.0"
-    healthcheck:
-      # eclipse-temurin:21-jre-alpine ships nc but not curl/python.
-      # /health is proxied to auth-service so a HTTP probe would return
-      # 500 whenever a downstream is down — TCP listen check is what
-      # we actually want here ("the gateway itself is accepting").
-      test: ["CMD", "nc", "-z", "localhost", "8080"]
-      interval: 30s
-
-  auth-service:
-    build: ./services/auth-service
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      notification-service:
-        condition: service_healthy
-    environment:
-      NOTIFICATION_SERVICE_URL: http://notification-service:8094
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kaori
-      SPRING_DATASOURCE_USERNAME: kaori_app
-      SPRING_DATASOURCE_PASSWORD: ${KAORI_APP_PASSWORD:-kaori_app_password}
-      # 3.2.a — Flyway runs DDL (creates flyway_schema_history) which kaori_app
-      # is not granted (SELECT/INSERT/UPDATE only — see migration 008). Use the
-      # superuser for the bootstrap path so the runtime app stays on kaori_app.
-      # Spring Boot inherits spring.flyway.url from spring.datasource.url; only
-      # user/password need overriding.
-      SPRING_FLYWAY_USER: ${SPRING_FLYWAY_USER:-kaori}
-      SPRING_FLYWAY_PASSWORD: ${SPRING_FLYWAY_PASSWORD:-${POSTGRES_PASSWORD:-kaori_dev_password}}
-      SPRING_REDIS_HOST: redis
-      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
-      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
-      JWT_ACCESS_TOKEN_TTL_MINUTES: ${JWT_ACCESS_TOKEN_TTL_MINUTES:-15}
-      JWT_REFRESH_TOKEN_TTL_DAYS: ${JWT_REFRESH_TOKEN_TTL_DAYS:-7}
-      # MFA at-rest key. Empty default = deterministic dev key + WARN log.
-      # Production deployments MUST set both KAORI_MFA_KEY and
-      # SPRING_PROFILES_ACTIVE=production — auth-service then refuses to
-      # start when the key is missing. See CLAUDE.md §15.
-      KAORI_MFA_KEY: ${KAORI_MFA_KEY:-}
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
-      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      # P2-AUTH-001 SSO — shared secret with ai-orchestrator for the
-      # /p2/auth/sso/exchange-info handshake. Spring maps this env var
-      # to property `kaori.internal-svc-token` via the standard
-      # relaxed-binding rules (UPPER_SNAKE_CASE → kebab-case).
-      # KAORI_ORCHESTRATOR_BASE_URL likewise maps to
-      # `kaori.orchestrator-base-url`.
-      KAORI_INTERNAL_SVC_TOKEN: ${KAORI_INTERNAL_SVC_TOKEN:-}
-      KAORI_ORCHESTRATOR_BASE_URL: ${KAORI_ORCHESTRATOR_BASE_URL:-http://ai-orchestrator:8093}
-      # K-18 Vault wiring (auth-service side)
-      VAULT_ADDR:  ${VAULT_ADDR:-http://vault:8200}
-      VAULT_TOKEN: ${VAULT_TOKEN:-${KAORI_VAULT_DEV_TOKEN:-kaori-dev-root}}
-      KAORI_PROFILE: ${KAORI_PROFILE:-dev}
-      # Dev env: many migrations were applied manually outside Flyway
-      # (the dev DB pre-dates Flyway adoption for migs 042+). Repair
-      # syncs the history checksums to whatever the JAR ships. Production
-      # uses Flyway from day 1 so repair is a no-op there.
-      SPRING_FLYWAY_REPAIR_ON_MIGRATE: ${SPRING_FLYWAY_REPAIR_ON_MIGRATE:-true}
-      SPRING_FLYWAY_VALIDATE_ON_MIGRATE: ${SPRING_FLYWAY_VALIDATE_ON_MIGRATE:-false}
-    ports:
-      - "8091:8091"
-    # B3 PR #9 — same memory budget as api-gateway (Spring Boot baseline).
-    # auth-service does more allocation per request (BCrypt, JPA) so we
-    # don't shrink the cap further; lower if pilot host is tight.
-    deploy:
-      resources:
-        limits:
-          memory: 768M
-          cpus: "1.0"
-
   data-pipeline:
     # A1 — repo-root context so the image bakes config/etl/utils/kafka-schemas
     # (self-contained for cloud). Mounts below still override for dev hot-reload.
@@ -249,8 +88,6 @@ services:
       dockerfile: services/data-pipeline/Dockerfile
     depends_on:
       postgres:
-        condition: service_healthy
-      kafka:
         condition: service_healthy
       notification-service:
         condition: service_healthy
@@ -266,7 +103,6 @@ services:
       - kaori-blobs:/app/object-store
     environment:
       DATABASE_URL: postgresql://kaori_app:${KAORI_APP_PASSWORD:-kaori_app_password}@postgres:5432/kaori
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       REDIS_URL: redis://redis:6379
       BLOB_STORE_BACKEND: ${BLOB_STORE_BACKEND:-local}
       BLOB_STORE_PATH: /app/object-store
@@ -303,8 +139,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      kafka:
-        condition: service_healthy
       llm-gateway:
         condition: service_healthy
     volumes:
@@ -316,7 +150,6 @@ services:
       - kaori-blobs:/app/object-store
     environment:
       DATABASE_URL: postgresql://kaori_app:${KAORI_APP_PASSWORD:-kaori_app_password}@postgres:5432/kaori
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       REDIS_URL: redis://redis:6379
       BLOB_STORE_BACKEND: ${BLOB_STORE_BACKEND:-local}
       BLOB_STORE_PATH: /app/object-store
@@ -332,9 +165,6 @@ services:
       # máy pilot CPU 7B prefill chậm → .env đặt 180 (narrative có sinh xong
       # ở gateway nhưng orchestrator vứt vì quá 35s).
       NARRATIVE_TIMEOUT_S: ${NARRATIVE_TIMEOUT_S:-35}
-      # Trần chờ Kafka ack khi phát event (NotLeader retry vô hạn sau
-      # broker restart từng treo analysis run — emit giờ bỏ event + log).
-      KAFKA_EMIT_TIMEOUT_S: ${KAFKA_EMIT_TIMEOUT_S:-10}
       # Watchdog run mồ côi: ngưỡng phút coi là kẹt + chu kỳ sweep.
       ANALYSIS_RUN_STALE_MIN: ${ANALYSIS_RUN_STALE_MIN:-30}
       ANALYSIS_WATCHDOG_INTERVAL_S: ${ANALYSIS_WATCHDOG_INTERVAL_S:-300}
@@ -474,11 +304,9 @@ services:
       # client bundle). Without this the bundle bakes the Dockerfile's localhost
       # default and a cloud deploy's browser calls the wrong host.
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
-    depends_on:
-      - api-gateway
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8090}
     environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8090}
     ports:
       - "3000:3000"
     # B3 PR #9 — Next.js production server.
@@ -501,22 +329,6 @@ services:
       - ./infrastructure/prometheus/alerts.yml:/etc/prometheus/alerts.yml
     ports:
       - "9090:9090"
-
-  # Phase 2 #6 (B2 PR #5) — Kafka exporter for Prometheus.
-  # Connects to the broker over the in-cluster network and exposes
-  # JMX + consumer-group lag metrics on /metrics:9308. The pilot
-  # alerts.yml escalates kafka_consumergroup_lag > 500 (warn) /
-  # > 5000 (page).
-  kafka-exporter:
-    image: danielqsj/kafka-exporter:latest
-    command:
-      - "--kafka.server=kafka:9092"
-      - "--web.listen-address=:9308"
-    depends_on:
-      kafka:
-        condition: service_healthy
-    ports:
-      - "9308:9308"
 
   # Phase 2 #5 — Tempo single-node tracing backend. Receives OTLP HTTP
   # spans from every Java + Python service. 24h retention to keep the
@@ -553,19 +365,9 @@ services:
     ports:
       - "3001:3000"
 
-  swagger-ui:
-    image: swaggerapi/swagger-ui
-    environment:
-      SWAGGER_JSON_URL: http://localhost:8080/v3/api-docs
-    ports:
-      - "8082:8080"
-
 volumes:
   postgres_data:
   redis_data:
-  kafka_data:
-  zookeeper_data:
-  zookeeper_log:
   tempo_data:
   ollama_data:
   grafana_data:

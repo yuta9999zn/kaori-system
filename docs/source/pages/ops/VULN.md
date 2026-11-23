@@ -28,5 +28,7 @@ Mỗi lớp nêu cách tấn công, kiểm soát hiện có, và phần phải d
 | Khoảng trống | Ghi chú |
 |---|---|
 | Chưa có kiểm thử xâm nhập do bên độc lập thực hiện | Cần trước khi có khách production |
+| Giới hạn tần suất đăng nhập đếm trong bộ nhớ từng tiến trình (VC-10): chạy N bản thì ngưỡng gấp N, đặt lại khi triển khai | Chuyển sang cổng `Cache` (Redis) trước khi chạy nhiều bản ở production ([[page:BASE]] mục 9.2) |
+| Kẻ biết email khoá tạm được tài khoản người khác (khoá sau 5 lần sai) | Cần khoá theo cặp IP và tài khoản hoặc khoá tăng dần ([[page:BASE]] mục 7) |
 | Chưa có quy trình ứng phó sự cố an ninh bằng văn bản | Bổ sung vào [[page:ROLLOUT]] |
 | Xác thực nhiều lớp cho người dùng doanh nghiệp là tuỳ chọn | Product Owner quyết định có bắt buộc với vai `MANAGER` không |

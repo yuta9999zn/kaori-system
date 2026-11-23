@@ -2,11 +2,11 @@
 code: VULN
 title: "Danh mục lỗ hổng theo lớp tấn công"
 doc_type: security
-version: 0.1.0
+version: 0.2.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-24
 source: docs/source/pages/ops/VULN.md
-hash: sha256:d12c39772cb21ed26d8c35feb145a8600865017285bec0d4038341a1e39a0706
+hash: sha256:ca0bd6f92e0737a1b7582340cf060fe8c5caf1714c5b2f827d20c3e6c32c919d
 ---
 
 # Danh mục lỗ hổng theo lớp tấn công
@@ -34,5 +34,7 @@ Mỗi lớp nêu cách tấn công, kiểm soát hiện có, và phần phải d
 | Khoảng trống | Ghi chú |
 |---|---|
 | Chưa có kiểm thử xâm nhập do bên độc lập thực hiện | Cần trước khi có khách production |
+| Giới hạn tần suất đăng nhập đếm trong bộ nhớ từng tiến trình (VC-10): chạy N bản thì ngưỡng gấp N, đặt lại khi triển khai | Chuyển sang cổng `Cache` (Redis) trước khi chạy nhiều bản ở production ([BASE](BASE.md) mục 9.2) |
+| Kẻ biết email khoá tạm được tài khoản người khác (khoá sau 5 lần sai) | Cần khoá theo cặp IP và tài khoản hoặc khoá tăng dần ([BASE](BASE.md) mục 7) |
 | Chưa có quy trình ứng phó sự cố an ninh bằng văn bản | Bổ sung vào [ROLLOUT](ROLLOUT.md) |
 | Xác thực nhiều lớp cho người dùng doanh nghiệp là tuỳ chọn | Product Owner quyết định có bắt buộc với vai `MANAGER` không |

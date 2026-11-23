@@ -15,6 +15,7 @@ use tower::ServiceExt;
 fn cfg() -> HttpConfig {
     HttpConfig {
         request_timeout: Duration::from_secs(5),
+        cors_origins: Vec::new(),
     }
 }
 

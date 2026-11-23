@@ -2,11 +2,11 @@
 code: ERR-LOG
 title: "Xử lý exception và ghi log"
 doc_type: architecture
-version: 0.10.0
+version: 0.11.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-11-24
 source: docs/source/pages/architecture/ERR-LOG.md
-hash: sha256:80eb3dfa4a78488474f851de96977184a74c884484484da79d9da49303b9766c
+hash: sha256:140b9df40eaf3a921f19d4a8e9428d40ee0cdea9cc622e961374cee0f194447e
 ---
 
 # Xử lý exception và ghi log
@@ -233,5 +233,6 @@ Giao diện dịch thông báo theo các mã dưới đây ([BASE](BASE.md) mụ
 | `IDEMPOTENCY.OUTCOME_UNKNOWN` | `conflict` | Lần gửi trước không rõ đã hoàn tất chưa; không chạy lại, dùng khoá mới nếu cần làm lại |
 | `HTTP.BODY_READ_FAILED` | `validation` (400) | Không đọc được thân request (khách ngắt kết nối giữa chừng) |
 | `PAGE.CURSOR_INVALID` | `validation` | Con trỏ phân trang hỏng |
-| `HTTP.BODY_TOO_LARGE` | `validation` (413) | Thân request quá 1 MiB ở route chống gửi trùng |
+| `HTTP.BODY_TOO_LARGE` | `validation` (413) | Thân request quá lớn: 64 KB ở `/auth/*`, 1 MiB ở route chống gửi trùng |
+| `AUTH.RATE_LIMITED` | `rate_limited` (429) | Một địa chỉ IP gửi quá nhiều request tới đăng nhập, MFA, làm mới token hoặc nhận lời mời; có `Retry-After` |
 | `HTTP.INVALID_PATH`, `HTTP.INVALID_QUERY` | `validation` (400) | Tham số trên đường dẫn hoặc truy vấn sai kiểu; dùng `ApiPath`, `ApiQuery` của `kaori-http` |

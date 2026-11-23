@@ -106,6 +106,7 @@ async fn fixture() -> Fixture {
     let app = kaori_server::app(
         HttpConfig {
             request_timeout: Duration::from_secs(30),
+            cors_origins: Vec::new(),
         },
         state,
     );
@@ -129,7 +130,7 @@ impl Fixture {
 
     async fn call(&self, method: Method, path: &str, token: Option<&str>, body: Option<Value>) -> (StatusCode, Value) {
         // Route nghiệp vụ đòi Idempotency-Key cho POST (K-13): mỗi lần gọi một khoá mới.
-        let key = (method == Method::POST && !path.starts_with("/auth/")).then(|| Uuid::now_v7().to_string());
+        let key = (method == Method::POST && !path.starts_with("/api/v1/auth/")).then(|| Uuid::now_v7().to_string());
         let (status, v, _) = self.raw(method, path, token, body, key.as_deref()).await;
         (status, v.get("data").cloned().unwrap_or(v))
     }
@@ -188,7 +189,7 @@ impl Fixture {
         let (s, v) = self
             .call(
                 Method::GET,
-                &format!("/auth/policies/current?audience={audience}"),
+                &format!("/api/v1/auth/policies/current?audience={audience}"),
                 None,
                 None,
             )
@@ -203,7 +204,7 @@ impl Fixture {
     async fn accept(&self, token: &str, password: &str, policies: &[Value]) -> (String, String) {
         let (s, v) = self
             .post(
-                "/auth/invitations/accept",
+                "/api/v1/auth/invitations/accept",
                 None,
                 json!({ "token": token, "password": password, "accepted_policy_versions": policies }),
             )
@@ -215,16 +216,20 @@ impl Fixture {
     /// Bật MFA rồi làm mới token: trả access token đã qua MFA.
     async fn enable_mfa(&self, access: &str, refresh: &str, password: &str) -> String {
         let (s, v) = self
-            .post("/auth/mfa/enroll", Some(access), json!({ "password": password }))
+            .post("/api/v1/auth/mfa/enroll", Some(access), json!({ "password": password }))
             .await;
         assert_eq!(s, StatusCode::OK, "{v}");
         let secret = b32decode(v["secret"].as_str().unwrap_or_default());
         let (s, v) = self
-            .post("/auth/mfa/confirm", Some(access), json!({ "code": totp(&secret) }))
+            .post(
+                "/api/v1/auth/mfa/confirm",
+                Some(access),
+                json!({ "code": totp(&secret) }),
+            )
             .await;
         assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
         let (s, v) = self
-            .post("/auth/refresh", None, json!({ "refresh_token": refresh }))
+            .post("/api/v1/auth/refresh", None, json!({ "refresh_token": refresh }))
             .await;
         assert_eq!(s, StatusCode::OK, "{v}");
         str_of(&v["access_token"])
@@ -281,7 +286,7 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
     let (ops, ops_refresh) = f.accept(&invite.token, &pw_ops, &[]).await;
     let (s, v) = f
         .post(
-            "/auth/invitations/accept",
+            "/api/v1/auth/invitations/accept",
             None,
             json!({ "token": invite.token, "password": pw_ops }),
         )
@@ -292,14 +297,14 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
         "lời mời chỉ dùng một lần"
     );
     // D9: chưa qua MFA thì chưa dùng được cổng quản trị.
-    let (s, v) = f.get("/platform/workspaces", &ops).await;
+    let (s, v) = f.get("/api/v1/platform/workspaces", &ops).await;
     assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "AUTH.MFA_REQUIRED"));
     let ops = f.enable_mfa(&ops, &ops_refresh, &pw_ops).await;
 
     // 2. Phát hành hai văn bản bắt buộc; chính người phát hành cũng phải đồng ý.
     let (s, v) = f
         .post(
-            "/platform/policies/versions",
+            "/api/v1/platform/policies/versions",
             Some(&ops),
             json!({ "versions": [
                 { "document": "terms", "version": "1.0", "language": "vi", "body_md": "Điều khoản sử dụng Kaori, bản 1.0." },
@@ -308,13 +313,13 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
         )
         .await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
-    let (s, v) = f.get("/platform/workspaces", &ops).await;
+    let (s, v) = f.get("/api/v1/platform/workspaces", &ops).await;
     assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "POLICY.CONSENT_REQUIRED"));
     let policies = f.current_policies("enterprise").await;
     assert_eq!(policies.len(), 2);
     let (s, _) = f
         .post(
-            "/auth/policies/consent",
+            "/api/v1/auth/policies/consent",
             Some(&ops),
             json!({ "accepted_policy_versions": policies }),
         )
@@ -324,7 +329,7 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
     // 3. Tổ chức: workspace, công ty mẹ ở Việt Nam, công ty con ở Nhật, chi nhánh, phòng ban.
     let (s, v) = f
         .post(
-            "/platform/workspaces",
+            "/api/v1/platform/workspaces",
             Some(&ops),
             json!({ "name": "Tập đoàn Sông Hồng" }),
         )
@@ -333,7 +338,7 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
     let ws = str_of(&v["id"]);
     let (s, v) = f
         .post(
-            &format!("/platform/workspaces/{ws}/enterprises"),
+            &format!("/api/v1/platform/workspaces/{ws}/enterprises"),
             Some(&ops),
             json!({ "legal_name": "Công ty CP Sông Hồng", "tax_code": "0101234567", "country_code": "vn", "base_currency": "vnd" }),
         )
@@ -342,7 +347,7 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
     let parent = str_of(&v["id"]);
     let (s, v) = f
         .post(
-            &format!("/platform/workspaces/{ws}/enterprises"),
+            &format!("/api/v1/platform/workspaces/{ws}/enterprises"),
             Some(&ops),
             json!({ "legal_name": "Song Hong Japan KK", "country_code": "JP", "base_currency": "JPY",
                     "locale": "ja-JP", "timezone": "Asia/Tokyo", "parent_enterprise_id": parent }),
@@ -352,7 +357,7 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
     let jp = str_of(&v["id"]);
     let (s, v) = f
         .post(
-            &format!("/platform/enterprises/{parent}/branches"),
+            &format!("/api/v1/platform/enterprises/{parent}/branches"),
             Some(&ops),
             json!({ "code": "HN", "name": "Chi nhánh Hà Nội" }),
         )
@@ -360,14 +365,16 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
     assert_eq!(s, StatusCode::CREATED, "{v}");
     let (s, v) = f
         .post(
-            &format!("/platform/enterprises/{parent}/departments"),
+            &format!("/api/v1/platform/enterprises/{parent}/departments"),
             Some(&ops),
             json!({ "code": "FIN", "name": "Tài chính" }),
         )
         .await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
     let finance = str_of(&v["id"]);
-    let (_, list) = f.get(&format!("/platform/workspaces/{ws}/enterprises"), &ops).await;
+    let (_, list) = f
+        .get(&format!("/api/v1/platform/workspaces/{ws}/enterprises"), &ops)
+        .await;
     assert_eq!(list.as_array().map(Vec::len), Some(2));
     assert_eq!(
         f.count("SELECT count(*) FROM branches WHERE is_headquarters").await,
@@ -378,7 +385,7 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
     // 4. Mời người quản lý đầu tiên; người đó nhận lời mời, đồng ý chính sách, vào thẳng.
     let (s, v) = f
         .post(
-            &format!("/platform/workspaces/{ws}/invitations"),
+            &format!("/api/v1/platform/workspaces/{ws}/invitations"),
             Some(&ops),
             json!({ "email": "Lan.Tran@SongHong.vn", "display_name": "Trần Lan", "role": "MANAGER", "enterprise_id": parent }),
         )
@@ -392,17 +399,17 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
         2,
         "sự đồng ý ghi cùng giao dịch với việc kích hoạt tài khoản"
     );
-    let (s, me) = f.get("/auth/me", &mgr).await;
+    let (s, me) = f.get("/api/v1/auth/me", &mgr).await;
     assert_eq!(s, StatusCode::OK, "{me}");
     assert_eq!(me["grants"][0]["role"], "MANAGER");
-    let (s, users) = f.get("/org/users", &mgr).await;
+    let (s, users) = f.get("/api/v1/org/users", &mgr).await;
     assert_eq!(s, StatusCode::OK, "{users}");
     assert_eq!(users[0]["email"], "lan.tran@songhong.vn");
 
     // 5. Người quản lý mời nhân viên vào phòng tài chính.
     let (s, v) = f
         .post(
-            "/org/invitations",
+            "/api/v1/org/invitations",
             Some(&mgr),
             json!({ "email": "minh@songhong.vn", "display_name": "Lê Minh", "role": "OPERATOR", "department_id": finance }),
         )
@@ -410,11 +417,11 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
     assert_eq!(s, StatusCode::CREATED, "{v}");
     let staff_id = str_of(&v["user_id"]);
     let (staff, staff_refresh) = f.accept(&str_of(&v["invitation"]["token"]), &pw_staff, &policies).await;
-    let (s, v) = f.get("/org/users", &staff).await;
+    let (s, v) = f.get("/api/v1/org/users", &staff).await;
     assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "AUTH.PERMISSION_DENIED"));
     let (s, v) = f
         .post(
-            "/org/invitations",
+            "/api/v1/org/invitations",
             Some(&staff),
             json!({ "email": "ban@songhong.vn", "display_name": "Bạn của Minh", "role": "MANAGER" }),
         )
@@ -427,7 +434,7 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
     // Công ty con ở Nhật không thuộc phạm vi của người quản lý này.
     let (s, v) = f
         .post(
-            "/org/invitations",
+            "/api/v1/org/invitations",
             Some(&mgr),
             json!({ "email": "kenji@songhong.jp", "display_name": "Kenji", "role": "VIEWER", "enterprise_id": jp }),
         )
@@ -438,22 +445,22 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
     let (s, v) = f
         .call(
             Method::DELETE,
-            &format!("/org/users/{staff_id}/grants/{parent}"),
+            &format!("/api/v1/org/users/{staff_id}/grants/{parent}"),
             Some(&mgr),
             None,
         )
         .await;
     assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
-    let (s, v) = f.get("/auth/me", &staff).await;
+    let (s, v) = f.get("/api/v1/auth/me", &staff).await;
     assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.TOKEN_STALE"));
     let (s, v) = f
-        .post("/auth/refresh", None, json!({ "refresh_token": staff_refresh }))
+        .post("/api/v1/auth/refresh", None, json!({ "refresh_token": staff_refresh }))
         .await;
     assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "AUTH.NO_ENTERPRISE_ACCESS"));
     let (s, v) = f
         .call(
             Method::DELETE,
-            &format!("/org/users/{manager_id}/grants/{parent}"),
+            &format!("/api/v1/org/users/{manager_id}/grants/{parent}"),
             Some(&mgr),
             None,
         )
@@ -478,12 +485,12 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
     let (a, r) = f.accept(&invite.token, &pw, &[]).await;
     let root = f.enable_mfa(&a, &r, &pw).await;
     let (_, v) = f
-        .post("/platform/workspaces", Some(&root), json!({ "name": "Khách A" }))
+        .post("/api/v1/platform/workspaces", Some(&root), json!({ "name": "Khách A" }))
         .await;
     let ws = str_of(&v["id"]);
     let (_, v) = f
         .post(
-            &format!("/platform/workspaces/{ws}/enterprises"),
+            &format!("/api/v1/platform/workspaces/{ws}/enterprises"),
             Some(&root),
             json!({ "legal_name": "Công ty A", "country_code": "VN", "base_currency": "VND" }),
         )
@@ -493,7 +500,7 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
     // Một ADMIN chưa được gán workspace nào.
     let (s, v) = f
         .post(
-            "/platform/admins/invitations",
+            "/api/v1/platform/admins/invitations",
             Some(&root),
             json!({ "email": "csm@kaori.vn", "display_name": "Chăm sóc khách", "role": "ADMIN" }),
         )
@@ -502,17 +509,19 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
     let admin_id = str_of(&v["admin_id"]);
     let (a, r) = f.accept(&str_of(&v["invitation"]["token"]), &pw, &[]).await;
     let admin = f.enable_mfa(&a, &r, &pw).await;
-    let (s, v) = f.get("/platform/workspaces", &admin).await;
+    let (s, v) = f.get("/api/v1/platform/workspaces", &admin).await;
     assert_eq!(
         (s, v.clone()),
         (StatusCode::OK, json!([])),
         "chưa gán thì không thấy workspace nào"
     );
-    let (s, v) = f.get(&format!("/platform/workspaces/{ws}/enterprises"), &admin).await;
+    let (s, v) = f
+        .get(&format!("/api/v1/platform/workspaces/{ws}/enterprises"), &admin)
+        .await;
     assert_eq!((s, code(&v)), (StatusCode::NOT_FOUND, "WORKSPACE.NOT_FOUND"));
     let (s, v) = f
         .post(
-            "/platform/admins/invitations",
+            "/api/v1/platform/admins/invitations",
             Some(&admin),
             json!({ "email": "x@kaori.vn", "display_name": "X", "role": "ADMIN" }),
         )
@@ -522,21 +531,23 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
     // SUPER_ADMIN gán: ADMIN thấy đúng workspace đó.
     let (s, _) = f
         .post(
-            &format!("/platform/admins/{admin_id}/workspaces"),
+            &format!("/api/v1/platform/admins/{admin_id}/workspaces"),
             Some(&root),
             json!({ "workspace_id": ws }),
         )
         .await;
     assert_eq!(s, StatusCode::NO_CONTENT);
-    let (s, v) = f.get("/platform/workspaces", &admin).await;
+    let (s, v) = f.get("/api/v1/platform/workspaces", &admin).await;
     assert_eq!((s, v[0]["id"].clone()), (StatusCode::OK, json!(ws)));
-    let (s, _) = f.get(&format!("/platform/workspaces/{ws}/enterprises"), &admin).await;
+    let (s, _) = f
+        .get(&format!("/api/v1/platform/workspaces/{ws}/enterprises"), &admin)
+        .await;
     assert_eq!(s, StatusCode::OK);
 
     // Người quản lý quên mật khẩu: ADMIN được gán phát token đặt lại; phiên cũ kết thúc.
     let (_, v) = f
         .post(
-            &format!("/platform/workspaces/{ws}/invitations"),
+            &format!("/api/v1/platform/workspaces/{ws}/invitations"),
             Some(&admin),
             json!({ "email": "giamdoc@khacha.vn", "display_name": "Giám đốc", "role": "MANAGER", "enterprise_id": ent }),
         )
@@ -546,7 +557,7 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
     // D10: tài khoản chưa bật MFA thì nhân viên không nhận được token đặt lại.
     let (s, v) = f
         .post(
-            &format!("/platform/users/{user}/password-reset"),
+            &format!("/api/v1/platform/users/{user}/password-reset"),
             Some(&admin),
             Value::Null,
         )
@@ -555,7 +566,7 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
     let old_access = f.enable_mfa(&old_access, &old_refresh, &pw).await;
     let (s, v) = f
         .post(
-            &format!("/platform/users/{user}/password-reset"),
+            &format!("/api/v1/platform/users/{user}/password-reset"),
             Some(&admin),
             Value::Null,
         )
@@ -564,7 +575,7 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
     let new_pw = format!("Mat-khau-moi-{}", Uuid::now_v7().simple());
     let (s, v) = f
         .post(
-            "/auth/invitations/accept",
+            "/api/v1/auth/invitations/accept",
             None,
             json!({ "token": str_of(&v["token"]), "password": new_pw }),
         )
@@ -574,12 +585,12 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
         (StatusCode::OK, json!("password_reset")),
         "{v}"
     );
-    let (s, v) = f.get("/auth/policies/pending", &old_access).await;
+    let (s, v) = f.get("/api/v1/auth/policies/pending", &old_access).await;
     assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.SESSION_REVOKED"));
     // Mật khẩu mới đúng, nhưng vẫn phải qua MFA: người cầm token không vào được một mình.
     let (s, v) = f
         .post(
-            "/auth/login",
+            "/api/v1/auth/login",
             None,
             json!({ "email": "giamdoc@khacha.vn", "password": new_pw }),
         )
@@ -590,7 +601,7 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
     let (s, _) = f
         .call(
             Method::DELETE,
-            &format!("/platform/admins/{admin_id}/workspaces/{ws}"),
+            &format!("/api/v1/platform/admins/{admin_id}/workspaces/{ws}"),
             Some(&root),
             None,
         )
@@ -598,7 +609,7 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
     assert_eq!(s, StatusCode::NO_CONTENT);
     let (s, v) = f
         .post(
-            &format!("/platform/users/{user}/password-reset"),
+            &format!("/api/v1/platform/users/{user}/password-reset"),
             Some(&admin),
             Value::Null,
         )
@@ -627,7 +638,7 @@ async fn setup_org(f: &Fixture) -> Org {
     let root = f.enable_mfa(&a, &r, &pw).await;
     let (s, v) = f
         .post(
-            "/platform/policies/versions",
+            "/api/v1/platform/policies/versions",
             Some(&root),
             json!({ "versions": [
                 { "document": "terms", "version": "1.0", "language": "vi", "body_md": "Điều khoản." },
@@ -639,19 +650,23 @@ async fn setup_org(f: &Fixture) -> Org {
     let policies = f.current_policies("enterprise").await;
     let (s, _) = f
         .post(
-            "/auth/policies/consent",
+            "/api/v1/auth/policies/consent",
             Some(&root),
             json!({ "accepted_policy_versions": policies }),
         )
         .await;
     assert_eq!(s, StatusCode::NO_CONTENT);
     let (_, v) = f
-        .post("/platform/workspaces", Some(&root), json!({ "name": "Tập đoàn" }))
+        .post(
+            "/api/v1/platform/workspaces",
+            Some(&root),
+            json!({ "name": "Tập đoàn" }),
+        )
         .await;
     let ws = str_of(&v["id"]);
     let (_, v) = f
         .post(
-            &format!("/platform/workspaces/{ws}/enterprises"),
+            &format!("/api/v1/platform/workspaces/{ws}/enterprises"),
             Some(&root),
             json!({ "legal_name": "Mẹ", "country_code": "VN", "base_currency": "VND" }),
         )
@@ -659,7 +674,7 @@ async fn setup_org(f: &Fixture) -> Org {
     let p = str_of(&v["id"]);
     let (_, v) = f
         .post(
-            &format!("/platform/workspaces/{ws}/enterprises"),
+            &format!("/api/v1/platform/workspaces/{ws}/enterprises"),
             Some(&root),
             json!({ "legal_name": "Con Nhật", "country_code": "JP", "base_currency": "JPY", "parent_enterprise_id": p }),
         )
@@ -667,7 +682,7 @@ async fn setup_org(f: &Fixture) -> Org {
     let jp = str_of(&v["id"]);
     let (_, v) = f
         .post(
-            &format!("/platform/workspaces/{ws}/invitations"),
+            &format!("/api/v1/platform/workspaces/{ws}/invitations"),
             Some(&root),
             json!({ "email": "lan@me.vn", "display_name": "Lan", "role": "MANAGER", "enterprise_id": p }),
         )
@@ -691,7 +706,7 @@ impl Org {
     async fn invite(&self, f: &Fixture, email: &str, role: &str, ent: &str) -> (String, String) {
         let (s, v) = f
             .post(
-                &format!("/platform/workspaces/{}/invitations", self.ws),
+                &format!("/api/v1/platform/workspaces/{}/invitations", self.ws),
                 Some(&self.root),
                 json!({ "email": email, "display_name": email, "role": role, "enterprise_id": ent }),
             )
@@ -711,7 +726,7 @@ async fn k12_an_org_manager_cannot_take_over_a_pending_invitation_outside_their_
     // Lan (chỉ quản lý P) mời cùng email vào P: được cấp quyền ở P nhưng KHÔNG nhận token.
     let (s, v) = f
         .post(
-            "/org/invitations",
+            "/api/v1/org/invitations",
             Some(&o.lan),
             json!({ "email": "kenji@con.jp", "display_name": "Kenji", "role": "VIEWER" }),
         )
@@ -723,7 +738,7 @@ async fn k12_an_org_manager_cannot_take_over_a_pending_invitation_outside_their_
     );
     // Lời mời gốc của Kenji vẫn dùng được, và Kenji có đủ hai quyền.
     let (kenji, _) = f.accept(&kenji_token, &o.pw, &o.policies).await;
-    let (_, me) = f.get("/auth/me", &kenji).await;
+    let (_, me) = f.get("/api/v1/auth/me", &kenji).await;
     let roles: Vec<String> = me["grants"]
         .as_array()
         .map(|g| g.iter().map(|x| str_of(&x["role"])).collect())
@@ -748,7 +763,7 @@ async fn an_expired_invitation_is_resent_and_the_old_token_stops_working() {
     ok(tx.commit().await);
     let (s, v) = f
         .post(
-            "/auth/invitations/accept",
+            "/api/v1/auth/invitations/accept",
             None,
             json!({ "token": old, "password": o.pw }),
         )
@@ -757,7 +772,7 @@ async fn an_expired_invitation_is_resent_and_the_old_token_stops_working() {
     // Mời lại vào cùng pháp nhân: quyền đã có, nên dùng đường phát lại.
     let (s, v) = f
         .post(
-            &format!("/platform/users/{user}/invitation"),
+            &format!("/api/v1/platform/users/{user}/invitation"),
             Some(&o.root),
             Value::Null,
         )
@@ -766,7 +781,7 @@ async fn an_expired_invitation_is_resent_and_the_old_token_stops_working() {
     let fresh = str_of(&v["token"]);
     let (s, v) = f
         .post(
-            &format!("/platform/users/{user}/invitation"),
+            &format!("/api/v1/platform/users/{user}/invitation"),
             Some(&o.root),
             Value::Null,
         )
@@ -775,7 +790,7 @@ async fn an_expired_invitation_is_resent_and_the_old_token_stops_working() {
     let newest = str_of(&v["token"]);
     let (s, v) = f
         .post(
-            "/auth/invitations/accept",
+            "/api/v1/auth/invitations/accept",
             None,
             json!({ "token": fresh, "password": o.pw }),
         )
@@ -798,7 +813,7 @@ async fn accepting_after_access_was_revoked_changes_nothing_and_the_invitation_s
     let (s, _) = f
         .call(
             Method::DELETE,
-            &format!("/org/users/{user}/grants/{}", o.p),
+            &format!("/api/v1/org/users/{user}/grants/{}", o.p),
             Some(&o.lan),
             None,
         )
@@ -806,7 +821,7 @@ async fn accepting_after_access_was_revoked_changes_nothing_and_the_invitation_s
     assert_eq!(s, StatusCode::NO_CONTENT);
     let (s, v) = f
         .post(
-            "/auth/invitations/accept",
+            "/api/v1/auth/invitations/accept",
             None,
             json!({ "token": token, "password": o.pw, "accepted_policy_versions": o.policies }),
         )
@@ -828,7 +843,7 @@ async fn accepting_after_access_was_revoked_changes_nothing_and_the_invitation_s
     // Doanh nghiệp cấp lại quyền: chính lời mời cũ dùng tiếp được.
     let (s, v) = f
         .post(
-            "/org/invitations",
+            "/api/v1/org/invitations",
             Some(&o.lan),
             json!({ "email": "tre@me.vn", "display_name": "Trẻ", "role": "VIEWER" }),
         )
@@ -845,7 +860,7 @@ async fn the_last_active_manager_cannot_leave_even_when_an_invited_manager_exist
     let o = setup_org(&f).await;
     let (s, v) = f
         .post(
-            "/org/invitations",
+            "/api/v1/org/invitations",
             Some(&o.lan),
             json!({ "email": "go-nham@me.vn", "display_name": "Gõ nhầm", "role": "MANAGER" }),
         )
@@ -854,7 +869,7 @@ async fn the_last_active_manager_cannot_leave_even_when_an_invited_manager_exist
     let (s, v) = f
         .call(
             Method::DELETE,
-            &format!("/org/users/{}/grants/{}", o.lan_id, o.p),
+            &format!("/api/v1/org/users/{}/grants/{}", o.lan_id, o.p),
             Some(&o.lan),
             None,
         )
@@ -870,7 +885,7 @@ async fn a_branch_limited_manager_cannot_manage_users() {
     let o = setup_org(&f).await;
     let (_, v) = f
         .post(
-            &format!("/platform/enterprises/{}/branches", o.p),
+            &format!("/api/v1/platform/enterprises/{}/branches", o.p),
             Some(&o.root),
             json!({ "code": "HN", "name": "Hà Nội" }),
         )
@@ -878,7 +893,7 @@ async fn a_branch_limited_manager_cannot_manage_users() {
     let hn = str_of(&v["id"]);
     let (s, v) = f
         .post(
-            &format!("/platform/workspaces/{}/invitations", o.ws),
+            &format!("/api/v1/platform/workspaces/{}/invitations", o.ws),
             Some(&o.root),
             json!({ "email": "hn@me.vn", "display_name": "Quản lý HN", "role": "MANAGER", "enterprise_id": o.p, "branch_id": hn }),
         )
@@ -887,7 +902,7 @@ async fn a_branch_limited_manager_cannot_manage_users() {
     let (hn_mgr, _) = f.accept(&str_of(&v["invitation"]["token"]), &o.pw, &o.policies).await;
     let (s, v) = f
         .post(
-            "/org/invitations",
+            "/api/v1/org/invitations",
             Some(&hn_mgr),
             json!({ "email": "x@me.vn", "display_name": "X", "role": "MANAGER" }),
         )
@@ -896,7 +911,7 @@ async fn a_branch_limited_manager_cannot_manage_users() {
     let (s, v) = f
         .call(
             Method::DELETE,
-            &format!("/org/users/{}/grants/{}", o.lan_id, o.p),
+            &format!("/api/v1/org/users/{}/grants/{}", o.lan_id, o.p),
             Some(&hn_mgr),
             None,
         )
@@ -914,7 +929,7 @@ async fn a_lost_bootstrap_token_can_be_reissued_until_someone_accepts() {
     assert_eq!(id1, id2, "cùng email: cùng tài khoản, token mới");
     let (s, _) = f
         .post(
-            "/auth/invitations/accept",
+            "/api/v1/auth/invitations/accept",
             None,
             json!({ "token": t1.token, "password": "Mat-khau-du-dai-1" }),
         )
@@ -944,7 +959,7 @@ async fn d9_an_unassigned_admin_cannot_touch_the_workspace_and_token_responses_a
     let o = setup_org(&f).await;
     let (_, v) = f
         .post(
-            "/platform/admins/invitations",
+            "/api/v1/platform/admins/invitations",
             Some(&o.root),
             json!({ "email": "a@kaori.vn", "display_name": "A", "role": "ADMIN" }),
         )
@@ -953,19 +968,22 @@ async fn d9_an_unassigned_admin_cannot_touch_the_workspace_and_token_responses_a
     let admin = f.enable_mfa(&a, &r, &o.pw).await;
     for (path, body) in [
         (
-            format!("/platform/enterprises/{}/branches", o.p),
+            format!("/api/v1/platform/enterprises/{}/branches", o.p),
             json!({ "code": "X", "name": "X" }),
         ),
         (
-            format!("/platform/enterprises/{}/departments", o.p),
+            format!("/api/v1/platform/enterprises/{}/departments", o.p),
             json!({ "code": "X", "name": "X" }),
         ),
         (
-            format!("/platform/workspaces/{}/invitations", o.ws),
+            format!("/api/v1/platform/workspaces/{}/invitations", o.ws),
             json!({ "email": "z@me.vn", "display_name": "Z", "role": "VIEWER", "enterprise_id": o.p }),
         ),
-        (format!("/platform/users/{}/password-reset", o.lan_id), Value::Null),
-        (format!("/platform/users/{}/invitation", o.lan_id), Value::Null),
+        (
+            format!("/api/v1/platform/users/{}/password-reset", o.lan_id),
+            Value::Null,
+        ),
+        (format!("/api/v1/platform/users/{}/invitation", o.lan_id), Value::Null),
     ] {
         let (s, v) = f.post(&path, Some(&admin), body).await;
         assert_eq!(s, StatusCode::NOT_FOUND, "{path}: {v}");
@@ -975,7 +993,7 @@ async fn d9_an_unassigned_admin_cannot_touch_the_workspace_and_token_responses_a
         .clone()
         .oneshot(ok(Request::builder()
             .method(Method::POST)
-            .uri(format!("/platform/workspaces/{}/invitations", o.ws))
+            .uri(format!("/api/v1/platform/workspaces/{}/invitations", o.ws))
             .header(header::AUTHORIZATION, format!("Bearer {}", o.root))
             .header("idempotency-key", Uuid::now_v7().to_string())
             .header(header::CONTENT_TYPE, "application/json")
@@ -1003,7 +1021,7 @@ async fn k13_a_retried_request_with_the_same_key_runs_once_and_returns_the_same_
     let (s1, v1, h1) = f
         .raw(
             Method::POST,
-            "/platform/workspaces",
+            "/api/v1/platform/workspaces",
             Some(&o.root),
             Some(body.clone()),
             Some("tao-ws-0000001"),
@@ -1012,7 +1030,7 @@ async fn k13_a_retried_request_with_the_same_key_runs_once_and_returns_the_same_
     let (s2, v2, h2) = f
         .raw(
             Method::POST,
-            "/platform/workspaces",
+            "/api/v1/platform/workspaces",
             Some(&o.root),
             Some(body),
             Some("tao-ws-0000001"),
@@ -1036,7 +1054,7 @@ async fn k13_a_retried_request_with_the_same_key_runs_once_and_returns_the_same_
     let (s, v, _) = f
         .raw(
             Method::POST,
-            "/platform/workspaces",
+            "/api/v1/platform/workspaces",
             Some(&o.root),
             Some(json!({ "name": "Khác" })),
             Some("tao-ws-0000001"),
@@ -1050,7 +1068,7 @@ async fn k13_a_retried_request_with_the_same_key_runs_once_and_returns_the_same_
     let (s, v, _) = f
         .raw(
             Method::POST,
-            "/platform/workspaces",
+            "/api/v1/platform/workspaces",
             Some(&o.root),
             Some(json!({ "name": "Không khoá" })),
             None,
@@ -1070,7 +1088,7 @@ async fn k13_a_retried_request_with_the_same_key_runs_once_and_returns_the_same_
 async fn k13_a_failed_request_is_not_stored_and_secrets_are_never_replayed() {
     let f = fixture().await;
     let o = setup_org(&f).await;
-    let path = format!("/platform/workspaces/{}/enterprises", o.ws);
+    let path = format!("/api/v1/platform/workspaces/{}/enterprises", o.ws);
     // Lỗi dữ liệu: không lưu, nên sửa rồi gửi lại cùng khoá được.
     let (s, _, _) = f
         .raw(
@@ -1094,7 +1112,7 @@ async fn k13_a_failed_request_is_not_stored_and_secrets_are_never_replayed() {
 
     // Lời mời chứa token: gửi lại không trả token lần hai.
     let invite = json!({ "email": "bimat@me.vn", "display_name": "Bí mật", "role": "VIEWER", "enterprise_id": o.p });
-    let ipath = format!("/platform/workspaces/{}/invitations", o.ws);
+    let ipath = format!("/api/v1/platform/workspaces/{}/invitations", o.ws);
     let (s1, v1, _) = f
         .raw(
             Method::POST,
@@ -1136,7 +1154,7 @@ async fn lists_are_paginated_by_cursor_inside_an_envelope() {
     for name in ["An", "Bình", "Chi"] {
         let (s, v) = f
             .post(
-                "/org/invitations",
+                "/api/v1/org/invitations",
                 Some(&o.lan),
                 json!({ "email": format!("{}@me.vn", name.to_lowercase().replace('ì', "i")), "display_name": name, "role": "VIEWER" }),
             )
@@ -1148,8 +1166,8 @@ async fn lists_are_paginated_by_cursor_inside_an_envelope() {
     let mut cursor: Option<String> = None;
     for _ in 0..5 {
         let path = match &cursor {
-            Some(c) => format!("/org/users?limit=2&cursor={c}"),
-            None => "/org/users?limit=2".to_string(),
+            Some(c) => format!("/api/v1/org/users?limit=2&cursor={c}"),
+            None => "/api/v1/org/users?limit=2".to_string(),
         };
         let (s, v, h) = f.raw(Method::GET, &path, Some(&o.lan), None, None).await;
         assert_eq!(s, StatusCode::OK, "{v}");
@@ -1172,7 +1190,7 @@ async fn lists_are_paginated_by_cursor_inside_an_envelope() {
         }
     }
     assert_eq!(seen, vec!["An", "Bình", "Chi", "Lan"], "đủ, không trùng, đúng thứ tự");
-    let (s, v) = f.get("/org/users?cursor=khong-phai-con-tro", &o.lan).await;
+    let (s, v) = f.get("/api/v1/org/users?cursor=khong-phai-con-tro", &o.lan).await;
     assert_eq!((s, code(&v)), (StatusCode::UNPROCESSABLE_ENTITY, "PAGE.CURSOR_INVALID"));
     f.drop_schema().await;
 }
@@ -1186,19 +1204,19 @@ async fn k13_a_revoked_session_gets_no_replay_and_the_handler_refuses_it() {
     let (s, _, _) = f
         .raw(
             Method::POST,
-            "/platform/workspaces",
+            "/api/v1/platform/workspaces",
             Some(&o.root),
             Some(body.clone()),
             Some("thu-hoi-000001"),
         )
         .await;
     assert_eq!(s, StatusCode::CREATED);
-    let (s, _) = f.call(Method::POST, "/auth/logout", Some(&o.root), None).await;
+    let (s, _) = f.call(Method::POST, "/api/v1/auth/logout", Some(&o.root), None).await;
     assert_eq!(s, StatusCode::NO_CONTENT);
     let (s, v, h) = f
         .raw(
             Method::POST,
-            "/platform/workspaces",
+            "/api/v1/platform/workspaces",
             Some(&o.root),
             Some(body),
             Some("thu-hoi-000001"),
@@ -1220,21 +1238,25 @@ async fn k13_the_same_key_in_another_working_enterprise_is_a_different_request()
     // Lan cũng là quản lý của công ty con JP.
     let (s, v) = f
         .post(
-            &format!("/platform/workspaces/{}/invitations", o.ws),
+            &format!("/api/v1/platform/workspaces/{}/invitations", o.ws),
             Some(&o.root),
             json!({ "email": "lan@me.vn", "display_name": "Lan", "role": "MANAGER", "enterprise_id": o.jp }),
         )
         .await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
     let (_, v) = f
-        .post("/auth/login", None, json!({ "email": "lan@me.vn", "password": o.pw }))
+        .post(
+            "/api/v1/auth/login",
+            None,
+            json!({ "email": "lan@me.vn", "password": o.pw }),
+        )
         .await;
     let lan = str_of(&v["access_token"]);
     let body = json!({ "email": "moi@me.vn", "display_name": "Người mới", "role": "VIEWER" });
     let (s, v, _) = f
         .raw(
             Method::POST,
-            "/org/invitations",
+            "/api/v1/org/invitations",
             Some(&lan),
             Some(body.clone()),
             Some("doi-phap-nhan-1"),
@@ -1242,13 +1264,17 @@ async fn k13_the_same_key_in_another_working_enterprise_is_a_different_request()
         .await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
     let (_, v) = f
-        .post("/auth/switch-enterprise", Some(&lan), json!({ "enterprise_id": o.jp }))
+        .post(
+            "/api/v1/auth/switch-enterprise",
+            Some(&lan),
+            json!({ "enterprise_id": o.jp }),
+        )
         .await;
     let lan_jp = str_of(&v["access_token"]);
     let (s, v, _) = f
         .raw(
             Method::POST,
-            "/org/invitations",
+            "/api/v1/org/invitations",
             Some(&lan_jp),
             Some(body),
             Some("doi-phap-nhan-1"),
@@ -1271,7 +1297,7 @@ async fn k13_keys_belong_to_one_user_and_an_unknown_outcome_is_never_rerun() {
     let (s1, v1, _) = f
         .raw(
             Method::POST,
-            "/org/invitations",
+            "/api/v1/org/invitations",
             Some(&o.lan),
             Some(json!({ "email": "a1@me.vn", "display_name": "A1", "role": "VIEWER" })),
             Some("khoa-chung-0001"),
@@ -1280,7 +1306,7 @@ async fn k13_keys_belong_to_one_user_and_an_unknown_outcome_is_never_rerun() {
     let (s2, v2, _) = f
         .raw(
             Method::POST,
-            "/platform/workspaces",
+            "/api/v1/platform/workspaces",
             Some(&o.root),
             Some(json!({ "name": "W2" })),
             Some("khoa-chung-0001"),
@@ -1300,7 +1326,7 @@ async fn k13_keys_belong_to_one_user_and_an_unknown_outcome_is_never_rerun() {
     let (s, v, _) = f
         .raw(
             Method::POST,
-            "/platform/workspaces",
+            "/api/v1/platform/workspaces",
             Some(&o.root),
             Some(json!({ "name": "W2" })),
             Some("khoa-chung-0001"),
@@ -1319,7 +1345,7 @@ async fn k13_two_concurrent_sends_with_one_key_create_one_row() {
     let send = || {
         f.raw(
             Method::POST,
-            "/platform/workspaces",
+            "/api/v1/platform/workspaces",
             Some(&o.root),
             Some(json!({ "name": "Bấm hai lần" })),
             Some("bam-hai-lan-01"),
@@ -1340,7 +1366,7 @@ async fn k13_two_concurrent_sends_with_one_key_create_one_row() {
     let (s, v, _) = f
         .raw(
             Method::POST,
-            "/platform/workspaces",
+            "/api/v1/platform/workspaces",
             Some(&o.root),
             Some(big),
             Some("qua-lon-000001"),
@@ -1376,7 +1402,7 @@ async fn every_route_the_spec_marks_as_signed_in_refuses_a_request_without_a_tok
                 .collect::<Vec<_>>()
                 .join("/");
             let secured = op["security"].as_array().is_some_and(|s| !s.is_empty());
-            let key = (m == Method::POST && !path.starts_with("/auth/")).then(|| Uuid::now_v7().to_string());
+            let key = (m == Method::POST && !path.starts_with("/api/v1/auth/")).then(|| Uuid::now_v7().to_string());
             let (status, v, _) = f.raw(m.clone(), &url, None, None, key.as_deref()).await;
             if secured {
                 assert_eq!(
@@ -1401,7 +1427,7 @@ async fn a_staff_invitation_is_resent_until_it_is_accepted() {
     let o = setup_org(&f).await;
     let (s, v) = f
         .post(
-            "/platform/admins/invitations",
+            "/api/v1/platform/admins/invitations",
             Some(&o.root),
             json!({ "email": "csm@kaori.vn", "display_name": "CSM", "role": "CSM", "workspace_ids": [o.ws] }),
         )
@@ -1411,7 +1437,7 @@ async fn a_staff_invitation_is_resent_until_it_is_accepted() {
     let first = str_of(&v["invitation"]["token"]);
     let (s, v) = f
         .post(
-            &format!("/platform/admins/{admin}/invitation"),
+            &format!("/api/v1/platform/admins/{admin}/invitation"),
             Some(&o.root),
             Value::Null,
         )
@@ -1422,7 +1448,7 @@ async fn a_staff_invitation_is_resent_until_it_is_accepted() {
     let policies = f.current_policies("platform").await;
     let (s, v) = f
         .post(
-            "/auth/invitations/accept",
+            "/api/v1/auth/invitations/accept",
             None,
             json!({ "token": first, "password": o.pw, "accepted_policy_versions": policies }),
         )
@@ -1434,7 +1460,7 @@ async fn a_staff_invitation_is_resent_until_it_is_accepted() {
     );
     let (s, v) = f
         .post(
-            "/auth/invitations/accept",
+            "/api/v1/auth/invitations/accept",
             None,
             json!({ "token": fresh, "password": o.pw, "accepted_policy_versions": policies }),
         )
@@ -1442,11 +1468,161 @@ async fn a_staff_invitation_is_resent_until_it_is_accepted() {
     assert_eq!(s, StatusCode::OK, "{v}");
     let (s, v) = f
         .post(
-            &format!("/platform/admins/{admin}/invitation"),
+            &format!("/api/v1/platform/admins/{admin}/invitation"),
             Some(&o.root),
             Value::Null,
         )
         .await;
     assert_eq!(s, StatusCode::CONFLICT, "đã nhận thì không phát lại: {v}");
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn the_full_spec_with_the_platform_area_is_only_for_signed_in_staff() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let get = |token: Option<String>| {
+        let mut req = Request::builder().uri("/api/v1/platform/openapi.json");
+        if let Some(t) = token {
+            req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
+        }
+        f.app.clone().oneshot(ok(req.body(Body::empty())))
+    };
+    let resp = ok(get(None).await);
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED, "không đăng nhập");
+    let resp = ok(get(Some(o.lan.clone())).await);
+    assert_eq!(
+        resp.status(),
+        StatusCode::FORBIDDEN,
+        "người dùng doanh nghiệp không phải nhân viên Kaori"
+    );
+    let resp = ok(get(Some(o.root.clone())).await);
+    assert_eq!(resp.status(), StatusCode::OK);
+    let bytes = ok(resp.into_body().collect().await).to_bytes();
+    assert_eq!(
+        String::from_utf8_lossy(&bytes),
+        ok(kaori_server::openapi_json()),
+        "nhân viên nhận bản đầy đủ"
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn login_is_rate_limited_per_address_and_auth_bodies_are_capped() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let login = |ip: [u8; 4]| {
+        let mut req = Request::builder()
+            .method(Method::POST)
+            .uri("/api/v1/auth/login")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(
+                json!({ "email": "lan@me.vn", "password": "sai-mat-khau" }).to_string(),
+            ))
+            .unwrap_or_else(|e| panic!("{e}"));
+        req.extensions_mut()
+            .insert(axum::extract::ConnectInfo(std::net::SocketAddr::from((ip, 40000))));
+        f.app.clone().oneshot(req)
+    };
+    let limit = kaori_auth::AuthConfig::default().rate_per_min;
+    for _ in 0..limit {
+        let resp = ok(login([203, 0, 113, 7]).await);
+        assert_ne!(resp.status(), StatusCode::TOO_MANY_REQUESTS);
+    }
+    let resp = ok(login([203, 0, 113, 7]).await);
+    assert_eq!(resp.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert!(resp.headers().get(header::RETRY_AFTER).is_some());
+    let bytes = ok(resp.into_body().collect().await).to_bytes();
+    let v: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    assert_eq!(code(&v), "AUTH.RATE_LIMITED");
+    let resp = ok(login([198, 51, 100, 9]).await);
+    assert_ne!(
+        resp.status(),
+        StatusCode::TOO_MANY_REQUESTS,
+        "địa chỉ khác không bị chặn"
+    );
+
+    let big = json!({ "email": "x@me.vn", "password": "x".repeat(kaori_auth::routes::MAX_BODY) });
+    let (s, v) = f.post("/api/v1/auth/login", None, big).await;
+    assert_eq!((s, code(&v)), (StatusCode::PAYLOAD_TOO_LARGE, "HTTP.BODY_TOO_LARGE"));
+    let _ = o;
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn every_public_auth_route_is_limited_by_its_own_group() {
+    // Mỗi route nhận `limit` request từ một địa chỉ, request kế tiếp bị 429.
+    // Nhóm đăng nhập và nhóm làm mới token là hai xô riêng.
+    let f = fixture().await;
+    let per_min = kaori_auth::AuthConfig::default().rate_per_min;
+    let send = |method: Method, uri: String, ip: [u8; 4]| {
+        let mut req = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from("{}"))
+            .unwrap_or_else(|e| panic!("{e}"));
+        req.extensions_mut()
+            .insert(axum::extract::ConnectInfo(std::net::SocketAddr::from((ip, 40000))));
+        f.app.clone().oneshot(req)
+    };
+    let cases: [(Method, String, u32, [u8; 4]); 8] = [
+        (Method::POST, "/api/v1/auth/login".into(), per_min, [198, 18, 0, 1]),
+        (
+            Method::POST,
+            "/api/v1/auth/platform/login".into(),
+            per_min,
+            [198, 18, 0, 2],
+        ),
+        (Method::POST, "/api/v1/auth/mfa/verify".into(), per_min, [198, 18, 0, 3]),
+        (
+            Method::POST,
+            "/api/v1/auth/invitations/accept".into(),
+            per_min,
+            [198, 18, 0, 4],
+        ),
+        (Method::POST, "/api/v1/auth/mfa/enroll".into(), per_min, [198, 18, 0, 5]),
+        (
+            Method::POST,
+            "/api/v1/auth/refresh".into(),
+            per_min * 10,
+            [198, 18, 0, 6],
+        ),
+        (
+            Method::GET,
+            "/api/v1/auth/policies/current".into(),
+            per_min * 10,
+            [198, 18, 0, 7],
+        ),
+        (
+            Method::GET,
+            format!("/api/v1/auth/policies/{}", Uuid::now_v7()),
+            per_min * 10,
+            [198, 18, 0, 8],
+        ),
+    ];
+    for (method, uri, limit, ip) in cases {
+        for _ in 0..limit {
+            let resp = ok(send(method.clone(), uri.clone(), ip).await);
+            assert_ne!(resp.status(), StatusCode::TOO_MANY_REQUESTS, "{method} {uri} chặn sớm");
+        }
+        let resp = ok(send(method.clone(), uri.clone(), ip).await);
+        assert_eq!(
+            resp.status(),
+            StatusCode::TOO_MANY_REQUESTS,
+            "{method} {uri} phải bị chặn sau {limit} lần"
+        );
+    }
+    // Hết lượt đăng nhập nhưng vẫn làm mới token được (xô riêng).
+    let resp = ok(send(Method::POST, "/api/v1/auth/refresh".into(), [198, 18, 0, 1]).await);
+    assert_ne!(resp.status(), StatusCode::TOO_MANY_REQUESTS);
+    // Đăng xuất không bị giới hạn: cần phiên, không băm mật khẩu.
+    for _ in 0..(per_min + 5) {
+        let resp = ok(send(Method::POST, "/api/v1/auth/logout".into(), [198, 18, 0, 9]).await);
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+    }
     f.drop_schema().await;
 }

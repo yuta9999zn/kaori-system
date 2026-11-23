@@ -30,7 +30,7 @@ pub enum ErrorClass {
     Forbidden,
     /// Không có, hoặc có nhưng thuộc tenant khác (không tiết lộ sự tồn tại).
     NotFound,
-    /// Xung đột trạng thái: trùng khoá, sửa bản đã cũ, Idempotency-Key dùng lại với nội dung khác.
+    /// Xung đột trạng thái: trùng khoá, sửa bản đã cũ, thao tác cùng Idempotency-Key đang chạy.
     Conflict,
     /// Vượt hạn mức hoặc tần suất.
     RateLimited,

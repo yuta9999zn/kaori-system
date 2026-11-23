@@ -9,6 +9,8 @@ publish.workspace = true
 
 [dependencies]
 axum = { workspace = true, features = ["query"] }
+base64.workspace = true
+chrono.workspace = true
 kaori-core = { path = "../kaori-core" }
 serde.workspace = true
 serde_json.workspace = true

@@ -16,7 +16,7 @@ pub mod platform;
 use axum::extract::FromRef;
 use axum::Router;
 use kaori_auth::invitation::{self, IssuedToken, Purpose};
-use kaori_auth::{AuthService, AuthVerifier, SubjectKind};
+use kaori_auth::{AuthService, AuthVerifier, Idempotency, SubjectKind};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, AuditEntry, Outcome};
 use kaori_db::{map_error, AdminGrant, Db};
@@ -70,9 +70,15 @@ pub fn router(state: AdminState) -> Router {
         db: state.db.clone(),
         auth: state.auth.clone(),
     };
+    let idem = Idempotency::new(state.db.clone(), state.grant.clone(), state.auth.verifier());
     platform::router()
         .with_state(state)
         .merge(org::router().with_state(org))
+        // Chống gửi trùng (K-13): POST phải mang Idempotency-Key.
+        .layer(axum::middleware::from_fn_with_state(
+            idem,
+            kaori_auth::idempotency::layer,
+        ))
         .layer(axum::middleware::map_response(kaori_http::no_store))
 }
 

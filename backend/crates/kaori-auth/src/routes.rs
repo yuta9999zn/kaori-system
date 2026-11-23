@@ -1,5 +1,8 @@
 //! Route `/auth/*`. Hợp đồng theo SRS-CONSENT mục 6 và BASE B2.
 //!
+//! Phản hồi chứa token hoặc bí mật TOTP đều đánh dấu `no_replay`: nếu sau này
+//! gắn lớp chống gửi trùng vào đây, bí mật vẫn không bị lưu.
+//!
 //! | Route | Bộ trích | Việc |
 //! |---|---|---|
 //! | `POST /auth/login` | công khai | đăng nhập người dùng doanh nghiệp |
@@ -22,17 +25,14 @@ use axum::extract::{FromRef, FromRequestParts, State};
 use axum::http::request::Parts;
 use axum::http::{header, StatusCode};
 use axum::routing::{get, post};
-use axum::{Json, Router};
-use kaori_http::{ApiJson, ApiPath, ApiQuery, ApiResult, RequestContext};
+use axum::Router;
+use kaori_http::{data, ApiJson, ApiPath, ApiQuery, ApiResult, Data, RequestContext};
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::json;
 use uuid::Uuid;
 
 use crate::extract::{ActiveSession, AnySession, AuthVerifier};
-use crate::service::{
-    AcceptOutcome, AccessToken, AuthService, ClientInfo, LoginOutcome, Me, MfaEnrollment, PolicyText, PolicyVersion,
-    SessionTokens,
-};
+use crate::service::{AcceptOutcome, AuthService, ClientInfo, LoginOutcome, SessionTokens};
 use crate::token::SubjectKind;
 
 impl FromRef<AuthService> for AuthVerifier {
@@ -142,22 +142,22 @@ async fn login_user(
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<LoginBody>,
-) -> ApiResult<Json<LoginResponse>> {
+) -> ApiResult<Data> {
     let out = svc
         .login(SubjectKind::User, &b.email, b.password, b.enterprise_id, &client)
         .await?;
-    Ok(Json(out.into()))
+    Ok(data(LoginResponse::from(out)).no_replay())
 }
 
 async fn login_platform(
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<PlatformLoginBody>,
-) -> ApiResult<Json<LoginResponse>> {
+) -> ApiResult<Data> {
     let out = svc
         .login(SubjectKind::PlatformAdmin, &b.email, b.password, None, &client)
         .await?;
-    Ok(Json(out.into()))
+    Ok(data(LoginResponse::from(out)).no_replay())
 }
 
 #[derive(Deserialize)]
@@ -171,9 +171,9 @@ async fn mfa_verify(
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<MfaVerifyBody>,
-) -> ApiResult<Json<LoginResponse>> {
+) -> ApiResult<Data> {
     let t = svc.verify_mfa(&b.mfa_challenge, &b.code, &client).await?;
-    Ok(Json(LoginResponse::Ok(Box::new(t))))
+    Ok(data(LoginResponse::Ok(Box::new(t))).no_replay())
 }
 
 #[derive(Deserialize)]
@@ -197,14 +197,15 @@ async fn accept_invitation(
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<AcceptBody>,
-) -> ApiResult<Json<AcceptResponse>> {
+) -> ApiResult<Data> {
     let out = svc
         .accept_invitation(&b.token, b.password, &b.accepted_policy_versions, &client)
         .await?;
-    Ok(Json(match out {
+    Ok(data(match out {
         AcceptOutcome::Session(t) => AcceptResponse::Ok(t),
         AcceptOutcome::PasswordReset => AcceptResponse::PasswordReset,
-    }))
+    })
+    .no_replay())
 }
 
 #[derive(Deserialize)]
@@ -217,8 +218,8 @@ async fn refresh(
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<RefreshBody>,
-) -> ApiResult<Json<SessionTokens>> {
-    Ok(Json(svc.refresh(&b.refresh_token, &client).await?))
+) -> ApiResult<Data> {
+    Ok(data(svc.refresh(&b.refresh_token, &client).await?).no_replay())
 }
 
 async fn logout(State(svc): State<AuthService>, Client(client): Client, s: AnySession) -> ApiResult<StatusCode> {
@@ -226,8 +227,8 @@ async fn logout(State(svc): State<AuthService>, Client(client): Client, s: AnySe
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn me(State(svc): State<AuthService>, ActiveSession(id): ActiveSession) -> ApiResult<Json<Me>> {
-    Ok(Json(svc.me(&id).await?))
+async fn me(State(svc): State<AuthService>, ActiveSession(id): ActiveSession) -> ApiResult<Data> {
+    Ok(data(svc.me(&id).await?))
 }
 
 #[derive(Deserialize)]
@@ -241,8 +242,8 @@ async fn switch_enterprise(
     Client(client): Client,
     ActiveSession(id): ActiveSession,
     ApiJson(b): ApiJson<SwitchBody>,
-) -> ApiResult<Json<AccessToken>> {
-    Ok(Json(svc.switch_enterprise(&id, b.enterprise_id, &client).await?))
+) -> ApiResult<Data> {
+    Ok(data(svc.switch_enterprise(&id, b.enterprise_id, &client).await?).no_replay())
 }
 
 #[derive(Deserialize)]
@@ -257,8 +258,8 @@ async fn mfa_enroll(
     Client(client): Client,
     ActiveSession(id): ActiveSession,
     ApiJson(b): ApiJson<MfaEnrollBody>,
-) -> ApiResult<Json<MfaEnrollment>> {
-    Ok(Json(svc.mfa_begin(&id, b.password, &client).await?))
+) -> ApiResult<Data> {
+    Ok(data(svc.mfa_begin(&id, b.password, &client).await?).no_replay())
 }
 
 #[derive(Deserialize)]
@@ -286,10 +287,7 @@ struct PoliciesQuery {
     language: Option<String>,
 }
 
-async fn policies_current(
-    State(svc): State<AuthService>,
-    ApiQuery(q): ApiQuery<PoliciesQuery>,
-) -> ApiResult<Json<Vec<PolicyVersion>>> {
+async fn policies_current(State(svc): State<AuthService>, ApiQuery(q): ApiQuery<PoliciesQuery>) -> ApiResult<Data> {
     let kind = match q.audience.as_deref() {
         None | Some("enterprise") => SubjectKind::User,
         Some("platform") => SubjectKind::PlatformAdmin,
@@ -302,22 +300,19 @@ async fn policies_current(
         }
     };
     let language = q.language.unwrap_or_else(|| "vi".into());
-    Ok(Json(svc.current_policies(kind, &language).await?))
+    Ok(data(svc.current_policies(kind, &language).await?))
 }
 
-async fn policies_pending(State(svc): State<AuthService>, s: AnySession) -> ApiResult<Json<Value>> {
+async fn policies_pending(State(svc): State<AuthService>, s: AnySession) -> ApiResult<Data> {
     let pending = svc.pending_policies(&s.identity).await?;
-    Ok(Json(json!({
+    Ok(data(json!({
         "policy_consent_required": !pending.is_empty(),
         "pending_policies": pending,
     })))
 }
 
-async fn policy_text(
-    State(svc): State<AuthService>,
-    ApiPath(version_id): ApiPath<Uuid>,
-) -> ApiResult<Json<PolicyText>> {
-    Ok(Json(svc.policy_text(version_id).await?))
+async fn policy_text(State(svc): State<AuthService>, ApiPath(version_id): ApiPath<Uuid>) -> ApiResult<Data> {
+    Ok(data(svc.policy_text(version_id).await?))
 }
 
 #[derive(Deserialize)]

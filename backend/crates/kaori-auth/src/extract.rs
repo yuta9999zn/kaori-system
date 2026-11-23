@@ -18,8 +18,9 @@ use axum::extract::{FromRef, FromRequestParts};
 use axum::http::header;
 use axum::http::request::Parts;
 use kaori_core::Problem;
+use kaori_db::audit::{Actor, AuditEntry, Outcome};
 use kaori_db::{Db, SessionState, TenantContext};
-use kaori_http::ApiError;
+use kaori_http::{ApiError, RequestContext};
 use uuid::Uuid;
 
 use crate::permission::{Permission, PlatformRole, Role};
@@ -35,6 +36,30 @@ pub struct AuthVerifier {
 impl AuthVerifier {
     pub fn new(keys: Arc<JwtKeys>, db: Db) -> Self {
         AuthVerifier { keys, db }
+    }
+
+    /// Chủ thể của token, chỉ kiểm chữ ký và hạn (không hỏi cơ sở dữ liệu).
+    /// Dùng cho lớp hạ tầng cần biết "ai" trước handler (chống gửi trùng). Lớp
+    /// đó vẫn phải hỏi `Db::session_state` trước khi tin chủ thể này.
+    pub fn subject_of(&self, headers: &axum::http::HeaderMap) -> Option<TokenSubject> {
+        let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+        let (scheme, token) = value.split_once(' ')?;
+        if !scheme.eq_ignore_ascii_case("bearer") {
+            return None;
+        }
+        let c: Claims = self.keys.verify(token.trim(), AUD_ACCESS).ok()?;
+        Some(TokenSubject {
+            kind: c.kind,
+            subject_id: c.sub,
+            session_id: c.sid,
+            authz_epoch: c.ep,
+            enterprise_id: c.ent,
+        })
+    }
+
+    /// Trạng thái phiên của một chủ thể lấy từ [`AuthVerifier::subject_of`].
+    pub async fn session_active(&self, who: &TokenSubject) -> Result<bool, Problem> {
+        Ok(self.db.session_state(who.session_id, who.authz_epoch).await? == SessionState::Active)
     }
 
     async fn check(&self, parts: &Parts) -> Result<(Identity, SessionState), Problem> {
@@ -89,6 +114,16 @@ fn consent_required() -> Problem {
         "POLICY.CONSENT_REQUIRED",
         "Bạn cần đồng ý phiên bản hiện hành của điều khoản và chính sách quyền riêng tư trước khi tiếp tục.",
     )
+}
+
+/// Chủ thể đọc từ token đã kiểm chữ ký (chưa kiểm phiên).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TokenSubject {
+    pub kind: SubjectKind,
+    pub subject_id: Uuid,
+    pub session_id: Uuid,
+    pub authz_epoch: i64,
+    pub enterprise_id: Option<Uuid>,
 }
 
 /// Danh tính đã kiểm, chung cho mọi bộ trích.
@@ -160,6 +195,7 @@ pub struct Auth {
     identity: Identity,
     tenant: TenantContext,
     role: Role,
+    request_id: Option<String>,
 }
 
 /// Nhân viên Kaori, phiên hoạt động, đã đồng ý chính sách.
@@ -167,6 +203,7 @@ pub struct Auth {
 pub struct PlatformAuth {
     identity: Identity,
     role: PlatformRole,
+    request_id: Option<String>,
 }
 
 impl Auth {
@@ -193,6 +230,7 @@ impl Auth {
             identity,
             tenant,
             role: working.role,
+            request_id: None,
         })
     }
 
@@ -227,6 +265,21 @@ impl Auth {
     /// [`Auth::require_in`] trước, nếu không một VIEWER ở công ty con vẫn ghi được.
     pub fn tenant(&self) -> &TenantContext {
         &self.tenant
+    }
+
+    /// Mã request (trùng với `request_id` trong log và phản hồi).
+    pub fn request_id(&self) -> Option<&str> {
+        self.request_id.as_deref()
+    }
+
+    /// Dòng nhật ký kiểm toán (K-6) điền sẵn người làm, workspace, pháp nhân
+    /// đang làm việc và mã request. Thêm `.target(...)`, `.details(...)` rồi ghi
+    /// bằng `kaori_db::audit::record(tx.conn(), &entry)` trong CÙNG giao dịch với thay đổi.
+    pub fn audit(&self, action: &'static str, outcome: Outcome) -> AuditEntry<'_> {
+        AuditEntry::new(Actor::User(self.identity.subject_id), action, outcome)
+            .workspace(Some(self.tenant.workspace_id()))
+            .enterprise(Some(self.tenant.enterprise_id()))
+            .request(self.request_id.as_deref())
     }
 
     /// Quyền tại một pháp nhân trong phạm vi, kèm giới hạn chi nhánh và phòng ban.
@@ -281,7 +334,11 @@ impl PlatformAuth {
                 "Nhân viên Kaori phải bật và xác thực MFA trước khi dùng cổng quản trị.",
             ));
         }
-        Ok(PlatformAuth { identity, role })
+        Ok(PlatformAuth {
+            identity,
+            role,
+            request_id: None,
+        })
     }
 
     pub fn admin_id(&self) -> Uuid {
@@ -292,6 +349,16 @@ impl PlatformAuth {
     }
     pub fn identity(&self) -> &Identity {
         &self.identity
+    }
+
+    pub fn request_id(&self) -> Option<&str> {
+        self.request_id.as_deref()
+    }
+
+    /// Dòng nhật ký kiểm toán điền sẵn người làm và mã request.
+    pub fn audit(&self, action: &'static str, outcome: Outcome) -> AuditEntry<'_> {
+        AuditEntry::new(Actor::PlatformAdmin(self.identity.subject_id), action, outcome)
+            .request(self.request_id.as_deref())
     }
 
     pub fn require_role(&self, allowed: &[PlatformRole]) -> Result<(), Problem> {
@@ -347,7 +414,9 @@ where
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
         let ActiveSession(identity) = ActiveSession::from_request_parts(parts, state).await?;
-        Ok(Auth::from_identity(identity)?)
+        let mut auth = Auth::from_identity(identity)?;
+        auth.request_id = parts.extensions.get::<RequestContext>().map(|c| c.request_id.clone());
+        Ok(auth)
     }
 }
 
@@ -360,7 +429,9 @@ where
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
         let ActiveSession(identity) = ActiveSession::from_request_parts(parts, state).await?;
-        Ok(PlatformAuth::from_identity(identity)?)
+        let mut pa = PlatformAuth::from_identity(identity)?;
+        pa.request_id = parts.extensions.get::<RequestContext>().map(|c| c.request_id.clone());
+        Ok(pa)
     }
 }
 

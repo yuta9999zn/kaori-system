@@ -18,17 +18,17 @@
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::{delete, get, post};
-use axum::{Json, Router};
+use axum::Router;
 use kaori_auth::{Auth, Client, Permission, Role};
 use kaori_core::Problem;
-use kaori_db::audit::{self, Actor, AuditEntry, Outcome};
+use kaori_db::audit::{self, Actor, Outcome};
 use kaori_db::map_error;
-use kaori_http::{ApiJson, ApiPath, ApiResult};
+use kaori_http::{created, ApiJson, ApiPath, ApiQuery, ApiResult, Data, Page, PageQuery};
 use serde::Serialize;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::invite::{invite_into, InviteUser, Invited, Reissue};
+use crate::invite::{invite_into, InviteUser, Reissue};
 use crate::OrgState;
 
 /// Xem danh sách người dùng của pháp nhân.
@@ -68,21 +68,27 @@ struct UserRow {
     department_id: Option<Uuid>,
 }
 
-async fn list_users(State(state): State<OrgState>, auth: Auth) -> ApiResult<Json<Vec<UserRow>>> {
+async fn list_users(State(state): State<OrgState>, auth: Auth, ApiQuery(q): ApiQuery<PageQuery>) -> ApiResult<Data> {
     require_whole_enterprise(&auth, auth.enterprise_id(), &USERS_READ)?;
+    let after: Option<(String, Uuid)> = q.after()?;
+    let (after_name, after_id) = after.unzip();
     let mut tx = state.db.tenant(auth.tenant()).await?;
     let rows: Vec<UserRow> = sqlx::query_as(
         "SELECT u.id, u.email, u.display_name, u.status, g.role, g.branch_id, g.department_id \
            FROM user_enterprise_grants g JOIN users u ON u.id = g.user_id \
           WHERE g.enterprise_id = $1 AND g.revoked_at IS NULL \
-          ORDER BY u.display_name, u.id",
+            AND ($2::text IS NULL OR (u.display_name, u.id) > ($2, $3)) \
+          ORDER BY u.display_name, u.id LIMIT $4",
     )
     .bind(auth.enterprise_id())
+    .bind(after_name)
+    .bind(after_id)
+    .bind(q.fetch())
     .fetch_all(tx.conn())
     .await
     .map_err(map_error)?;
     tx.rollback().await?;
-    Ok(Json(rows))
+    Ok(Page::new(rows, &q, |r| (r.display_name.clone(), r.id))?.into_data())
 }
 
 async fn invite(
@@ -90,7 +96,7 @@ async fn invite(
     Client(client): Client,
     auth: Auth,
     ApiJson(b): ApiJson<InviteUser>,
-) -> ApiResult<(StatusCode, Json<Invited>)> {
+) -> ApiResult<Data> {
     let ent = b.enterprise_id.unwrap_or_else(|| auth.enterprise_id());
     require_whole_enterprise(&auth, ent, &USERS_MANAGE)?;
     let mut tx = state.db.tenant(auth.tenant()).await?;
@@ -106,7 +112,7 @@ async fn invite(
     )
     .await?;
     tx.commit().await?;
-    Ok((StatusCode::CREATED, Json(out)))
+    Ok(created(out).no_replay())
 }
 
 /// Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản
@@ -114,7 +120,6 @@ async fn invite(
 /// nghiệp luôn cần ít nhất một người quản lý.
 async fn revoke(
     State(state): State<OrgState>,
-    Client(client): Client,
     auth: Auth,
     ApiPath((user, ent)): ApiPath<(Uuid, Uuid)>,
 ) -> ApiResult<StatusCode> {
@@ -158,11 +163,10 @@ async fn revoke(
     .map_err(map_error)?;
     audit::record(
         tx.conn(),
-        &AuditEntry::new(Actor::User(auth.user_id()), "org.grant_revoke", Outcome::Success)
-            .workspace(Some(auth.workspace_id()))
+        &auth
+            .audit("org.grant_revoke", Outcome::Success)
             .enterprise(Some(ent))
             .target("user", user)
-            .request(client.request_id.as_deref())
             .details(json!({ "role": role })),
     )
     .await?;

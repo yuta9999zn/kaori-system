@@ -58,7 +58,7 @@ Kiểm thử cần Postgres mang `#[ignore]`: `cargo test` thường báo chúng
 | `KAORI_OBJECT_ROOT` | thư mục gốc khi `fs` | `./.data/objects` |
 | `KAORI_SECRETS` | `env` (cấm ở production, K-18), `aws` | `env` |
 | `KAORI_LOG_LEVEL` | `error`, `warn`, `info`, `debug`, `trace` | `info` |
-| `KAORI_REQUEST_TIMEOUT_S` | số giây | `30` |
+| `KAORI_REQUEST_TIMEOUT_S` | số giây, 1–60 (lớp chống gửi trùng coi lần chạy quá 120 giây là không rõ kết quả) | `30` |
 | `KAORI_DB_MAX_CONNECTIONS` | 1–500 | `10` |
 | `KAORI_AUTH_ACCESS_TTL_S` | thời hạn access token, 60–3600 giây | `900` |
 | `KAORI_AUTH_SESSION_MAX_H` | độ dài tối đa của một phiên dù vẫn đang dùng, 1–2160 giờ | `720` |
@@ -71,6 +71,8 @@ Cấu hình sai thì tiến trình dừng ngay và ghi `config.invalid` kèm tê
 - Handler lấy danh tính bằng bộ trích của `kaori-auth` (`Auth` cho người dùng doanh nghiệp, `PlatformAuth` cho nhân viên Kaori) và mở giao dịch bằng `db.tenant(auth.tenant())`. Kiểm quyền bằng `auth.require(&QUYỀN)?`, với `QUYỀN` là hằng `Permission` của module.
 - RLS kiểm phạm vi pháp nhân, không kiểm vai: ghi vào pháp nhân khác pháp nhân đang làm việc thì gọi `auth.require_in` trước.
 - Tham số đường dẫn, truy vấn và thân request dùng `ApiPath`, `ApiQuery`, `ApiJson` để lỗi luôn là RFC 7807.
+- Handler trả `ApiResult<Data>`: `data(x)`, `created(x)`, hoặc `Page::new(...)?.into_data()` cho danh sách (phong bì `{ data, meta }`, phân trang theo con trỏ). Phản hồi chứa bí mật thêm `.no_replay()`. Nhật ký: `auth.audit("miền.việc", Outcome::Success)`. Chi tiết: trang `BASE` mục 9.
+- Router nghiệp vụ gắn `kaori_auth::idempotency::layer`: POST phải có `Idempotency-Key` (K-13).
 - Handler trả `ApiResult<T>` và dùng `?`. Không tự ghi log lỗi, không tự dựng phản hồi lỗi: lớp cửa vào ghi mỗi lỗi đúng một lần, kèm `error_id` trùng với mã trả cho người gọi.
 - Mã nghiệp vụ chỉ dùng các cổng của `kaori-infra`, không gọi thẳng dịch vụ của một nhà cung cấp.
 - Mã nghiệp vụ chạm cơ sở dữ liệu chỉ qua `TenantTx` hoặc `AdminTx` của `kaori-db`, không tự đặt biến phiên. `TenantContext` dựng từ token đã kiểm hoặc từ bản ghi của việc nền, không từ dữ liệu client gửi.

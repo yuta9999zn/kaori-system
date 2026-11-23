@@ -220,4 +220,12 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `USER.NOT_FOUND`, `USER.NOT_ACTIVE` | `not_found`, `conflict` | Đặt lại mật khẩu cho người không có hoặc chưa kích hoạt |
 | `PLATFORM.ALREADY_BOOTSTRAPPED`, `PLATFORM.ADMIN_NOT_FOUND` | `conflict`, `not_found` | Tạo admin đầu tiên lần hai; gán workspace cho nhân viên không có |
 | `POLICY.DOCUMENT_NOT_FOUND`, `POLICY.NOTHING_TO_PUBLISH` | `not_found`, `validation` | Phát hành cho văn bản không có; danh sách rỗng |
+| `IDEMPOTENCY.KEY_REQUIRED`, `IDEMPOTENCY.KEY_INVALID` | `validation` (400) | POST thiếu `Idempotency-Key`, hoặc khoá sai dạng |
+| `IDEMPOTENCY.KEY_REUSED` | `validation` | Khoá đã dùng cho một request khác |
+| `IDEMPOTENCY.IN_PROGRESS` | `conflict` | Request cùng khoá đang chạy; có `Retry-After` |
+| `IDEMPOTENCY.ALREADY_DONE` | `conflict` | Đã thực hiện, kết quả chứa bí mật nên không trả lại |
+| `IDEMPOTENCY.OUTCOME_UNKNOWN` | `conflict` | Lần gửi trước không rõ đã hoàn tất chưa; không chạy lại, dùng khoá mới nếu cần làm lại |
+| `HTTP.BODY_READ_FAILED` | `validation` (400) | Không đọc được thân request (khách ngắt kết nối giữa chừng) |
+| `PAGE.CURSOR_INVALID` | `validation` | Con trỏ phân trang hỏng |
+| `HTTP.BODY_TOO_LARGE` | `validation` (413) | Thân request quá 1 MiB ở route chống gửi trùng |
 | `HTTP.INVALID_PATH`, `HTTP.INVALID_QUERY` | `validation` (400) | Tham số trên đường dẫn hoặc truy vấn sai kiểu; dùng `ApiPath`, `ApiQuery` của `kaori-http` |

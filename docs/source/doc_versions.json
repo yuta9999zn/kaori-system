@@ -984,12 +984,20 @@
     "by": "Kaori (Claude)",
     "note": "Sửa theo rà soát doc-consistency-reviewer (ngày CR-008/009, kế hoạch Rust theo CR-009, số liệu lệch mã, câu hỏi đã có lời, pháp lý, quy tắc trùng, truy vết BRD, ADR-0043/0044, GAP-034); CR-010: BRD đối chiếu xu hướng tới 2030 và 2045 (TRENDS), BR-016..BR-020, GAP-035..GAP-038",
     "change": "CHG-0007"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres",
+    "change": "CHG-0020"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "b1d3e6a363a06304d60d261296251e86139c5930772c2f918316b9098fa2ff8d"
+  "updated": "2026-11-23",
+  "hash": "eebb605c4c9ab0e091df64cc68d0fe78efa5e18957612e3ce3797c5dc6fd14e2"
  },
  "ARCH-DOCS-PROPOSAL": {
   "history": [
@@ -1128,12 +1136,28 @@
     "by": "Kaori",
     "note": "BASE D10: nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA (PO chọn)",
     "change": "CHG-0017"
+   },
+   {
+    "version": "0.9.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B4a: phong bì, phân trang con trỏ, chống gửi trùng, tiện ích nhật ký",
+    "change": "CHG-0019"
+   },
+   {
+    "version": "0.10.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres",
+    "change": "CHG-0020"
    }
   ],
-  "version": "0.8.0",
+  "version": "0.10.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "1e6c2d7e0a12ca5fa9ff93c70c1e21417aa340adf5e801fbe563afc72c0e4fa3"
+  "hash": "aeb2d65a9a59bf40aeee197ffd0d60c56448d4bdb9544f1becdc3f022cb8b9f0"
  },
  "BRD": {
   "history": [
@@ -1568,12 +1592,28 @@
     "by": "Kaori",
     "note": "BASE D10: nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA (PO chọn)",
     "change": "CHG-0017"
+   },
+   {
+    "version": "0.9.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B4a: phong bì, phân trang con trỏ, chống gửi trùng, tiện ích nhật ký",
+    "change": "CHG-0019"
+   },
+   {
+    "version": "0.10.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres",
+    "change": "CHG-0020"
    }
   ],
-  "version": "0.8.0",
+  "version": "0.10.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "e84ccd79aa2c001cd191f87ab0771cbaaed2c0c2858c744ddf008fcad9c8284e"
+  "hash": "80eb3dfa4a78488474f851de96977184a74c884484484da79d9da49303b9766c"
  },
  "FDD": {
   "history": [
@@ -2840,12 +2880,20 @@
     "by": "Kaori",
     "note": "PO chốt D2, D3; D7 khoá MFA nền tảng, D8 tách tài khoản DB quản trị (mig 0155), D9 MFA mọi nhân viên + gán workspace",
     "change": "CHG-0014"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres",
+    "change": "CHG-0020"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "3cd0113a35143edddcf682e0e37927b35465cdadc713f3895de07fed451394da"
+  "hash": "a37d69a15622a7884c07a26cdc98cc21f447c4852905075c9d6ab69861ae51f2"
  },
  "SRD-AI": {
   "history": [

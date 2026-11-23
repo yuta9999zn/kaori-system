@@ -247,7 +247,9 @@ impl Fixture {
         let status = resp.status();
         let headers = resp.headers().clone();
         let bytes = ok(resp.into_body().collect().await).to_bytes();
-        let v = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        let v: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        // Phong bì thành công: kiểm thử đọc thẳng phần `data`.
+        let v = v.get("data").cloned().unwrap_or(v);
         (status, v, headers)
     }
 

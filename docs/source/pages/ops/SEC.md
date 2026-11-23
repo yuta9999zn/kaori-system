@@ -28,7 +28,7 @@ Cấu hình và quy tắc an ninh của hệ thống. Danh mục lỗ hổng the
 | AI | Mặc định mô hình nội bộ; consent hai tầng; công bố nội dung AI; ghim phiên bản mô hình | K-3, K-4, K-20, K-24 |
 | Bí mật | Một kho bí mật; không bí mật trong image, mã, log | K-18 |
 | Kiểm toán | Bản ghi chỉ ghi thêm cho quyết định, lượt gọi AI, thao tác quản trị, lần thử truy cập chéo tenant | K-6, K-15 |
-| Giao tiếp | Thử lại an toàn; lỗi không lộ nội bộ; giới hạn tần suất | K-13, K-14 |
+| Giao tiếp | Thử lại an toàn (`Idempotency-Key` cho mọi POST nghiệp vụ; `/auth/*` là ngoại lệ có chủ ý vì phản hồi chứa token, xem [[page:BASE]] mục 9); lỗi không lộ nội bộ; giới hạn tần suất | K-13, K-14 |
 
 ## 3. Quy tắc cho người và agent viết mã
 

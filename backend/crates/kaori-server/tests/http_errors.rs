@@ -75,6 +75,7 @@ fn app() -> Router {
         routes,
         HttpConfig {
             request_timeout: Duration::from_millis(80),
+            cors_origins: Vec::new(),
         },
     )
 }

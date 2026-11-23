@@ -15,62 +15,6 @@ updates:
     commit-message:
       prefix: "ci(deps)"
 
-  # ─── Java / Maven ──────────────────────────────────────────────
-  # Spring Boot 3.2.5 + Java 21 pinned Phase 1-2 per ADR-0027. Coordinated
-  # bump to 4.0.x + Java 25 + springdoc 3.x scheduled Phase 3 (Year 2).
-  # Precedent for ignore rules below: PR #130 (springdoc), PR #202 (OTel/Spring
-  # lock), PR #211 closed 2026-05-23 (SB 3.2.5 → 4.0.6 auth-service),
-  # PR #213 closed 2026-05-23 (spring group api-gateway).
-  - package-ecosystem: "maven"
-    directory: "/services/auth-service"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: "chore(auth)"
-    ignore:
-      # springdoc 3.x requires Spring Boot 3.5+ — we are on 3.2.5. PR #130
-      # (2.5.0 → 3.0.3) failed CI with EndpointCondition errors in actuator.
-      - dependency-name: "org.springdoc:*"
-        update-types: ["version-update:semver-major"]
-      # ADR-0027 — hold Spring Boot 3.2.5 through Phase 2 close.
-      - dependency-name: "org.springframework.boot:*"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      - dependency-name: "org.springframework.cloud:*"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
-    groups:
-      spring:
-        patterns: ["org.springframework*", "io.spring.*"]
-      resilience4j:
-        patterns: ["io.github.resilience4j:*"]
-      security:
-        applies-to: security-updates
-        patterns: ["*"]
-
-  - package-ecosystem: "maven"
-    directory: "/services/api-gateway"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: "chore(gateway)"
-    ignore:
-      # ADR-0027 — hold Spring Boot 3.2.5 through Phase 2 close.
-      - dependency-name: "org.springframework.boot:*"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      - dependency-name: "org.springframework.cloud:*"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
-    groups:
-      spring:
-        patterns: ["org.springframework*", "io.spring.*"]
-      resilience4j:
-        patterns: ["io.github.resilience4j:*"]
-      security:
-        applies-to: security-updates
-        patterns: ["*"]
-
   # ─── Python / pip ──────────────────────────────────────────────
   # OTel 1.28.2 + instrumentation 0.49b2 pinned Phase 1-2 per ADR-0028.
   # Coordinated bump to 1.40 + 0.51b2 (skip 0.50b due to aiokafka regression)
@@ -150,21 +94,6 @@ updates:
         patterns: ["*"]
 
   # ─── Docker base images ────────────────────────────────────────
-  # Python major-version bumps (3.11 → 3.14) ignored until Phase 3
-  # base-image cutover. Reason: PR #14/#25/#26 closed 2026-05-22 —
-  # python:3.14-slim is missing gcc/meson and 3.14 wheels not yet
-  # published for some pinned deps (asyncpg/pydantic-core/numpy). Same
-  # eco-system constraint pattern as PR #202 (OTel/Spring locked
-  # Phase 1-2). Coordinated 3.11 → 3.12 bump planned alongside Spring
-  # Boot 4.x + Java 25 holster (Phase 3 ADR).
-  - package-ecosystem: "docker"
-    directory: "/services/auth-service"
-    schedule: {interval: "weekly", day: "monday"}
-    commit-message: {prefix: "chore(docker)"}
-  - package-ecosystem: "docker"
-    directory: "/services/api-gateway"
-    schedule: {interval: "weekly", day: "monday"}
-    commit-message: {prefix: "chore(docker)"}
   - package-ecosystem: "docker"
     directory: "/services/data-pipeline"
     schedule: {interval: "weekly", day: "monday"}

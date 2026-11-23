@@ -105,6 +105,7 @@ async fn main() -> ExitCode {
         access_ttl: cfg.auth_access_ttl,
         session_max: cfg.auth_session_max,
         trusted_proxy_hops: cfg.trusted_proxy_hops,
+        rate_per_min: cfg.auth_rate_per_min,
     };
     let auth = match (&db, admin_grant.clone()) {
         (Some(db), Some(grant)) if cfg.role.serves_http() => {
@@ -164,6 +165,7 @@ async fn main() -> ExitCode {
         let app = kaori_server::app(
             HttpConfig {
                 request_timeout: cfg.request_timeout,
+                cors_origins: cfg.cors_origins.clone(),
             },
             AppState {
                 db: db.clone(),
@@ -171,9 +173,13 @@ async fn main() -> ExitCode {
                 admin,
             },
         );
-        if let Err(e) = axum::serve(listener, app)
-            .with_graceful_shutdown(shutdown_signal())
-            .await
+        // Địa chỉ kết nối trực tiếp: giới hạn tần suất dùng nó khi không có proxy tin cậy.
+        if let Err(e) = axum::serve(
+            listener,
+            app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .with_graceful_shutdown(shutdown_signal())
+        .await
         {
             tracing::error!(cause = %e, "server.serve.failed");
             exit = ExitCode::FAILURE;

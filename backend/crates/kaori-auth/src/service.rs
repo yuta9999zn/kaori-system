@@ -53,6 +53,8 @@ pub struct AuthConfig {
     pub session_max: Duration,
     /// Số proxy tin cậy trước tiến trình; 0 thì không đọc `X-Forwarded-For`.
     pub trusted_proxy_hops: usize,
+    /// Request mỗi phút cho một địa chỉ IP ở các route xác thực công khai.
+    pub rate_per_min: u32,
 }
 
 impl Default for AuthConfig {
@@ -61,6 +63,7 @@ impl Default for AuthConfig {
             access_ttl: Duration::from_secs(15 * 60),
             session_max: Duration::from_secs(30 * 24 * 3600),
             trusted_proxy_hops: 0,
+            rate_per_min: 20,
         }
     }
 }
@@ -363,6 +366,7 @@ struct Inner {
     keys: Arc<JwtKeys>,
     mfa_box: SecretBox,
     cfg: AuthConfig,
+    limiter: crate::ratelimit::RateLimiter,
 }
 
 impl AuthService {
@@ -373,6 +377,7 @@ impl AuthService {
                 grant,
                 keys: Arc::new(keys),
                 mfa_box,
+                limiter: crate::ratelimit::RateLimiter::new(cfg.rate_per_min),
                 cfg,
             }),
         }
@@ -385,6 +390,11 @@ impl AuthService {
 
     pub fn config(&self) -> &AuthConfig {
         &self.inner.cfg
+    }
+
+    /// Bộ đếm tần suất của các route xác thực công khai (B4c).
+    pub fn rate_limiter(&self) -> &crate::ratelimit::RateLimiter {
+        &self.inner.limiter
     }
 
     async fn tx(&self, reason: &'static str) -> Result<AdminTx, Problem> {

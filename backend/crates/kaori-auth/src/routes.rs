@@ -33,6 +33,7 @@ use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::extract::{ActiveSession, AnySession, AuthVerifier};
+use crate::ratelimit::{AuthRateLimit, PublicRead, Refresh, SignIn};
 use crate::service::{
     AcceptOutcome, AccessToken, AuthService, ClientInfo, LoginOutcome, Me, MfaEnrollment, PolicyText, PolicyVersion,
     SessionTokens,
@@ -65,10 +66,15 @@ pub fn api() -> OpenApiRouter<AuthService> {
         .routes(routes!(policy_text))
 }
 
+/// Thân request tối đa của `/auth/*`.
+pub const MAX_BODY: usize = 64 * 1024;
+
 /// Router `/auth/*`, đã gắn state; gộp vào ứng dụng bằng `Router::merge`.
 pub fn router(service: AuthService) -> Router {
     let (routes, _) = api().split_for_parts();
     routes
+        // Thân của route xác thực chỉ là vài trường: chặn thân lớn trước khi đọc.
+        .layer(axum::extract::DefaultBodyLimit::max(MAX_BODY))
         .layer(axum::middleware::map_response(kaori_http::no_store))
         .with_state(service)
 }
@@ -86,11 +92,30 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
 /// khách tự điền được nên không dùng. Không cấu hình thì để trống.
 pub struct Client(pub ClientInfo);
 
-pub fn forwarded_ip(header: Option<&str>, hops: usize) -> Option<IpAddr> {
+/// Địa chỉ máy khách theo proxy tin cậy: gộp MỌI dòng `X-Forwarded-For` theo
+/// thứ tự (proxy nào thêm dòng mới thay vì nối vào dòng cũ thì dòng đầu là do
+/// máy khách tự gửi), tách theo byte `,` (header có byte ngoài ASCII vẫn đọc
+/// được phần proxy đã thêm), lấy phần tử thứ `hops` tính từ cuối. `hops = 0`
+/// hoặc không đủ phần tử thì `None`.
+pub fn client_ip(parts: &Parts, hops: usize) -> Option<IpAddr> {
     if hops == 0 {
         return None;
     }
-    header?.rsplit(',').nth(hops - 1)?.trim().parse().ok()
+    let mut items: Vec<&[u8]> = Vec::new();
+    for line in parts.headers.get_all("x-forwarded-for") {
+        items.extend(line.as_bytes().split(|b| *b == b','));
+    }
+    let raw = items.into_iter().rev().nth(hops - 1)?;
+    std::str::from_utf8(raw).ok()?.trim().parse().ok()
+}
+
+/// Địa chỉ của kết nối trực tiếp (có khi tiến trình phục vụ bằng
+/// `into_make_service_with_connect_info`). Sau proxy, đây là địa chỉ của proxy.
+pub fn peer_ip(parts: &Parts) -> Option<IpAddr> {
+    parts
+        .extensions
+        .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
+        .map(|c| c.0.ip())
 }
 
 impl<S> FromRequestParts<S> for Client
@@ -102,8 +127,7 @@ where
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
         let hops = AuthService::from_ref(state).config().trusted_proxy_hops;
-        let xff = parts.headers.get("x-forwarded-for").and_then(|v| v.to_str().ok());
-        let ip = forwarded_ip(xff, hops);
+        let ip = client_ip(parts, hops);
         let user_agent = parts
             .headers
             .get(header::USER_AGENT)
@@ -163,6 +187,7 @@ impl From<LoginOutcome> for LoginResponse {
     responses((status = 200, description = "Thành công", body = Envelope<LoginResponse>)),
 )]
 async fn login_user(
+    _limit: AuthRateLimit<SignIn>,
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<LoginBody>,
@@ -182,6 +207,7 @@ async fn login_user(
     responses((status = 200, description = "Thành công", body = Envelope<LoginResponse>)),
 )]
 async fn login_platform(
+    _limit: AuthRateLimit<SignIn>,
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<PlatformLoginBody>,
@@ -215,6 +241,7 @@ struct MfaVerifyBody {
     responses((status = 200, description = "Thành công", body = Envelope<MfaVerified>)),
 )]
 async fn mfa_verify(
+    _limit: AuthRateLimit<SignIn>,
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<MfaVerifyBody>,
@@ -249,6 +276,7 @@ enum AcceptResponse {
     responses((status = 200, description = "Thành công", body = Envelope<AcceptResponse>)),
 )]
 async fn accept_invitation(
+    _limit: AuthRateLimit<SignIn>,
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<AcceptBody>,
@@ -278,6 +306,7 @@ struct RefreshBody {
     responses((status = 200, description = "Thành công", body = Envelope<SessionTokens>)),
 )]
 async fn refresh(
+    _limit: AuthRateLimit<Refresh>,
     State(svc): State<AuthService>,
     Client(client): Client,
     ApiJson(b): ApiJson<RefreshBody>,
@@ -351,6 +380,7 @@ struct MfaEnrollBody {
     responses((status = 200, description = "Thành công", body = Envelope<MfaEnrollment>)),
 )]
 async fn mfa_enroll(
+    _limit: AuthRateLimit<SignIn>,
     State(svc): State<AuthService>,
     Client(client): Client,
     ActiveSession(id): ActiveSession,
@@ -375,6 +405,7 @@ struct MfaConfirmBody {
     responses((status = 204, description = "Đã xong")),
 )]
 async fn mfa_confirm(
+    _limit: AuthRateLimit<SignIn>,
     State(svc): State<AuthService>,
     Client(client): Client,
     ActiveSession(id): ActiveSession,
@@ -413,7 +444,11 @@ struct PoliciesQuery {
     params(PoliciesQuery),
     responses((status = 200, description = "Thành công", body = Envelope<Vec<PolicyVersion>>)),
 )]
-async fn policies_current(State(svc): State<AuthService>, ApiQuery(q): ApiQuery<PoliciesQuery>) -> ApiResult<Data> {
+async fn policies_current(
+    _limit: AuthRateLimit<PublicRead>,
+    State(svc): State<AuthService>,
+    ApiQuery(q): ApiQuery<PoliciesQuery>,
+) -> ApiResult<Data> {
     let kind = match q.audience.as_deref() {
         None | Some("enterprise") => SubjectKind::User,
         Some("platform") => SubjectKind::PlatformAdmin,
@@ -460,7 +495,11 @@ async fn policies_pending(State(svc): State<AuthService>, s: AnySession) -> ApiR
     params(("version_id" = Uuid, Path, description = "Mã phiên bản")),
     responses((status = 200, description = "Thành công", body = Envelope<PolicyText>)),
 )]
-async fn policy_text(State(svc): State<AuthService>, ApiPath(version_id): ApiPath<Uuid>) -> ApiResult<Data> {
+async fn policy_text(
+    _limit: AuthRateLimit<PublicRead>,
+    State(svc): State<AuthService>,
+    ApiPath(version_id): ApiPath<Uuid>,
+) -> ApiResult<Data> {
     Ok(data(svc.policy_text(version_id).await?))
 }
 
@@ -495,18 +534,35 @@ async fn policies_consent(
 mod tests {
     use super::*;
 
+    fn parts(lines: &[&[u8]]) -> Parts {
+        let mut req = axum::http::Request::builder();
+        for l in lines {
+            req = req.header(
+                "x-forwarded-for",
+                axum::http::HeaderValue::from_bytes(l).unwrap_or_else(|e| panic!("{e}")),
+            );
+        }
+        req.body(()).unwrap_or_else(|e| panic!("{e}")).into_parts().0
+    }
+
     #[test]
-    fn forwarded_ip_trusts_only_what_the_configured_proxies_appended() {
-        let h = Some("6.6.6.6, 203.0.113.9, 10.0.0.5");
-        assert_eq!(forwarded_ip(h, 0), None, "không cấu hình proxy: không tin header");
-        assert_eq!(forwarded_ip(h, 1), "10.0.0.5".parse().ok());
-        assert_eq!(forwarded_ip(h, 2), "203.0.113.9".parse().ok());
-        assert_eq!(forwarded_ip(Some("không-phải-ip"), 1), None);
+    fn client_ip_trusts_only_what_the_configured_proxies_appended() {
+        let p = parts(&[b"6.6.6.6, 203.0.113.9, 10.0.0.5"]);
+        assert_eq!(client_ip(&p, 0), None, "không cấu hình proxy: không tin header");
+        assert_eq!(client_ip(&p, 1), "10.0.0.5".parse().ok());
+        assert_eq!(client_ip(&p, 2), "203.0.113.9".parse().ok());
+        assert_eq!(client_ip(&parts(&[b"khong-phai-ip"]), 1), None);
         assert_eq!(
-            forwarded_ip(Some("1.2.3.4"), 2),
+            client_ip(&parts(&[b"1.2.3.4"]), 2),
             None,
             "ít phần tử hơn số proxy: không đoán"
         );
-        assert_eq!(forwarded_ip(None, 1), None);
+        assert_eq!(client_ip(&parts(&[]), 1), None);
+        // Proxy thêm dòng mới: dòng đầu do máy khách tự gửi, không được thắng.
+        let two = parts(&[b"9.9.9.9", b"203.0.113.9"]);
+        assert_eq!(client_ip(&two, 1), "203.0.113.9".parse().ok());
+        // Byte ngoài ASCII do máy khách gửi không làm mất phần proxy đã nối.
+        let junk = parts(&[b"\x80\xff, 203.0.113.9"]);
+        assert_eq!(client_ip(&junk, 1), "203.0.113.9".parse().ok());
     }
 }

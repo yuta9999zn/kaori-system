@@ -114,6 +114,7 @@ async fn fixture() -> Fixture {
         kaori_auth::router(svc).merge(probe),
         HttpConfig {
             request_timeout: Duration::from_secs(20),
+            cors_origins: Vec::new(),
         },
     );
 

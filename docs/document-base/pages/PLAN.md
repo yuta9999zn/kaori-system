@@ -2,11 +2,11 @@
 code: PLAN
 title: "Kế hoạch tổng thể"
 doc_type: plan
-version: 0.3.0
+version: 0.4.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-23
 source: docs/source/pages/product/PLAN.md
-hash: sha256:dc97bdccec53f89e9cf374bd20f2370c52b1640943d9170e494c3471e4421364
+hash: sha256:6e9963a09dfd41679501ae9855ed16eeb691175d82ed6977a9a1b50fda41bb29
 ---
 
 # Kế hoạch tổng thể
@@ -29,7 +29,7 @@ Thứ tự làm từ nay tới khi bản xây lại thay hết hệ thống cũ.
 | M1. Bộ tài liệu bản đầu | Đủ các loại tài liệu; công cụ đối chiếu với mã; CI kiểm | Đang làm |
 | M2. Mốc gốc tài liệu 1.0 | Product Owner duyệt PRN, BRD, ARCH, INV và FDD của các phân hệ thuộc lát S1 tới S3 | Chưa |
 | M3. Nền backend (S0) | Lỗi, log, cấu hình, các cổng, `TenantTx`, bộ kiểm thử bất biến, image chạy trên máy chủ đơn | Đang làm |
-| M4. Đăng nhập và quản trị (S1, S2) | `/login` và toàn bộ `/platform` chạy với backend Rust; xoá api-gateway và auth-service | Chưa |
+| M4. Đăng nhập và quản trị (S1, S2) | `/login` và toàn bộ `/platform` chạy với backend Rust; xoá api-gateway và auth-service | Chưa. api-gateway và auth-service đã xoá ngày 23/11/2026 ([BASE](BASE.md) D11); đăng nhập và quản trị có ở backend Rust, chờ giao diện (B6) |
 | M5. Doanh nghiệp và dữ liệu (S3, S4) | Người dùng, tổ chức, pipeline dữ liệu chạy với backend Rust; xoá data-pipeline | Chưa |
 | M6. AI, tài liệu, quy trình (S5, S6) | Trợ lý AI, kho tài liệu, quy trình chạy với backend Rust; xoá llm-gateway và notification-service | Chưa |
 | M7. Quyết định và tuân thủ (S7) | Xoá ai-orchestrator trừ phần phân tích | Chưa |

@@ -66,6 +66,12 @@ pub struct Config {
     /// Số proxy tin cậy đứng trước tiến trình (ALB = 1). 0: không tin
     /// `X-Forwarded-For`, không ghi địa chỉ IP của máy khách.
     pub trusted_proxy_hops: usize,
+    /// Số request mỗi phút mà một địa chỉ IP được gửi tới các route xác thực
+    /// công khai (đăng nhập, MFA, làm mới token, nhận lời mời).
+    pub auth_rate_per_min: u32,
+    /// Origin được gọi API từ trình duyệt (CORS). Rỗng: tắt CORS, giao diện
+    /// phải cùng origin với API (qua proxy).
+    pub cors_origins: Vec<String>,
 }
 
 /// Cấu hình không hợp lệ. Thông báo nêu tên biến, giá trị nhận được và giá trị hợp lệ.
@@ -103,6 +109,25 @@ fn name_of(var: &str, value: String, allowed: &[&str]) -> Result<String, ConfigE
             allowed.join(", ")
         )))
     }
+}
+
+/// Origin đúng dạng trình duyệt gửi trong header `Origin`: chữ thường, không
+/// cổng mặc định, không đường dẫn, chỉ ASCII. Sai dạng thì `None`.
+fn normalize_origin(raw: &str) -> Option<String> {
+    let lower = raw.to_ascii_lowercase();
+    let (scheme, rest) = lower.split_once("://")?;
+    let default_port = match scheme {
+        "https" => ":443",
+        "http" => ":80",
+        _ => return None,
+    };
+    let host = rest.strip_suffix(default_port).unwrap_or(rest);
+    let ok = !host.is_empty()
+        && host.is_ascii()
+        && host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']'));
+    ok.then(|| format!("{scheme}://{host}"))
 }
 
 impl Config {
@@ -161,6 +186,23 @@ impl Config {
         let auth_access_ttl = Duration::from_secs(ranged("KAORI_AUTH_ACCESS_TTL_S", "900", 60, 3600)?);
         let auth_session_max = Duration::from_secs(ranged("KAORI_AUTH_SESSION_MAX_H", "720", 1, 2160)? * 3600);
         let trusted_proxy_hops = usize::try_from(ranged("KAORI_TRUSTED_PROXY_HOPS", "0", 0, 5)?).unwrap_or(0);
+        let auth_rate_per_min = u32::try_from(ranged("KAORI_AUTH_RATE_PER_MIN", "20", 1, 1000)?).unwrap_or(20);
+        let cors_raw = var("KAORI_CORS_ORIGINS", "");
+        let mut cors_origins = Vec::new();
+        for raw in cors_raw.split(',').map(str::trim).filter(|o| !o.is_empty()) {
+            let origin = normalize_origin(raw).ok_or_else(|| {
+                ConfigError(format!(
+                    "KAORI_CORS_ORIGINS có {raw:?} không hợp lệ; cần danh sách origin dạng https://host[:cổng] \
+                     (tên miền ASCII/punycode, không `*`, không đường dẫn), cách nhau bằng dấu phẩy"
+                ))
+            })?;
+            cors_origins.push(origin);
+        }
+        if env == Env::Production && cors_origins.iter().any(|o| o.starts_with("http://")) {
+            return Err(ConfigError(
+                "KAORI_CORS_ORIGINS không được có origin http:// khi KAORI_ENV=\"production\"".to_string(),
+            ));
+        }
         let adapters = Adapters {
             queue: name_of(
                 "KAORI_QUEUE",
@@ -175,6 +217,14 @@ impl Config {
         if env == Env::Production && adapters.secrets == "env" {
             return Err(ConfigError(
                 "KAORI_SECRETS=\"env\" bị cấm khi KAORI_ENV=\"production\" (K-18): dùng kho bí mật".to_string(),
+            ));
+        }
+        // Sau proxy mà để 0 thì mọi người dùng mang địa chỉ của proxy: chung một
+        // xô giới hạn tần suất, và nhật ký mất địa chỉ máy khách. Production phải
+        // khai tường minh (CloudFront + ALB: 2; chỉ ALB: 1; nhận thẳng từ Internet: 0).
+        if env == Env::Production && get("KAORI_TRUSTED_PROXY_HOPS").is_none_or(|v| v.trim().is_empty()) {
+            return Err(ConfigError(
+                "KAORI_TRUSTED_PROXY_HOPS phải được khai tường minh khi KAORI_ENV=\"production\" (số proxy tin cậy trước tiến trình)".to_string(),
             ));
         }
         // Hàng đợi trong bộ nhớ không nối được hai tiến trình: việc `api` xếp vào sẽ không bao giờ tới `worker`.
@@ -196,6 +246,8 @@ impl Config {
             auth_access_ttl,
             auth_session_max,
             trusted_proxy_hops,
+            auth_rate_per_min,
+            cors_origins,
         })
     }
 
@@ -267,6 +319,7 @@ mod tests {
             ("KAORI_SECRETS", "aws"),
             ("KAORI_QUEUE", "sqs"),
             ("KAORI_ROLE", "api"),
+            ("KAORI_TRUSTED_PROXY_HOPS", "2"),
         ]);
         assert!(ok.is_ok());
     }
@@ -298,6 +351,58 @@ mod tests {
             let e = err(&[("KAORI_DB_MAX_CONNECTIONS", bad)]);
             assert!(e.0.contains("KAORI_DB_MAX_CONNECTIONS"), "{e}");
         }
+    }
+
+    #[test]
+    fn rate_limit_and_cors_are_validated() {
+        let c = cfg(&[]).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            (c.auth_rate_per_min, c.cors_origins.len()),
+            (20, 0),
+            "mặc định: 20/phút, tắt CORS"
+        );
+        let c = cfg(&[("KAORI_CORS_ORIGINS", " https://app.kaori.vn , http://localhost:3000 ")])
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(c.cors_origins, vec!["https://app.kaori.vn", "http://localhost:3000"]);
+        for bad in [
+            "*",
+            "https://",
+            "https://app.kaori.vn/",
+            "app.kaori.vn",
+            "https://*.kaori.vn",
+            "https://bücher.example",
+            "https://a.vn?x",
+            "ftp://a.vn",
+        ] {
+            assert!(
+                err(&[("KAORI_CORS_ORIGINS", bad)]).0.contains("KAORI_CORS_ORIGINS"),
+                "{bad}"
+            );
+        }
+        // Chuẩn hoá về dạng trình duyệt gửi.
+        let c = cfg(&[("KAORI_CORS_ORIGINS", "HTTPS://App.Kaori.vn:443,http://localhost:3000")])
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(c.cors_origins, vec!["https://app.kaori.vn", "http://localhost:3000"]);
+        // Production: không http://, và phải khai số proxy.
+        let prod = |extra: &[(&'static str, &'static str)]| {
+            let mut v = vec![
+                ("KAORI_ENV", "production"),
+                ("KAORI_SECRETS", "aws"),
+                ("KAORI_QUEUE", "sqs"),
+                ("KAORI_ROLE", "api"),
+            ];
+            v.extend_from_slice(extra);
+            cfg(&v)
+        };
+        assert!(prod(&[]).is_err_and(|e| e.0.contains("KAORI_TRUSTED_PROXY_HOPS")));
+        assert!(prod(&[("KAORI_TRUSTED_PROXY_HOPS", "2")]).is_ok());
+        assert!(
+            prod(&[("KAORI_TRUSTED_PROXY_HOPS", "2"), ("KAORI_CORS_ORIGINS", "http://x.vn")])
+                .is_err_and(|e| e.0.contains("KAORI_CORS_ORIGINS"))
+        );
+        assert!(err(&[("KAORI_AUTH_RATE_PER_MIN", "0")])
+            .0
+            .contains("KAORI_AUTH_RATE_PER_MIN"));
     }
 
     #[test]

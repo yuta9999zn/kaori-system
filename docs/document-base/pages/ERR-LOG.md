@@ -2,11 +2,11 @@
 code: ERR-LOG
 title: "Xử lý exception và ghi log"
 doc_type: architecture
-version: 0.7.0
+version: 0.8.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/architecture/ERR-LOG.md
-hash: sha256:314ce31f0ab439357283ef3e50fdd7af1c774080c8138d0843739843c2f4dd2c
+hash: sha256:e84ccd79aa2c001cd191f87ab0771cbaaed2c0c2858c744ddf008fcad9c8284e
 ---
 
 # Xử lý exception và ghi log
@@ -220,6 +220,7 @@ Giao diện dịch thông báo theo các mã dưới đây ([BASE](BASE.md) mụ
 | `ORG.SCOPE_LIMITED` | `forbidden` | Quản lý chỉ có quyền ở một chi nhánh hoặc phòng ban mà muốn quản người dùng |
 | `AUTH.WORKSPACE_INACTIVE` | `forbidden` | Nhận lời mời khi doanh nghiệp đang tạm ngừng |
 | `USER.ALREADY_ACTIVE` | `conflict` | Phát lại lời mời cho tài khoản đã nhận lời mời |
+| `USER.MFA_REQUIRED_FOR_RESET` | `conflict` | Nhân viên Kaori đặt lại mật khẩu cho tài khoản chưa bật MFA (D10) |
 | `PLATFORM.ASSIGNMENT_INVALID`, `PLATFORM.ASSIGNMENT_NOT_FOUND` | `validation`, `not_found` | Gán workspace cho `SUPER_ADMIN`; bỏ gán một gán không có |
 | `USER.EMAIL_UNAVAILABLE` | `conflict` | Email đã thuộc workspace khác |
 | `USER.NOT_FOUND`, `USER.NOT_ACTIVE` | `not_found`, `conflict` | Đặt lại mật khẩu cho người không có hoặc chưa kích hoạt |

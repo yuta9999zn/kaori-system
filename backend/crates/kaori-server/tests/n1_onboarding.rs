@@ -491,7 +491,17 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
         )
         .await;
     let user = str_of(&v["user_id"]);
-    let (old_access, _) = f.accept(&str_of(&v["invitation"]["token"]), &pw, &[]).await;
+    let (old_access, old_refresh) = f.accept(&str_of(&v["invitation"]["token"]), &pw, &[]).await;
+    // D10: tài khoản chưa bật MFA thì nhân viên không nhận được token đặt lại.
+    let (s, v) = f
+        .post(
+            &format!("/platform/users/{user}/password-reset"),
+            Some(&admin),
+            json!({}),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "USER.MFA_REQUIRED_FOR_RESET"));
+    let old_access = f.enable_mfa(&old_access, &old_refresh, &pw).await;
     let (s, v) = f
         .post(
             &format!("/platform/users/{user}/password-reset"),
@@ -515,6 +525,7 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
     );
     let (s, v) = f.get("/auth/policies/pending", &old_access).await;
     assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.SESSION_REVOKED"));
+    // Mật khẩu mới đúng, nhưng vẫn phải qua MFA: người cầm token không vào được một mình.
     let (s, v) = f
         .post(
             "/auth/login",
@@ -522,7 +533,7 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
             json!({ "email": "giamdoc@khacha.vn", "password": new_pw }),
         )
         .await;
-    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!((s, v["status"].clone()), (StatusCode::OK, json!("mfa_required")), "{v}");
 
     // Bỏ gán: ADMIN lại không thấy workspace.
     let (s, _) = f
@@ -905,12 +916,15 @@ async fn d9_an_unassigned_admin_cannot_touch_the_workspace_and_token_responses_a
         .clone()
         .oneshot(ok(Request::builder()
             .method(Method::POST)
-            .uri(format!("/platform/users/{}/password-reset", o.lan_id))
+            .uri(format!("/platform/workspaces/{}/invitations", o.ws))
             .header(header::AUTHORIZATION, format!("Bearer {}", o.root))
             .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from("{}"))))
+            .body(Body::from(
+                json!({ "email": "moi@me.vn", "display_name": "Mới", "role": "VIEWER", "enterprise_id": o.p })
+                    .to_string(),
+            ))))
         .await);
-    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(resp.status(), StatusCode::CREATED);
     assert_eq!(
         resp.headers().get(header::CACHE_CONTROL).and_then(|v| v.to_str().ok()),
         Some("no-store")

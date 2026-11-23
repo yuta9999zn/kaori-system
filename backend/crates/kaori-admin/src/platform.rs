@@ -13,7 +13,7 @@
 //! | `POST /platform/enterprises/{ent}/branches` | SUPER_ADMIN, ADMIN | thêm chi nhánh |
 //! | `POST /platform/enterprises/{ent}/departments` | SUPER_ADMIN, ADMIN | thêm phòng ban |
 //! | `POST /platform/workspaces/{ws}/invitations` | SUPER_ADMIN, ADMIN, CSM | mời người dùng (người quản lý đầu tiên) |
-//! | `POST /platform/users/{user}/password-reset` | SUPER_ADMIN, ADMIN, SUPPORT | phát token đặt lại mật khẩu |
+//! | `POST /platform/users/{user}/password-reset` | SUPER_ADMIN, ADMIN, SUPPORT | phát token đặt lại mật khẩu (chỉ tài khoản đã bật MFA, D10) |
 //! | `POST /platform/users/{user}/invitation` | SUPER_ADMIN, ADMIN, CSM | phát lại lời mời cho người chưa nhận |
 //! | `POST /platform/admins/invitations` | SUPER_ADMIN | mời nhân viên Kaori |
 //! | `POST /platform/admins/{admin}/invitation` | SUPER_ADMIN | phát lại lời mời cho nhân viên chưa nhận |
@@ -507,14 +507,25 @@ async fn reset_password(
 ) -> ApiResult<Json<IssuedToken>> {
     pa.require_role(&[SuperAdmin, Admin, Support])?;
     let mut tx = tx(&state, "platform.password_reset").await?;
-    let found: Option<(Uuid, String)> = sqlx::query_as("SELECT workspace_id, status FROM users WHERE id = $1")
-        .bind(user)
-        .fetch_optional(tx.conn())
-        .await
-        .map_err(map_error)?;
+    let found: Option<(Uuid, String, bool)> =
+        sqlx::query_as("SELECT workspace_id, status, mfa_secret_enc IS NOT NULL FROM users WHERE id = $1")
+            .bind(user)
+            .fetch_optional(tx.conn())
+            .await
+            .map_err(map_error)?;
     let not_found = || Problem::not_found("USER.NOT_FOUND", "Không tìm thấy người dùng này.");
-    let (ws, status) = found.ok_or_else(not_found)?;
+    let (ws, status, has_mfa) = found.ok_or_else(not_found)?;
     ensure_workspace(tx.conn(), &pa, ws).await.map_err(|_| not_found())?;
+    // D10: nhân viên Kaori cầm token đặt lại mật khẩu. Chỉ phát khi tài khoản
+    // đã bật MFA: người cầm token vẫn cần mã trên điện thoại của chủ tài khoản,
+    // nên không đăng nhập được dưới tên khách.
+    if status == "active" && !has_mfa {
+        return Err(Problem::conflict(
+            "USER.MFA_REQUIRED_FOR_RESET",
+            "Tài khoản chưa bật MFA nên nhân viên Kaori không đặt lại mật khẩu được. Chờ kênh gửi thư, hoặc người quản lý của doanh nghiệp hỗ trợ trực tiếp.",
+        )
+        .into());
+    }
     if status != "active" {
         return Err(Problem::conflict(
             "USER.NOT_ACTIVE",

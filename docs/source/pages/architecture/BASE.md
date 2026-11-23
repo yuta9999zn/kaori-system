@@ -89,6 +89,7 @@ Quy tắc của module: chỉ chạm cơ sở dữ liệu qua `TenantTx`; không
 | D6 | Mỗi request đã đăng nhập kiểm trạng thái phiên trong cơ sở dữ liệu bằng một câu lệnh | Chỉ tin hạn của access token | Đề xuất; cần cho SRS-CONSENT mục 7 tiêu chí 3 |
 | D7 | Bí mật xác thực (TOTP) mã hoá bằng **một khoá nền tảng** trong kho bí mật (KMS trên AWS); bản mã mang mã khoá để đổi khoá. Khoá riêng từng tenant dành cho dữ liệu nghiệp vụ nhạy cảm, nơi cần huỷ khoá để xoá dữ liệu khi khách rời đi. Bí mật TOTP gắn với người dùng và bị xoá cùng họ, nên không cần khoá riêng | Ghi chú "khoá của tenant" ở migration 0153 | Product Owner chọn theo đề xuất ngày 23/11/2026 |
 | D8 | Việc xuyên tenant chạy trên **tài khoản cơ sở dữ liệu riêng** (thuộc vai `kaori_admin`) và kho kết nối riêng. RLS chỉ coi là quản trị khi cờ `app.is_admin` bật VÀ tài khoản đăng nhập thuộc `kaori_admin` (migration 0155) | Ranh giới chỉ là biến phiên mà mã ứng dụng tự đặt | Product Owner chọn theo đề xuất ngày 23/11/2026 |
+| D10 | Khi chưa có kênh gửi thư, nhân viên Kaori chỉ đặt lại mật khẩu được cho tài khoản **đã bật MFA**: người cầm token vẫn cần mã trên điện thoại của chủ tài khoản. Tài khoản chưa bật MFA chờ kênh gửi thư | Nhân viên đặt lại mật khẩu cho mọi tài khoản đang hoạt động | Product Owner chọn ngày 23/11/2026 |
 | D9 | **Mọi vai nhân viên Kaori** phải qua MFA mới dùng cổng quản trị (Product Owner yêu cầu cho `ADMIN`; `SUPPORT`, `CSM` cũng xem dữ liệu khách nên áp chung). Nhân viên được **gán vào một số workspace**; chỉ `SUPER_ADMIN` thấy mọi workspace | Chỉ `SUPER_ADMIN` bắt MFA; mọi nhân viên thấy mọi tenant | Product Owner ngày 23/11/2026; làm ở B3 |
 
 D2 và D3 hợp lý vì lý do của R4 và CR-009 là không làm gián đoạn khách đang dùng hệ thống cũ; lý do đó không còn. Product Owner đã xác nhận cả hai.
@@ -148,7 +149,7 @@ Kịch bản N1 chạy trọn bằng API trong kiểm thử `backend/crates/kaor
 | Lời mời | Token 256 bit dùng một lần, chỉ lưu băm. Lời mời sống 7 ngày, đặt lại mật khẩu sống 1 giờ. Mỗi người chỉ có một token mở cho mỗi mục đích; phát mới thì token cũ hết hiệu lực. Lời mời hết hạn thì nhân viên Kaori phát lại (`POST /platform/users/{id}/invitation`, `POST /platform/admins/{id}/invitation`) |
 | Ai nhận token | Chỉ người phát lời mời cho một tài khoản **mới tạo**, hoặc nhân viên Kaori đã được gán workspace (D9). Quản lý doanh nghiệp mời một email đang chờ sẵn thì chỉ cấp thêm quyền, KHÔNG nhận token: tài khoản đó có thể có quyền ở pháp nhân ngoài phạm vi người mời |
 | Nhận lời mời | Kiểm mọi điều kiện (workspace hoạt động, còn quyền ở ít nhất một pháp nhân) TRƯỚC khi ghi. Không đạt thì không đổi gì, lời mời còn nguyên để dùng khi doanh nghiệp cấp lại quyền |
-| Đặt lại mật khẩu | Nhân viên Kaori (`SUPER_ADMIN`, `ADMIN`, `SUPPORT`) phát token. Nhận xong thì mọi phiên cũ kết thúc; không đăng nhập luôn, để tài khoản bật MFA vẫn phải qua MFA |
+| Đặt lại mật khẩu | Nhân viên Kaori (`SUPER_ADMIN`, `ADMIN`, `SUPPORT`) phát token, chỉ cho tài khoản đã bật MFA (D10; chưa bật thì `USER.MFA_REQUIRED_FOR_RESET`). Nhận xong thì mọi phiên cũ kết thúc; không đăng nhập luôn, nên vẫn phải qua MFA |
 | Gán nhân viên (D9) | `POST /platform/admins/{id}/workspaces`, bỏ gán bằng `DELETE`. Vai khác `SUPER_ADMIN` chạm workspace không được gán thì nhận `WORKSPACE.NOT_FOUND`. `ADMIN` tạo workspace thì tự được gán |
 | Email trùng giữa các workspace | Email là định danh toàn hệ thống. Mời một email đã thuộc workspace khác thì nhận `USER.EMAIL_UNAVAILABLE`, không nói thêm |
 | Cách ly ở `/org` | State của route `/org` không cầm `AdminGrant`; mọi câu lệnh chạy trong `TenantTx`, RLS giới hạn theo workspace và phạm vi pháp nhân của người gọi. Mời vào pháp nhân ngoài phạm vi trả `ENTERPRISE.NOT_FOUND`. Quản lý chỉ được giao một chi nhánh hay phòng ban không quản được người dùng (`ORG.SCOPE_LIMITED`) |
@@ -167,8 +168,4 @@ Chưa làm, có chủ:
 | Giải phóng email bị giữ bởi tài khoản chờ không ai nhận (một workspace mời trước email của người thuộc khách khác thì khách kia không mời được) | Việc dọn định kỳ, khi có khách gặp |
 | D9 đang giữ bằng quy ước (mỗi handler `/platform` gọi `ensure_workspace`) cộng kiểm thử `d9_*`, chưa bằng RLS | Khi `/platform` có thêm nhiều route |
 
-Cần Product Owner quyết:
-
-| Câu hỏi | Hiện trạng |
-|---|---|
-| Khi chưa có kênh thư, nhân viên Kaori (`SUPER_ADMIN`, `ADMIN`, `SUPPORT`) nhận thẳng token đặt lại mật khẩu của khách và chuyển tay. Người nhận token về lý thuyết đăng nhập được dưới tên khách nếu tài khoản không bật MFA. Chấp nhận tạm, hay chỉ cho đặt lại khi tài khoản bật MFA, hay chờ kênh thư? | Chấp nhận tạm; mỗi lần đặt lại được ghi nhật ký mà doanh nghiệp đọc được. Tương tự với lời mời: người mời giữ token cho tới khi có kênh thư |
+Câu hỏi về token đặt lại mật khẩu đã được Product Owner trả lời ngày 23/11/2026: xem D10 ở mục 6.

@@ -214,6 +214,7 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `ORG.SCOPE_LIMITED` | `forbidden` | Quản lý chỉ có quyền ở một chi nhánh hoặc phòng ban mà muốn quản người dùng |
 | `AUTH.WORKSPACE_INACTIVE` | `forbidden` | Nhận lời mời khi doanh nghiệp đang tạm ngừng |
 | `USER.ALREADY_ACTIVE` | `conflict` | Phát lại lời mời cho tài khoản đã nhận lời mời |
+| `USER.MFA_REQUIRED_FOR_RESET` | `conflict` | Nhân viên Kaori đặt lại mật khẩu cho tài khoản chưa bật MFA (D10) |
 | `PLATFORM.ASSIGNMENT_INVALID`, `PLATFORM.ASSIGNMENT_NOT_FOUND` | `validation`, `not_found` | Gán workspace cho `SUPER_ADMIN`; bỏ gán một gán không có |
 | `USER.EMAIL_UNAVAILABLE` | `conflict` | Email đã thuộc workspace khác |
 | `USER.NOT_FOUND`, `USER.NOT_ACTIVE` | `not_found`, `conflict` | Đặt lại mật khẩu cho người không có hoặc chưa kích hoạt |

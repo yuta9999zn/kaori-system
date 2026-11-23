@@ -3,12 +3,12 @@
 
 Hai loại sổ:
 - viết tay, có mã: `docs/source/data/*.json` (thuật ngữ, bất biến);
-- SINH TỪ CODE mỗi lần dựng: migration, API, knob cấu hình. Vì đọc thẳng từ
+- SINH TỪ CODE mỗi lần dựng: migration, API, knob cấu hình, phiên bản (`inventory.py`). Vì đọc thẳng từ
   repo nên tài liệu không thể lệch code mà `kdocs check` không biết.
 """
 import re
 from .core import ROOT, SRC, read_json, read_text, front_matter, natural
-from . import ba
+from . import ba, inventory
 
 MIG_DIR = ROOT / "infrastructure" / "postgres" / "migrations"
 API_DIR = ROOT / "docs" / "api-specs"
@@ -42,6 +42,7 @@ class Model:
         self.migrations = self._migrations()
         self.apis = self._apis()
         self.knobs = self._knobs()
+        self.inventory = inventory.scan()
 
     # ------------------------------------------------------------ pages
     def _pages(self):

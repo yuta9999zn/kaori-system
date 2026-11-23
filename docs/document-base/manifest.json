@@ -1867,11 +1867,23 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/SEC.md",
    "source": "docs/source/pages/ops/SEC.md",
-   "hash": "a37d69a15622a7884c07a26cdc98cc21f447c4852905075c9d6ab69861ae51f2"
+   "hash": "dd1328d7d83031b5242d211ef962d9fd27bd8f5a19269e31c50ca545ad3c2190"
+  },
+  {
+   "code": "VERSIONS",
+   "title": "Phiên bản ngôn ngữ, công cụ và thư viện",
+   "doc_type": "security",
+   "section": "7",
+   "parent": "",
+   "version": "0.3.0",
+   "status": "in_review",
+   "path": "pages/VERSIONS.md",
+   "source": "docs/source/pages/ops/VERSIONS.md",
+   "hash": "786c71cbcd0a3fbdd069badf97b5da440be49fdd534501a33e66cb80477182ce"
   },
   {
    "code": "VULN",
@@ -1975,6 +1987,7 @@
   "invariants": "data/invariants.json",
   "migrations": "data/migrations.json",
   "apis": "data/apis.json",
-  "knobs": "data/knobs.json"
+  "knobs": "data/knobs.json",
+  "versions": "data/versions.json"
  }
 }

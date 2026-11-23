@@ -2888,12 +2888,20 @@
     "by": "Kaori",
     "note": "B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres",
     "change": "CHG-0020"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quy trình vá lỗ hổng; mốc đầu tiên",
+    "change": "CHG-0021"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "a37d69a15622a7884c07a26cdc98cc21f447c4852905075c9d6ab69861ae51f2"
+  "hash": "dd1328d7d83031b5242d211ef962d9fd27bd8f5a19269e31c50ca545ad3c2190"
  },
  "SRD-AI": {
   "history": [
@@ -3574,6 +3582,38 @@
   "status": "in_review",
   "updated": "2026-11-22",
   "hash": "6ab9354a6edbbae04c7806503d089714d7dcc07a8d40aeb7fc2ed2f66e54b182"
+ },
+ "VERSIONS": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quy trình vá lỗ hổng; mốc đầu tiên",
+    "change": "CHG-0021"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: sửa ngày lần quét đầu (23/11/2026)",
+    "change": "CHG-0022"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "VERSIONS: sửa hiển thị (tổng tệp khoá npm, Java của ảnh maven, bảng liền nhau)",
+    "change": "CHG-0023"
+   }
+  ],
+  "version": "0.3.0",
+  "status": "in_review",
+  "updated": "2026-11-23",
+  "hash": "786c71cbcd0a3fbdd069badf97b5da440be49fdd534501a33e66cb80477182ce"
  },
  "VR": {
   "history": [

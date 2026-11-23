@@ -1,0 +1,73 @@
+name: Báo lỗi
+description: Ghi nhận một lỗi theo quy trình TEST-DEFECT (docs/source/pages/test/TEST-DEFECT.md)
+title: "[Lỗi] "
+labels: ["type:bug", "status:new"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lỗi lộ hoặc mất dữ liệu khách: báo ngay cho Product Owner, rồi mới điền mẫu này.
+        Không dán mật khẩu, token, dữ liệu cá nhân thật vào issue.
+  - type: input
+    id: module
+    attributes:
+      label: Phân hệ và tính năng
+      placeholder: "Ví dụ: IDENTITY — mời người dùng"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Loại lỗi
+      options: [Chức năng, Dữ liệu, Bảo mật, Hiệu năng, Giao diện]
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Mức độ (người báo đề xuất, Product Owner chốt)
+      options:
+        - "Chặn — lộ/mất dữ liệu, không dùng được, vi phạm bất biến"
+        - "Cao — tính năng chính sai hoặc không dùng được"
+        - "Trung bình — có cách đi vòng"
+        - "Thấp — trình bày, diễn đạt"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Bước tái hiện
+      placeholder: "1. Đăng nhập bằng tài khoản quản lý\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Kết quả mong đợi (dẫn chiếu yêu cầu nếu có)
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Kết quả thật
+    validations:
+      required: true
+  - type: input
+    id: ids
+    attributes:
+      label: error_id và trace_id (trong phản hồi lỗi)
+  - type: input
+    id: environment
+    attributes:
+      label: Môi trường và phiên bản
+      placeholder: "Ví dụ: staging, bản 4b05f81, Chrome 131"
+    validations:
+      required: true
+  - type: input
+    id: tenant
+    attributes:
+      label: Doanh nghiệp bị ảnh hưởng (mã, không ghi tên)
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Ảnh, video, dữ liệu mẫu (đã che dữ liệu cá nhân)

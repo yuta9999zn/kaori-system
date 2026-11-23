@@ -1687,11 +1687,11 @@
    "doc_type": "test",
    "section": "6",
    "parent": "TEST",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/TEST-DEFECT.md",
    "source": "docs/source/pages/test/TEST-DEFECT.md",
-   "hash": "6f04490577ec498e59e978d549fcfa131a891a8c72dd34cec46d90d1544fb82f"
+   "hash": "4ab9789efb8e2cfc79d4400e95caed2f096429c6ee722b43cacd590950f56f16"
   },
   {
    "code": "TEST-SEC",

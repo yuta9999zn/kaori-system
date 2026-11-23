@@ -140,7 +140,7 @@
 - [TEST-AI · Kiểm thử AI](pages/TEST-AI.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TEST-REG · Kiểm thử hồi quy và nâng cấp](pages/TEST-REG.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TEST-IMPL · Cài đặt kiểm thử](pages/TEST-IMPL.md): Kiểm thử, v0.1.0, Đang duyệt
-- [TEST-DEFECT · Quản lý lỗi](pages/TEST-DEFECT.md): Kiểm thử, v0.1.0, Đang duyệt
+- [TEST-DEFECT · Quản lý lỗi](pages/TEST-DEFECT.md): Kiểm thử, v0.2.0, Đang duyệt
 - [TEST-SEC · Kiểm thử an ninh](pages/TEST-SEC.md): Kiểm thử, v0.1.0, Đang duyệt
 - [RTM · Ma trận truy vết yêu cầu](pages/RTM.md): Kiểm thử, v0.3.0, Đang duyệt
 - [TC · Ca kiểm thử chức năng theo phân hệ](pages/TC.md): Kiểm thử, v0.1.0, Đang duyệt

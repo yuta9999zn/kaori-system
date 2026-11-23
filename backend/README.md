@@ -11,7 +11,8 @@ Hiện có lát S0 và nền dựng module tới bước B2 (trang `BASE`):
 | `kaori-infra` | Cổng hạ tầng và bộ nối chạy tại chỗ: `JobQueue` (bộ nhớ), `ObjectStore` (bộ nhớ, thư mục trên đĩa), `SecretStore` (bộ nhớ, biến môi trường); vòng chạy của vai `worker` có thử lại, hàng đợi lỗi và nhịp tim; bộ kiểm thử hợp đồng mà mọi bộ nối phải qua |
 | `kaori-http` | Lớp HTTP dùng chung cho mọi module: lớp cửa vào (request_id, trace_id, log truy cập, bắt panic, quá hạn), `ApiResult`, `ApiJson` |
 | `kaori-auth` | Đăng nhập (argon2id), JWT EdDSA, refresh xoay vòng có phát hiện dùng lại, đăng xuất, MFA TOTP, đổi pháp nhân, đồng ý chính sách (SRS-CONSENT); bộ trích `Auth`, `PlatformAuth`, `ActiveSession`, `AnySession`; quyền khai báo bằng hằng `Permission` |
-| `kaori-server` | Tiến trình: chọn bộ nối, ghép router, `GET /health`, `GET /ready`, route `/auth/*`; lệnh `migrate`, `gen-secrets` |
+| `kaori-admin` | Quản trị nền tảng `/platform/*` (workspace, pháp nhân, chi nhánh, phòng ban, mời người dùng và nhân viên, gán nhân viên vào workspace, đặt lại mật khẩu, phát hành chính sách) và quản trị tổ chức `/org/*` (mời, danh sách, thu hồi quyền) |
+| `kaori-server` | Tiến trình: chọn bộ nối, ghép router, `GET /health`, `GET /ready`, route `/auth/*`, `/platform/*`, `/org/*`; lệnh `migrate`, `gen-secrets`, `bootstrap-admin` |
 
 ```text
 cargo test --workspace
@@ -21,7 +22,10 @@ cargo run -p kaori-server                 # máy lập trình: cả hai vai, c�
 docker build -t kaori-server .            # một image cho mọi môi trường
 kaori-server migrate                      # chạy migration còn thiếu rồi thoát (tài khoản chủ)
 kaori-server gen-secrets                  # in hai bí mật của xác thực dạng biến môi trường (máy lập trình)
+kaori-server bootstrap-admin <email> <tên> [--token-file <tệp>] # tạo SUPER_ADMIN đầu tiên; token in ra terminal hoặc ghi vào tệp (không bao giờ vào log)
 ```
+
+Đưa một doanh nghiệp vào dùng (kịch bản N1): trang `BASE` mục 8.
 
 Xác thực bật khi có cơ sở dữ liệu (`KAORI_QUEUE=postgres`) và tiến trình phục vụ HTTP (vai `api` hoặc `all`). Nó cần hai bí mật: `auth/jwt_signing_key` (khoá Ed25519 PKCS#8, base64) và `auth/mfa_key` (32 byte, base64). Có cơ sở dữ liệu mà thiếu bí mật thì tiến trình dừng với `auth.init.failed`. Ở máy lập trình: `eval "$(kaori-server gen-secrets | sed 's/^/export /')"`.
 

@@ -6,6 +6,7 @@ members = [
     "crates/kaori-infra",
     "crates/kaori-http",
     "crates/kaori-auth",
+    "crates/kaori-admin",
     "crates/kaori-server",
 ]
 

@@ -67,6 +67,14 @@ async fn main() -> ExitCode {
         };
     }
 
+    // `kaori-server bootstrap-admin <email> <tên hiển thị> [--token-file <tệp>]`:
+    // tạo SUPER_ADMIN đầu tiên trên hệ thống trống và giao token lời mời (xem `TokenSink`). Người đó nhận lời mời ở
+    // `POST /auth/invitations/accept`, đặt mật khẩu, rồi bật MFA.
+    if std::env::args().nth(1).as_deref() == Some("bootstrap-admin") {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        return bootstrap_admin(secrets.as_ref(), cfg.db_max_connections, &args).await;
+    }
+
     // Cơ sở dữ liệu chỉ mở khi có bộ nối cần nó. Chuỗi kết nối có mật khẩu nên
     // đến từ kho bí mật (`db/url`, `db/admin_url`), không từ cấu hình thường (K-18).
     let (db, admin_grant) = if cfg.adapters.queue == "postgres" {
@@ -89,7 +97,7 @@ async fn main() -> ExitCode {
         session_max: cfg.auth_session_max,
         trusted_proxy_hops: cfg.trusted_proxy_hops,
     };
-    let auth = match (&db, admin_grant) {
+    let auth = match (&db, admin_grant.clone()) {
         (Some(db), Some(grant)) if cfg.role.serves_http() => {
             match build_auth(secrets.as_ref(), db.clone(), grant, auth_cfg).await {
                 Ok(svc) => Some(svc),
@@ -99,6 +107,15 @@ async fn main() -> ExitCode {
                 }
             }
         }
+        _ => None,
+    };
+    // Route quản trị (/platform, /org) có khi có xác thực.
+    let admin = match (&db, admin_grant, &auth) {
+        (Some(db), Some(grant), Some(auth)) => Some(kaori_admin::AdminState {
+            db: db.clone(),
+            grant,
+            auth: auth.clone(),
+        }),
         _ => None,
     };
 
@@ -141,6 +158,7 @@ async fn main() -> ExitCode {
             AppState {
                 db: db.clone(),
                 auth: auth.clone(),
+                admin,
             },
         );
         if let Err(e) = axum::serve(listener, app)
@@ -164,6 +182,103 @@ async fn main() -> ExitCode {
     }
     tracing::info!("server.stop");
     exit
+}
+
+/// Nơi giao token lời mời SUPER_ADMIN đầu tiên. Token này mở toàn hệ thống,
+/// nên không bao giờ đi vào stdout khi stdout bị thu làm log (chạy như Job/Task
+/// trên máy chủ): chỉ in khi stdout là terminal, hoặc ghi vào tệp người vận
+/// hành chỉ định (`--token-file`, tạo mới, quyền 0600 trên Unix).
+enum TokenSink {
+    Terminal,
+    File(std::path::PathBuf),
+}
+
+fn token_sink(args: &[String]) -> Result<(Vec<String>, TokenSink), &'static str> {
+    use std::io::IsTerminal;
+    let mut rest = Vec::new();
+    let mut file = None;
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if a == "--token-file" {
+            file = Some(it.next().ok_or("thiếu đường dẫn sau --token-file")?.into());
+        } else {
+            rest.push(a.clone());
+        }
+    }
+    let sink = match file {
+        Some(p) => TokenSink::File(p),
+        None if std::io::stdout().is_terminal() => TokenSink::Terminal,
+        None => return Err("stdout không phải terminal: dùng --token-file <đường dẫn> để token không lọt vào log"),
+    };
+    Ok((rest, sink))
+}
+
+fn deliver_token(sink: &TokenSink, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    match sink {
+        TokenSink::Terminal => std::io::stdout().write_all(text.as_bytes()),
+        TokenSink::File(path) => {
+            let mut opts = std::fs::OpenOptions::new();
+            opts.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                opts.mode(0o600);
+            }
+            opts.open(path)?.write_all(text.as_bytes())
+        }
+    }
+}
+
+async fn bootstrap_admin(secrets: &dyn SecretStore, max_connections: u32, args: &[String]) -> ExitCode {
+    // Kiểm nơi giao token TRƯỚC khi tạo gì: không có nơi an toàn thì không tạo.
+    let (args, sink) = match token_sink(args) {
+        Ok(v) => v,
+        Err(why) => {
+            tracing::warn!(reason = why, "platform.bootstrap.usage_invalid");
+            return ExitCode::FAILURE;
+        }
+    };
+    let [email, name @ ..] = args.as_slice() else {
+        tracing::warn!(
+            usage = "kaori-server bootstrap-admin <email> <tên hiển thị> [--token-file <đường dẫn>]",
+            "platform.bootstrap.usage_invalid"
+        );
+        return ExitCode::FAILURE;
+    };
+    let name = name.join(" ");
+    let result = async {
+        let (db, grant) = connect_db(secrets, max_connections).await?;
+        let out = kaori_admin::bootstrap_super_admin(&db, &grant, email, &name).await;
+        db.close().await;
+        out
+    }
+    .await;
+    match result {
+        Ok((id, token)) => {
+            tracing::info!(admin_id = %id, "platform.bootstrap.done");
+            let text = format!(
+                "SUPER_ADMIN {id}. Token lời mời (dùng một lần, hết hạn {}):\n{}\n",
+                token.expires_at.to_rfc3339(),
+                token.token
+            );
+            match deliver_token(&sink, &text) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    tracing::error!(cause = %e, "platform.bootstrap.token_write_failed");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        Err(p) if p.class.status() < 500 => {
+            tracing::warn!(code = %p.code, detail = %p.detail, "platform.bootstrap.refused");
+            ExitCode::FAILURE
+        }
+        Err(p) => {
+            tracing::error!(code = %p.code, cause = p.source_chain().unwrap_or_else(|| p.detail.clone()), "platform.bootstrap.failed");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 async fn run_migrations(secrets: &dyn SecretStore) -> Result<(), kaori_core::Problem> {

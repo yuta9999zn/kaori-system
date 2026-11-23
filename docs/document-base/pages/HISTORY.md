@@ -15,6 +15,9 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0017 | 2026-11-23 17:29 | Kaori | BASE D10: nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA (PO chọn) | BASE 0.7.0→0.8.0, ERR-LOG 0.7.0→0.8.0 |
+| CHG-0016 | 2026-11-23 17:12 | Kaori | BASE B3: sửa theo hai lượt rà soát (chiếm lời mời, phát lại lời mời, bootstrap an toàn, quản lý cuối cùng); câu hỏi PO về đặt lại mật khẩu | BASE 0.6.0→0.7.0, ERR-LOG 0.6.0→0.7.0 |
+| CHG-0015 | 2026-11-23 16:48 | Kaori | BASE B3: đưa doanh nghiệp vào dùng (kaori-admin), N1 chạy trọn bằng API, mã lỗi mới | BASE 0.5.0→0.6.0, ERR-LOG 0.5.0→0.6.0 |
 | CHG-0014 | 2026-11-23 15:50 | Kaori | PO chốt D2, D3; D7 khoá MFA nền tảng, D8 tách tài khoản DB quản trị (mig 0155), D9 MFA mọi nhân viên + gán workspace | BASE 0.4.0→0.5.0, CR 0.6.0→0.7.0, REBUILD-RUST 0.6.0→0.7.0, SEC 0.1.0→0.2.0 |
 | CHG-0013 | 2026-11-23 11:49 | Kaori | BASE B2: sửa theo hai lượt rà soát (search_path, phiên bản quyền, không lộ tài khoản khi khoá, trần argon2, MFA cần mật khẩu) | BASE 0.3.0→0.4.0, ERR-LOG 0.4.0→0.5.0 |
 | CHG-0012 | 2026-11-23 11:01 | Kaori | BASE B2: kaori-auth, kaori-http, migration 0154; mã lỗi xác thực ở ERR-LOG mục 9 | BASE 0.2.0→0.3.0, ERR-LOG 0.3.0→0.4.0, REBUILD-RUST 0.5.0→0.6.0 |

@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 axum.workspace = true
+kaori-admin = { path = "../kaori-admin" }
 kaori-auth = { path = "../kaori-auth" }
 kaori-core = { path = "../kaori-core" }
 kaori-db = { path = "../kaori-db" }
@@ -21,6 +22,9 @@ tower-http.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+chrono.workspace = true
+sqlx.workspace = true
+uuid.workspace = true
 http-body-util.workspace = true
 tower.workspace = true
 tracing-subscriber.workspace = true

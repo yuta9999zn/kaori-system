@@ -204,4 +204,20 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `POLICY.VERSION_OUTDATED` | `conflict` | Đồng ý một bản không còn hiện hành |
 | `POLICY.NOT_APPLICABLE`, `POLICY.AUDIENCE_INVALID` | `validation` | Văn bản không áp cho loại tài khoản; tham số `audience` sai |
 | `POLICY.NOT_FOUND` | `not_found` | Không có phiên bản chính sách này |
+| `AUTH.INVITATION_INVALID` | `not_found` | Lời mời hoặc token đặt lại mật khẩu đã dùng, hết hạn hoặc bị thay |
+| `WORKSPACE.NOT_FOUND` | `not_found` | Workspace không có, hoặc nhân viên chưa được gán vào (D9) |
+| `ENTERPRISE.PARENT_INVALID` | `validation` | Pháp nhân mẹ không thuộc cùng workspace |
+| `ORG.BRANCH_MISMATCH`, `ORG.DEPARTMENT_MISMATCH`, `ORG.BRANCH_INVALID`, `ORG.DEPARTMENT_INVALID` | `validation` | Chi nhánh hoặc phòng ban không thuộc pháp nhân, hoặc thiếu mã và tên |
+| `ORG.ALREADY_GRANTED` | `conflict` | Người này đã có quyền ở pháp nhân này |
+| `ORG.GRANT_NOT_FOUND` | `not_found` | Không có quyền để thu hồi |
+| `ORG.LAST_MANAGER` | `conflict` | Thu hồi người quản lý cuối cùng đang hoạt động của pháp nhân |
+| `ORG.SCOPE_LIMITED` | `forbidden` | Quản lý chỉ có quyền ở một chi nhánh hoặc phòng ban mà muốn quản người dùng |
+| `AUTH.WORKSPACE_INACTIVE` | `forbidden` | Nhận lời mời khi doanh nghiệp đang tạm ngừng |
+| `USER.ALREADY_ACTIVE` | `conflict` | Phát lại lời mời cho tài khoản đã nhận lời mời |
+| `USER.MFA_REQUIRED_FOR_RESET` | `conflict` | Nhân viên Kaori đặt lại mật khẩu cho tài khoản chưa bật MFA (D10) |
+| `PLATFORM.ASSIGNMENT_INVALID`, `PLATFORM.ASSIGNMENT_NOT_FOUND` | `validation`, `not_found` | Gán workspace cho `SUPER_ADMIN`; bỏ gán một gán không có |
+| `USER.EMAIL_UNAVAILABLE` | `conflict` | Email đã thuộc workspace khác |
+| `USER.NOT_FOUND`, `USER.NOT_ACTIVE` | `not_found`, `conflict` | Đặt lại mật khẩu cho người không có hoặc chưa kích hoạt |
+| `PLATFORM.ALREADY_BOOTSTRAPPED`, `PLATFORM.ADMIN_NOT_FOUND` | `conflict`, `not_found` | Tạo admin đầu tiên lần hai; gán workspace cho nhân viên không có |
+| `POLICY.DOCUMENT_NOT_FOUND`, `POLICY.NOTHING_TO_PUBLISH` | `not_found`, `validation` | Phát hành cho văn bản không có; danh sách rỗng |
 | `HTTP.INVALID_PATH`, `HTTP.INVALID_QUERY` | `validation` (400) | Tham số trên đường dẫn hoặc truy vấn sai kiểu; dùng `ApiPath`, `ApiQuery` của `kaori-http` |

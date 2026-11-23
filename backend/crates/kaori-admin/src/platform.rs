@@ -1,0 +1,941 @@
+//! Route `/platform/*` cho nhân viên Kaori (`PlatformAuth`: mọi vai đã qua MFA, D9).
+//!
+//! Mọi handler chạm dữ liệu một workspace PHẢI gọi `ensure_workspace` (hoặc
+//! `enterprise_workspace`) trước: D9 được giữ bằng quy ước này cộng kiểm thử
+//! `d9_*`, chưa bằng RLS. Thêm route mới thì thêm cả ca kiểm thử D9 cho nó.
+//!
+//! | Route | Vai | Việc |
+//! |---|---|---|
+//! | `POST /platform/workspaces` | SUPER_ADMIN, ADMIN | tạo workspace (ADMIN tự được gán vào) |
+//! | `GET /platform/workspaces` | mọi vai | workspace mình thấy |
+//! | `POST /platform/workspaces/{ws}/enterprises` | SUPER_ADMIN, ADMIN | tạo pháp nhân kèm trụ sở |
+//! | `GET /platform/workspaces/{ws}/enterprises` | mọi vai | pháp nhân của workspace |
+//! | `POST /platform/enterprises/{ent}/branches` | SUPER_ADMIN, ADMIN | thêm chi nhánh |
+//! | `POST /platform/enterprises/{ent}/departments` | SUPER_ADMIN, ADMIN | thêm phòng ban |
+//! | `POST /platform/workspaces/{ws}/invitations` | SUPER_ADMIN, ADMIN, CSM | mời người dùng (người quản lý đầu tiên) |
+//! | `POST /platform/users/{user}/password-reset` | SUPER_ADMIN, ADMIN, SUPPORT | phát token đặt lại mật khẩu (chỉ tài khoản đã bật MFA, D10) |
+//! | `POST /platform/users/{user}/invitation` | SUPER_ADMIN, ADMIN, CSM | phát lại lời mời cho người chưa nhận |
+//! | `POST /platform/admins/invitations` | SUPER_ADMIN | mời nhân viên Kaori |
+//! | `POST /platform/admins/{admin}/invitation` | SUPER_ADMIN | phát lại lời mời cho nhân viên chưa nhận |
+//! | `POST /platform/admins/{admin}/workspaces` | SUPER_ADMIN | gán nhân viên vào workspace |
+//! | `DELETE /platform/admins/{admin}/workspaces/{ws}` | SUPER_ADMIN | bỏ gán |
+//! | `POST /platform/policies/versions` | SUPER_ADMIN | phát hành một hoặc nhiều phiên bản chính sách cùng lúc |
+//!
+//! D9: chỉ `SUPER_ADMIN` thấy mọi workspace. Vai khác chạm workspace không
+//! được gán thì nhận `WORKSPACE.NOT_FOUND`, như thể nó không tồn tại.
+
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::routing::{delete, post};
+use axum::{Json, Router};
+use chrono::{DateTime, Utc};
+use kaori_auth::crypto::sha256_hex;
+use kaori_auth::invitation::{self, IssuedToken, Purpose};
+use kaori_auth::{Client, PlatformAuth, PlatformRole, SubjectKind};
+use kaori_core::Problem;
+use kaori_db::audit::{self, Actor, AuditEntry, Outcome};
+use kaori_db::{map_error, AdminTx};
+use kaori_http::{ApiJson, ApiPath, ApiResult};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use crate::invite::{display_name, invite_into, normalize_email, InviteUser, Invited, Reissue};
+use crate::AdminState;
+
+use PlatformRole::{Admin, Csm, SuperAdmin, Support};
+
+pub fn router() -> Router<AdminState> {
+    Router::new()
+        .route("/platform/workspaces", post(create_workspace).get(list_workspaces))
+        .route(
+            "/platform/workspaces/{ws}/enterprises",
+            post(create_enterprise).get(list_enterprises),
+        )
+        .route("/platform/enterprises/{ent}/branches", post(create_branch))
+        .route("/platform/enterprises/{ent}/departments", post(create_department))
+        .route("/platform/workspaces/{ws}/invitations", post(invite_user))
+        .route("/platform/users/{user}/password-reset", post(reset_password))
+        .route("/platform/users/{user}/invitation", post(resend_user_invitation))
+        .route("/platform/admins/{admin}/invitation", post(resend_admin_invitation))
+        .route("/platform/admins/invitations", post(invite_admin))
+        .route("/platform/admins/{admin}/workspaces", post(assign_workspace))
+        .route("/platform/admins/{admin}/workspaces/{ws}", delete(unassign_workspace))
+        .route("/platform/policies/versions", post(publish_policies))
+}
+
+fn actor(pa: &PlatformAuth) -> Actor {
+    Actor::PlatformAdmin(pa.admin_id())
+}
+
+fn ws_not_found() -> Problem {
+    Problem::not_found("WORKSPACE.NOT_FOUND", "Không tìm thấy workspace này.")
+}
+
+/// D9: SUPER_ADMIN thấy mọi workspace; vai khác chỉ workspace được gán.
+async fn ensure_workspace(conn: &mut PgConnection, pa: &PlatformAuth, ws: Uuid) -> Result<(), Problem> {
+    let ok: bool = if pa.role() == SuperAdmin {
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM workspaces WHERE id = $1)")
+            .bind(ws)
+            .fetch_one(conn)
+            .await
+    } else {
+        sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM platform_admin_workspaces WHERE admin_id = $1 AND workspace_id = $2)",
+        )
+        .bind(pa.admin_id())
+        .bind(ws)
+        .fetch_one(conn)
+        .await
+    }
+    .map_err(map_error)?;
+    if ok {
+        Ok(())
+    } else {
+        Err(ws_not_found())
+    }
+}
+
+/// Workspace của một pháp nhân, sau khi kiểm nhân viên được thấy nó.
+async fn enterprise_workspace(conn: &mut PgConnection, pa: &PlatformAuth, ent: Uuid) -> Result<Uuid, Problem> {
+    let ws: Option<Uuid> = sqlx::query_scalar("SELECT workspace_id FROM enterprises WHERE id = $1")
+        .bind(ent)
+        .fetch_optional(&mut *conn)
+        .await
+        .map_err(map_error)?;
+    let not_found = || Problem::not_found("ENTERPRISE.NOT_FOUND", "Không tìm thấy pháp nhân này.");
+    let ws = ws.ok_or_else(not_found)?;
+    ensure_workspace(conn, pa, ws).await.map_err(|_| not_found())?;
+    Ok(ws)
+}
+
+async fn tx(state: &AdminState, reason: &'static str) -> Result<AdminTx, Problem> {
+    state.db.admin(&state.grant, reason).await
+}
+
+// ---------------------------------------------------------------- workspace
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewWorkspace {
+    name: String,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+struct WorkspaceRow {
+    id: Uuid,
+    name: String,
+    status: String,
+    created_at: DateTime<Utc>,
+}
+
+async fn create_workspace(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiJson(b): ApiJson<NewWorkspace>,
+) -> ApiResult<(StatusCode, Json<WorkspaceRow>)> {
+    pa.require_role(&[SuperAdmin, Admin])?;
+    let mut tx = tx(&state, "platform.workspace_create").await?;
+    let row: WorkspaceRow =
+        sqlx::query_as("INSERT INTO workspaces (id, name) VALUES ($1, $2) RETURNING id, name, status, created_at")
+            .bind(Uuid::now_v7())
+            .bind(b.name.trim())
+            .fetch_one(tx.conn())
+            .await
+            .map_err(map_error)?;
+    if pa.role() != SuperAdmin {
+        sqlx::query("INSERT INTO platform_admin_workspaces (admin_id, workspace_id, granted_by) VALUES ($1, $2, $1)")
+            .bind(pa.admin_id())
+            .bind(row.id)
+            .execute(tx.conn())
+            .await
+            .map_err(map_error)?;
+    }
+    audit::record(
+        tx.conn(),
+        &AuditEntry::new(actor(&pa), "platform.workspace_create", Outcome::Success)
+            .workspace(Some(row.id))
+            .target("workspace", row.id)
+            .request(client.request_id.as_deref()),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(row)))
+}
+
+async fn list_workspaces(State(state): State<AdminState>, pa: PlatformAuth) -> ApiResult<Json<Vec<WorkspaceRow>>> {
+    let mut tx = tx(&state, "platform.workspace_list").await?;
+    let rows: Vec<WorkspaceRow> = if pa.role() == SuperAdmin {
+        sqlx::query_as("SELECT id, name, status, created_at FROM workspaces ORDER BY created_at")
+            .fetch_all(tx.conn())
+            .await
+    } else {
+        sqlx::query_as(
+            "SELECT w.id, w.name, w.status, w.created_at FROM workspaces w \
+               JOIN platform_admin_workspaces p ON p.workspace_id = w.id \
+              WHERE p.admin_id = $1 ORDER BY w.created_at",
+        )
+        .bind(pa.admin_id())
+        .fetch_all(tx.conn())
+        .await
+    }
+    .map_err(map_error)?;
+    tx.rollback().await?;
+    Ok(Json(rows))
+}
+
+// ---------------------------------------------------------------- pháp nhân, chi nhánh, phòng ban
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewEnterprise {
+    legal_name: String,
+    #[serde(default)]
+    short_name: Option<String>,
+    #[serde(default)]
+    tax_code: Option<String>,
+    country_code: String,
+    base_currency: String,
+    #[serde(default)]
+    locale: Option<String>,
+    #[serde(default)]
+    timezone: Option<String>,
+    #[serde(default)]
+    parent_enterprise_id: Option<Uuid>,
+    /// Trụ sở được tạo cùng pháp nhân; bỏ trống thì dùng mã `HQ`, tên "Trụ sở chính".
+    #[serde(default)]
+    headquarters: Option<NewBranch>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct NewBranch {
+    #[serde(default)]
+    code: Option<String>,
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
+    country_code: Option<String>,
+    #[serde(default)]
+    timezone: Option<String>,
+    #[serde(default)]
+    locale: Option<String>,
+}
+
+#[derive(Serialize)]
+struct CreatedEnterprise {
+    id: Uuid,
+    headquarters_branch_id: Uuid,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+struct EnterpriseRow {
+    id: Uuid,
+    parent_enterprise_id: Option<Uuid>,
+    legal_name: String,
+    country_code: String,
+    base_currency: String,
+    timezone: String,
+    status: String,
+}
+
+async fn insert_branch(
+    conn: &mut PgConnection,
+    ent: Uuid,
+    b: &NewBranch,
+    hq: bool,
+    defaults: (&str, &str, &str),
+) -> Result<Uuid, Problem> {
+    let id = Uuid::now_v7();
+    let code = b.code.as_deref().unwrap_or(if hq { "HQ" } else { "" });
+    let name = b.name.as_deref().unwrap_or(if hq { "Trụ sở chính" } else { "" });
+    sqlx::query(
+        "INSERT INTO branches (id, enterprise_id, code, name, is_headquarters, country_code, timezone, locale) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    )
+    .bind(id)
+    .bind(ent)
+    .bind(code)
+    .bind(name)
+    .bind(hq)
+    .bind(b.country_code.as_deref().unwrap_or(defaults.0).to_uppercase())
+    .bind(b.timezone.as_deref().unwrap_or(defaults.1))
+    .bind(b.locale.as_deref().unwrap_or(defaults.2))
+    .execute(conn)
+    .await
+    .map_err(map_error)?;
+    Ok(id)
+}
+
+async fn create_enterprise(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiPath(ws): ApiPath<Uuid>,
+    ApiJson(b): ApiJson<NewEnterprise>,
+) -> ApiResult<(StatusCode, Json<CreatedEnterprise>)> {
+    pa.require_role(&[SuperAdmin, Admin])?;
+    let mut tx = tx(&state, "platform.enterprise_create").await?;
+    ensure_workspace(tx.conn(), &pa, ws).await?;
+    if let Some(parent) = b.parent_enterprise_id {
+        let ok: bool =
+            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM enterprises WHERE id = $1 AND workspace_id = $2)")
+                .bind(parent)
+                .bind(ws)
+                .fetch_one(tx.conn())
+                .await
+                .map_err(map_error)?;
+        if !ok {
+            return Err(
+                Problem::validation("ENTERPRISE.PARENT_INVALID", "Pháp nhân mẹ phải thuộc cùng workspace.").into(),
+            );
+        }
+    }
+    let id = Uuid::now_v7();
+    let country = b.country_code.trim().to_uppercase();
+    let locale = b.locale.clone().unwrap_or_else(|| "vi-VN".into());
+    let timezone = b.timezone.clone().unwrap_or_else(|| "Asia/Ho_Chi_Minh".into());
+    sqlx::query(
+        "INSERT INTO enterprises (id, workspace_id, parent_enterprise_id, legal_name, short_name, tax_code, \
+                                  country_code, base_currency, locale, timezone) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(b.parent_enterprise_id)
+    .bind(b.legal_name.trim())
+    .bind(b.short_name.as_deref())
+    .bind(b.tax_code.as_deref())
+    .bind(&country)
+    .bind(b.base_currency.trim().to_uppercase())
+    .bind(&locale)
+    .bind(&timezone)
+    .execute(tx.conn())
+    .await
+    .map_err(map_error)?;
+    let hq = b.headquarters.unwrap_or_default();
+    let hq_id = insert_branch(tx.conn(), id, &hq, true, (&country, &timezone, &locale)).await?;
+    audit::record(
+        tx.conn(),
+        &AuditEntry::new(actor(&pa), "platform.enterprise_create", Outcome::Success)
+            .workspace(Some(ws))
+            .enterprise(Some(id))
+            .target("enterprise", id)
+            .request(client.request_id.as_deref())
+            .details(json!({ "country_code": country, "parent": b.parent_enterprise_id })),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(CreatedEnterprise {
+            id,
+            headquarters_branch_id: hq_id,
+        }),
+    ))
+}
+
+async fn list_enterprises(
+    State(state): State<AdminState>,
+    pa: PlatformAuth,
+    ApiPath(ws): ApiPath<Uuid>,
+) -> ApiResult<Json<Vec<EnterpriseRow>>> {
+    let mut tx = tx(&state, "platform.enterprise_list").await?;
+    ensure_workspace(tx.conn(), &pa, ws).await?;
+    let rows: Vec<EnterpriseRow> = sqlx::query_as(
+        "SELECT id, parent_enterprise_id, legal_name, country_code, base_currency, timezone, status \
+           FROM enterprises WHERE workspace_id = $1 ORDER BY created_at",
+    )
+    .bind(ws)
+    .fetch_all(tx.conn())
+    .await
+    .map_err(map_error)?;
+    // Nhân viên Kaori đọc dữ liệu của khách: để lại dấu vết.
+    audit::record(
+        tx.conn(),
+        &AuditEntry::new(actor(&pa), "platform.enterprise_list", Outcome::Success).workspace(Some(ws)),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(rows))
+}
+
+#[derive(Serialize)]
+struct Created {
+    id: Uuid,
+}
+
+async fn create_branch(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiPath(ent): ApiPath<Uuid>,
+    ApiJson(b): ApiJson<NewBranch>,
+) -> ApiResult<(StatusCode, Json<Created>)> {
+    pa.require_role(&[SuperAdmin, Admin])?;
+    let mut tx = tx(&state, "platform.branch_create").await?;
+    let ws = enterprise_workspace(tx.conn(), &pa, ent).await?;
+    if b.code.is_none() || b.name.is_none() {
+        return Err(Problem::validation("ORG.BRANCH_INVALID", "Chi nhánh cần mã và tên.").into());
+    }
+    let (country, tz, locale): (String, String, String) =
+        sqlx::query_as("SELECT country_code, timezone, locale FROM enterprises WHERE id = $1")
+            .bind(ent)
+            .fetch_one(tx.conn())
+            .await
+            .map_err(map_error)?;
+    let id = insert_branch(tx.conn(), ent, &b, false, (&country, &tz, &locale)).await?;
+    audit::record(
+        tx.conn(),
+        &AuditEntry::new(actor(&pa), "platform.branch_create", Outcome::Success)
+            .workspace(Some(ws))
+            .enterprise(Some(ent))
+            .target("branch", id)
+            .request(client.request_id.as_deref()),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(Created { id })))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewDepartment {
+    code: String,
+    name: String,
+    #[serde(default)]
+    branch_id: Option<Uuid>,
+    #[serde(default)]
+    parent_department_id: Option<Uuid>,
+}
+
+async fn create_department(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiPath(ent): ApiPath<Uuid>,
+    ApiJson(b): ApiJson<NewDepartment>,
+) -> ApiResult<(StatusCode, Json<Created>)> {
+    pa.require_role(&[SuperAdmin, Admin])?;
+    let mut tx = tx(&state, "platform.department_create").await?;
+    let ws = enterprise_workspace(tx.conn(), &pa, ent).await?;
+    let ok: bool = sqlx::query_scalar(
+        "SELECT ($1::uuid IS NULL OR EXISTS (SELECT 1 FROM branches WHERE id = $1 AND enterprise_id = $3)) \
+            AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM departments WHERE id = $2 AND enterprise_id = $3))",
+    )
+    .bind(b.branch_id)
+    .bind(b.parent_department_id)
+    .bind(ent)
+    .fetch_one(tx.conn())
+    .await
+    .map_err(map_error)?;
+    if !ok {
+        return Err(Problem::validation(
+            "ORG.DEPARTMENT_INVALID",
+            "Chi nhánh hoặc phòng ban cha không thuộc pháp nhân này.",
+        )
+        .into());
+    }
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO departments (id, enterprise_id, branch_id, parent_department_id, code, name) \
+         VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(id)
+    .bind(ent)
+    .bind(b.branch_id)
+    .bind(b.parent_department_id)
+    .bind(b.code.trim())
+    .bind(b.name.trim())
+    .execute(tx.conn())
+    .await
+    .map_err(map_error)?;
+    audit::record(
+        tx.conn(),
+        &AuditEntry::new(actor(&pa), "platform.department_create", Outcome::Success)
+            .workspace(Some(ws))
+            .enterprise(Some(ent))
+            .target("department", id)
+            .request(client.request_id.as_deref()),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(Created { id })))
+}
+
+// ---------------------------------------------------------------- người dùng
+
+async fn invite_user(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiPath(ws): ApiPath<Uuid>,
+    ApiJson(b): ApiJson<InviteUser>,
+) -> ApiResult<(StatusCode, Json<Invited>)> {
+    pa.require_role(&[SuperAdmin, Admin, Csm])?;
+    let ent = b.enterprise_id.ok_or_else(|| {
+        Problem::validation("VALIDATION.INVALID_FIELD", "Dữ liệu chưa hợp lệ.").with_field(
+            "enterprise_id",
+            "REQUIRED",
+            "Cần chọn pháp nhân.",
+        )
+    })?;
+    let mut tx = tx(&state, "platform.user_invite").await?;
+    ensure_workspace(tx.conn(), &pa, ws).await?;
+    // D9 đã kiểm ở trên: nhân viên được gán workspace này được phát lại lời mời.
+    let out = invite_into(
+        tx.conn(),
+        ws,
+        ent,
+        &b,
+        actor(&pa),
+        Reissue::Allowed,
+        client.request_id.as_deref(),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(out)))
+}
+
+async fn reset_password(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiPath(user): ApiPath<Uuid>,
+) -> ApiResult<Json<IssuedToken>> {
+    pa.require_role(&[SuperAdmin, Admin, Support])?;
+    let mut tx = tx(&state, "platform.password_reset").await?;
+    let found: Option<(Uuid, String, bool)> =
+        sqlx::query_as("SELECT workspace_id, status, mfa_secret_enc IS NOT NULL FROM users WHERE id = $1")
+            .bind(user)
+            .fetch_optional(tx.conn())
+            .await
+            .map_err(map_error)?;
+    let not_found = || Problem::not_found("USER.NOT_FOUND", "Không tìm thấy người dùng này.");
+    let (ws, status, has_mfa) = found.ok_or_else(not_found)?;
+    ensure_workspace(tx.conn(), &pa, ws).await.map_err(|_| not_found())?;
+    // D10: nhân viên Kaori cầm token đặt lại mật khẩu. Chỉ phát khi tài khoản
+    // đã bật MFA: người cầm token vẫn cần mã trên điện thoại của chủ tài khoản,
+    // nên không đăng nhập được dưới tên khách.
+    if status == "active" && !has_mfa {
+        return Err(Problem::conflict(
+            "USER.MFA_REQUIRED_FOR_RESET",
+            "Tài khoản chưa bật MFA nên nhân viên Kaori không đặt lại mật khẩu được. Chờ kênh gửi thư, hoặc người quản lý của doanh nghiệp hỗ trợ trực tiếp.",
+        )
+        .into());
+    }
+    if status != "active" {
+        return Err(Problem::conflict(
+            "USER.NOT_ACTIVE",
+            "Chỉ đặt lại mật khẩu cho tài khoản đang hoạt động. Tài khoản chưa nhận lời mời thì phát lại lời mời (POST /platform/users/{id}/invitation).",
+        )
+        .into());
+    }
+    let token = invitation::issue(tx.conn(), SubjectKind::User, user, Some(ws), Purpose::Reset, actor(&pa)).await?;
+    audit_for_user_enterprises(
+        tx.conn(),
+        &pa,
+        user,
+        ws,
+        "platform.password_reset",
+        client.request_id.as_deref(),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(token))
+}
+
+/// Ghi một dòng nhật ký cho MỖI pháp nhân người dùng có quyền: quản lý của
+/// doanh nghiệp đọc được việc nhân viên Kaori đã làm với người của mình
+/// (nhật ký lọc theo pháp nhân).
+async fn audit_for_user_enterprises(
+    conn: &mut PgConnection,
+    pa: &PlatformAuth,
+    user: Uuid,
+    ws: Uuid,
+    action: &'static str,
+    request_id: Option<&str>,
+) -> Result<(), Problem> {
+    let ents: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT enterprise_id FROM user_enterprise_grants WHERE user_id = $1 AND revoked_at IS NULL",
+    )
+    .bind(user)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(map_error)?;
+    let targets: Vec<Option<Uuid>> = if ents.is_empty() {
+        vec![None]
+    } else {
+        ents.into_iter().map(Some).collect()
+    };
+    for ent in targets {
+        audit::record(
+            &mut *conn,
+            &AuditEntry::new(actor(pa), action, Outcome::Success)
+                .workspace(Some(ws))
+                .enterprise(ent)
+                .target("user", user)
+                .request(request_id),
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+/// Phát lại lời mời cho người dùng chưa nhận (lời mời cũ hết hạn hoặc thất lạc).
+/// Lời mời cũ hết hiệu lực ngay.
+async fn resend_user_invitation(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiPath(user): ApiPath<Uuid>,
+) -> ApiResult<Json<IssuedToken>> {
+    pa.require_role(&[SuperAdmin, Admin, Csm])?;
+    let mut tx = tx(&state, "platform.invitation_resend").await?;
+    let found: Option<(Uuid, String)> = sqlx::query_as("SELECT workspace_id, status FROM users WHERE id = $1")
+        .bind(user)
+        .fetch_optional(tx.conn())
+        .await
+        .map_err(map_error)?;
+    let not_found = || Problem::not_found("USER.NOT_FOUND", "Không tìm thấy người dùng này.");
+    let (ws, status) = found.ok_or_else(not_found)?;
+    ensure_workspace(tx.conn(), &pa, ws).await.map_err(|_| not_found())?;
+    if status != "invited" {
+        return Err(Problem::conflict(
+            "USER.ALREADY_ACTIVE",
+            "Tài khoản đã nhận lời mời. Quên mật khẩu thì dùng đặt lại mật khẩu.",
+        )
+        .into());
+    }
+    let token = invitation::issue(
+        tx.conn(),
+        SubjectKind::User,
+        user,
+        Some(ws),
+        Purpose::Invite,
+        actor(&pa),
+    )
+    .await?;
+    audit_for_user_enterprises(
+        tx.conn(),
+        &pa,
+        user,
+        ws,
+        "platform.invitation_resend",
+        client.request_id.as_deref(),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(token))
+}
+
+/// Phát lại lời mời cho nhân viên Kaori chưa nhận.
+async fn resend_admin_invitation(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiPath(admin): ApiPath<Uuid>,
+) -> ApiResult<Json<IssuedToken>> {
+    pa.require_role(&[SuperAdmin])?;
+    let mut tx = tx(&state, "platform.admin_invitation_resend").await?;
+    let status: Option<String> = sqlx::query_scalar("SELECT status FROM platform_admins WHERE id = $1")
+        .bind(admin)
+        .fetch_optional(tx.conn())
+        .await
+        .map_err(map_error)?;
+    match status.as_deref() {
+        None => {
+            return Err(Problem::not_found("PLATFORM.ADMIN_NOT_FOUND", "Không tìm thấy nhân viên này.").into());
+        }
+        Some("invited") => {}
+        Some(_) => {
+            return Err(Problem::conflict("USER.ALREADY_ACTIVE", "Nhân viên này đã nhận lời mời.").into());
+        }
+    }
+    let token = invitation::issue(
+        tx.conn(),
+        SubjectKind::PlatformAdmin,
+        admin,
+        None,
+        Purpose::Invite,
+        actor(&pa),
+    )
+    .await?;
+    audit::record(
+        tx.conn(),
+        &AuditEntry::new(actor(&pa), "platform.admin_invitation_resend", Outcome::Success)
+            .target("platform_admin", admin)
+            .request(client.request_id.as_deref()),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(token))
+}
+
+// ---------------------------------------------------------------- nhân viên Kaori
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewAdmin {
+    email: String,
+    display_name: String,
+    role: PlatformRole,
+    #[serde(default)]
+    workspace_ids: Vec<Uuid>,
+}
+
+#[derive(Serialize)]
+struct InvitedAdmin {
+    admin_id: Uuid,
+    invitation: IssuedToken,
+}
+
+async fn invite_admin(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiJson(b): ApiJson<NewAdmin>,
+) -> ApiResult<(StatusCode, Json<InvitedAdmin>)> {
+    pa.require_role(&[SuperAdmin])?;
+    let email = normalize_email(&b.email)?;
+    let name = display_name(&b.display_name)?;
+    let mut workspace_ids = b.workspace_ids.clone();
+    workspace_ids.sort();
+    workspace_ids.dedup();
+    if b.role == SuperAdmin && !workspace_ids.is_empty() {
+        return Err(Problem::validation(
+            "PLATFORM.ASSIGNMENT_INVALID",
+            "SUPER_ADMIN thấy mọi workspace; không gán workspace cho vai này.",
+        )
+        .into());
+    }
+    let mut tx = tx(&state, "platform.admin_invite").await?;
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO platform_admins (id, email, display_name, role, status) VALUES ($1, $2, $3, $4, 'invited')",
+    )
+    .bind(id)
+    .bind(&email)
+    .bind(&name)
+    .bind(b.role.as_str())
+    .execute(tx.conn())
+    .await
+    .map_err(map_error)?;
+    for ws in &workspace_ids {
+        ensure_workspace(tx.conn(), &pa, *ws).await?;
+        sqlx::query("INSERT INTO platform_admin_workspaces (admin_id, workspace_id, granted_by) VALUES ($1, $2, $3)")
+            .bind(id)
+            .bind(ws)
+            .bind(pa.admin_id())
+            .execute(tx.conn())
+            .await
+            .map_err(map_error)?;
+    }
+    let token = invitation::issue(
+        tx.conn(),
+        SubjectKind::PlatformAdmin,
+        id,
+        None,
+        Purpose::Invite,
+        actor(&pa),
+    )
+    .await?;
+    audit::record(
+        tx.conn(),
+        &AuditEntry::new(actor(&pa), "platform.admin_invite", Outcome::Success)
+            .target("platform_admin", id)
+            .request(client.request_id.as_deref())
+            .details(json!({ "role": b.role, "workspaces": workspace_ids })),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(InvitedAdmin {
+            admin_id: id,
+            invitation: token,
+        }),
+    ))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Assign {
+    workspace_id: Uuid,
+}
+
+async fn assign_workspace(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiPath(admin): ApiPath<Uuid>,
+    ApiJson(b): ApiJson<Assign>,
+) -> ApiResult<StatusCode> {
+    pa.require_role(&[SuperAdmin])?;
+    let mut tx = tx(&state, "platform.admin_assign").await?;
+    ensure_workspace(tx.conn(), &pa, b.workspace_id).await?;
+    let n = sqlx::query(
+        "INSERT INTO platform_admin_workspaces (admin_id, workspace_id, granted_by) \
+         SELECT id, $2, $3 FROM platform_admins WHERE id = $1 \
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(admin)
+    .bind(b.workspace_id)
+    .bind(pa.admin_id())
+    .execute(tx.conn())
+    .await
+    .map_err(map_error)?
+    .rows_affected();
+    let exists: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM platform_admins WHERE id = $1)")
+        .bind(admin)
+        .fetch_one(tx.conn())
+        .await
+        .map_err(map_error)?;
+    if !exists {
+        return Err(Problem::not_found("PLATFORM.ADMIN_NOT_FOUND", "Không tìm thấy nhân viên này.").into());
+    }
+    audit::record(
+        tx.conn(),
+        &AuditEntry::new(actor(&pa), "platform.admin_assign", Outcome::Success)
+            .workspace(Some(b.workspace_id))
+            .target("platform_admin", admin)
+            .request(client.request_id.as_deref())
+            .details(json!({ "changed": n > 0 })),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn unassign_workspace(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiPath((admin, ws)): ApiPath<(Uuid, Uuid)>,
+) -> ApiResult<StatusCode> {
+    pa.require_role(&[SuperAdmin])?;
+    let mut tx = tx(&state, "platform.admin_unassign").await?;
+    let removed = sqlx::query("DELETE FROM platform_admin_workspaces WHERE admin_id = $1 AND workspace_id = $2")
+        .bind(admin)
+        .bind(ws)
+        .execute(tx.conn())
+        .await
+        .map_err(map_error)?
+        .rows_affected();
+    if removed == 0 {
+        return Err(Problem::not_found(
+            "PLATFORM.ASSIGNMENT_NOT_FOUND",
+            "Nhân viên này không được gán vào workspace này.",
+        )
+        .into());
+    }
+    audit::record(
+        tx.conn(),
+        &AuditEntry::new(actor(&pa), "platform.admin_unassign", Outcome::Success)
+            .workspace(Some(ws))
+            .target("platform_admin", admin)
+            .request(client.request_id.as_deref()),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+// ---------------------------------------------------------------- chính sách
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewPolicyVersion {
+    /// Mã văn bản: `terms`, `privacy`…
+    document: String,
+    version: String,
+    language: String,
+    body_md: String,
+    #[serde(default)]
+    change_summary: String,
+    /// Bản đổi nghĩa (mặc định): mọi tài khoản phải đồng ý lại. Sửa câu chữ: `false`.
+    #[serde(default = "yes")]
+    requires_reconsent: bool,
+    /// Bỏ trống: có hiệu lực ngay.
+    #[serde(default)]
+    effective_at: Option<DateTime<Utc>>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PublishBatch {
+    versions: Vec<NewPolicyVersion>,
+}
+
+#[derive(Serialize)]
+struct Published {
+    ids: Vec<Uuid>,
+}
+
+/// Phát hành một hoặc nhiều phiên bản trong CÙNG một giao dịch. Phát hành lần
+/// lượt từng văn bản không được: sau văn bản đầu, chính người phát hành cũng
+/// thành "chưa đồng ý" và bị cổng đồng ý chặn ở văn bản thứ hai.
+async fn publish_policies(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiJson(b): ApiJson<PublishBatch>,
+) -> ApiResult<(StatusCode, Json<Published>)> {
+    pa.require_role(&[SuperAdmin])?;
+    if b.versions.is_empty() {
+        return Err(Problem::validation("POLICY.NOTHING_TO_PUBLISH", "Cần ít nhất một phiên bản.").into());
+    }
+    let mut tx = tx(&state, "platform.policy_publish").await?;
+    let mut ids = Vec::with_capacity(b.versions.len());
+    for v in &b.versions {
+        let doc: Option<Uuid> = sqlx::query_scalar("SELECT id FROM policy_documents WHERE code = $1")
+            .bind(&v.document)
+            .fetch_optional(tx.conn())
+            .await
+            .map_err(map_error)?;
+        let doc = doc.ok_or_else(|| {
+            Problem::not_found("POLICY.DOCUMENT_NOT_FOUND", "Không có văn bản chính sách này.").with_field(
+                "document",
+                "UNKNOWN",
+                v.document.clone(),
+            )
+        })?;
+        let id = Uuid::now_v7();
+        sqlx::query(
+            "INSERT INTO policy_versions (id, document_id, version, language, body_md, content_sha256, effective_at, change_summary, requires_reconsent, published_by) VALUES ($1, $2, $3, $4, $5, $6, coalesce($7, now()), $8, $9, $10)",
+        )
+        .bind(id)
+        .bind(doc)
+        .bind(v.version.trim())
+        .bind(v.language.trim())
+        .bind(&v.body_md)
+        .bind(sha256_hex(v.body_md.as_bytes()))
+        .bind(v.effective_at)
+        .bind(&v.change_summary)
+        .bind(v.requires_reconsent)
+        .bind(pa.admin_id())
+        .execute(tx.conn())
+        .await
+        .map_err(map_error)?;
+        audit::record(
+            tx.conn(),
+            &AuditEntry::new(actor(&pa), "policy.publish", Outcome::Success)
+                .target("policy_version", id)
+                .request(client.request_id.as_deref())
+                .details(
+                    json!({ "document": v.document, "version": v.version, "language": v.language,
+                                 "requires_reconsent": v.requires_reconsent }),
+                ),
+        )
+        .await?;
+        ids.push(id);
+    }
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(Published { ids })))
+}

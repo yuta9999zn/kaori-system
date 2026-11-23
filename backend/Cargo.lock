@@ -802,6 +802,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "kaori-admin"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "http-body-util",
+ "kaori-auth",
+ "kaori-core",
+ "kaori-db",
+ "kaori-http",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "tower",
+ "uuid",
+]
+
+[[package]]
 name = "kaori-auth"
 version = "0.1.0"
 dependencies = [
@@ -881,7 +900,9 @@ name = "kaori-server"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "chrono",
  "http-body-util",
+ "kaori-admin",
  "kaori-auth",
  "kaori-core",
  "kaori-db",
@@ -889,11 +910,13 @@ dependencies = [
  "kaori-infra",
  "serde",
  "serde_json",
+ "sqlx",
  "tokio",
  "tower",
  "tower-http",
  "tracing",
  "tracing-subscriber",
+ "uuid",
 ]
 
 [[package]]

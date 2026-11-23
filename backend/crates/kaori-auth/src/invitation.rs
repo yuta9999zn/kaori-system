@@ -69,6 +69,26 @@ pub async fn issue(
     purpose: Purpose,
     by: Actor,
 ) -> Result<IssuedToken, Problem> {
+    issue_for(conn, kind, subject_id, workspace_id, purpose, by, purpose.ttl()).await
+}
+
+/// Như [`issue`] nhưng chọn thời hạn (lời mời SUPER_ADMIN đầu tiên chỉ sống 1 giờ).
+pub async fn issue_for(
+    conn: &mut PgConnection,
+    kind: SubjectKind,
+    subject_id: Uuid,
+    workspace_id: Option<Uuid>,
+    purpose: Purpose,
+    by: Actor,
+    ttl: Duration,
+) -> Result<IssuedToken, Problem> {
+    // Khoá dòng chủ thể trước (cùng thứ tự với nhận lời mời: chủ thể rồi lời
+    // mời), để hai lần phát đồng thời xếp hàng thay vì cùng tạo token.
+    sqlx::query(&format!("SELECT 1 FROM {} WHERE id = $1 FOR UPDATE", kind.table()))
+        .bind(subject_id)
+        .execute(&mut *conn)
+        .await
+        .map_err(map_error)?;
     sqlx::query(
         "UPDATE invitations SET revoked_at = now() \
           WHERE subject_kind = $1 AND subject_id = $2 AND purpose = $3 AND used_at IS NULL AND revoked_at IS NULL",
@@ -80,7 +100,8 @@ pub async fn issue(
     .await
     .map_err(map_error)?;
     let token = new_refresh_token()?;
-    let expires_at = Utc::now() + chrono::Duration::seconds(i64::try_from(purpose.ttl().as_secs()).unwrap_or(3600));
+    let ttl = chrono::Duration::from_std(ttl).map_err(|_| Problem::internal_msg("thời hạn lời mời quá lớn"))?;
+    let expires_at = Utc::now() + ttl;
     let (by_kind, by_id) = match by {
         Actor::User(id) => ("user", Some(id)),
         Actor::PlatformAdmin(id) => ("platform_admin", Some(id)),

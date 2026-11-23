@@ -1075,6 +1075,10 @@ impl AuthService {
         let new_hash = crate::password::hash(password).await?;
 
         let mut tx = self.tx("auth.invitation_accept").await?;
+        // Thứ tự khoá như mọi chỗ khác: dòng tài khoản trước, dòng lời mời sau.
+        let s = fetch_subject(tx.conn(), kind, By::Id(subject_id), "", true)
+            .await?
+            .ok_or_else(invitation::invalid)?;
         let still_open: Option<Uuid> = sqlx::query_scalar(&format!(
             "SELECT id FROM invitations WHERE id = $1 AND {OPEN} FOR UPDATE"
         ))
@@ -1085,13 +1089,23 @@ impl AuthService {
         if still_open.is_none() {
             return Err(invitation::invalid());
         }
-        let s = fetch_subject(tx.conn(), kind, By::Id(subject_id), "", true)
-            .await?
-            .ok_or_else(invitation::invalid)?;
         let reset = purpose == "reset";
         let expected = if reset { "active" } else { "invited" };
         if s.status != expected {
             return Err(invitation::invalid());
+        }
+        // Kiểm mọi điều kiện đăng nhập TRƯỚC khi ghi: không có trạng thái "đã
+        // kích hoạt, đã tiêu lời mời mà không vào được". Lời mời còn nguyên để
+        // dùng lại khi doanh nghiệp cấp lại quyền.
+        if !s.workspace_active {
+            return Err(Problem::forbidden(
+                "AUTH.WORKSPACE_INACTIVE",
+                "Doanh nghiệp này đang tạm ngừng. Liên hệ người quản lý của doanh nghiệp.",
+            ));
+        }
+        if kind == SubjectKind::User && !reset {
+            let grants = Self::grants(tx.conn(), s.id, s.workspace_id).await?;
+            Self::pick(&grants, None)?;
         }
         sqlx::query(&format!(
             "UPDATE {} SET password_hash = $2, status = 'active', failed_logins = 0, locked_until = NULL WHERE id = $1",
@@ -1105,7 +1119,7 @@ impl AuthService {
         if reset {
             // Mật khẩu cũ có thể đã lộ: mọi phiên đang mở kết thúc.
             sqlx::query(
-                "UPDATE auth_sessions SET revoked_at = now(), revoked_reason = 'password_reset'                   WHERE subject_kind = $1 AND subject_id = $2 AND revoked_at IS NULL",
+                "UPDATE auth_sessions SET revoked_at = now(), revoked_reason = 'password_reset' WHERE subject_kind = $1 AND subject_id = $2 AND revoked_at IS NULL",
             )
             .bind(kind.as_str())
             .bind(s.id)

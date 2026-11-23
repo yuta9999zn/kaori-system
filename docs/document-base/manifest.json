@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.5.0",
+   "version": "0.7.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "40b68ac7acee5321515715a7a241a0afb55806e1b0e14e0fa031fcc6e33bdcf6"
+   "hash": "e2ead64d9ac7c58e7fe70b8c82edff353f56ca3c0a1d4674eaf640cfd6ce167c"
   },
   {
    "code": "DEPLOY-AWS",
@@ -379,11 +379,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.5.0",
+   "version": "0.7.0",
    "status": "in_review",
    "path": "pages/ERR-LOG.md",
    "source": "docs/source/pages/architecture/ERR-LOG.md",
-   "hash": "d847f16aa95b80d481b3fff8b9c5ceb885d9c515d9b1bf3d24b44beeb726798e"
+   "hash": "314ce31f0ab439357283ef3e50fdd7af1c774080c8138d0843739843c2f4dd2c"
   },
   {
    "code": "INV",

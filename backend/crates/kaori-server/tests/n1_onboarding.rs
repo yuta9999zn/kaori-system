@@ -226,11 +226,7 @@ async fn n1_a_real_company_is_onboarded_end_to_end_through_the_api() {
 
     // 1. Nhân viên Kaori đầu tiên, trên hệ thống trống.
     let (_, invite) = ok(kaori_admin::bootstrap_super_admin(&f.db, &f.grant, "ops@kaori.vn", "Vận hành").await);
-    let again = kaori_admin::bootstrap_super_admin(&f.db, &f.grant, "ops2@kaori.vn", "Người khác").await;
-    assert_eq!(
-        again.err().map(|p| p.code.clone()).as_deref(),
-        Some("PLATFORM.ALREADY_BOOTSTRAPPED")
-    );
+    // Chạy lại bootstrap trước khi ai nhận lời mời: xem kiểm thử a_lost_bootstrap_token_….
     let (ops, ops_refresh) = f.accept(&invite.token, &pw_ops, &[]).await;
     let (s, v) = f
         .post(
@@ -546,5 +542,378 @@ async fn d9_staff_see_only_assigned_workspaces_and_a_password_reset_ends_old_ses
         )
         .await;
     assert_eq!((s, code(&v)), (StatusCode::NOT_FOUND, "USER.NOT_FOUND"));
+    f.drop_schema().await;
+}
+
+/// Một doanh nghiệp đã vào dùng: SUPER_ADMIN (đã MFA, đã đồng ý), workspace, công ty
+/// mẹ P và công ty con JP, Lan là MANAGER của P.
+struct Org {
+    root: String,
+    ws: String,
+    p: String,
+    jp: String,
+    lan: String,
+    lan_id: String,
+    policies: Vec<Value>,
+    pw: String,
+}
+
+async fn setup_org(f: &Fixture) -> Org {
+    let pw = format!("Mat-khau-{}", Uuid::now_v7().simple());
+    let (_, invite) = ok(kaori_admin::bootstrap_super_admin(&f.db, &f.grant, "root@kaori.vn", "Gốc").await);
+    let (a, r) = f.accept(&invite.token, &pw, &[]).await;
+    let root = f.enable_mfa(&a, &r, &pw).await;
+    let (s, v) = f
+        .post(
+            "/platform/policies/versions",
+            Some(&root),
+            json!({ "versions": [
+                { "document": "terms", "version": "1.0", "language": "vi", "body_md": "Điều khoản." },
+                { "document": "privacy", "version": "1.0", "language": "vi", "body_md": "Quyền riêng tư." }
+            ] }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let policies = f.current_policies("enterprise").await;
+    let (s, _) = f
+        .post(
+            "/auth/policies/consent",
+            Some(&root),
+            json!({ "accepted_policy_versions": policies }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (_, v) = f
+        .post("/platform/workspaces", Some(&root), json!({ "name": "Tập đoàn" }))
+        .await;
+    let ws = str_of(&v["id"]);
+    let (_, v) = f
+        .post(
+            &format!("/platform/workspaces/{ws}/enterprises"),
+            Some(&root),
+            json!({ "legal_name": "Mẹ", "country_code": "VN", "base_currency": "VND" }),
+        )
+        .await;
+    let p = str_of(&v["id"]);
+    let (_, v) = f
+        .post(
+            &format!("/platform/workspaces/{ws}/enterprises"),
+            Some(&root),
+            json!({ "legal_name": "Con Nhật", "country_code": "JP", "base_currency": "JPY", "parent_enterprise_id": p }),
+        )
+        .await;
+    let jp = str_of(&v["id"]);
+    let (_, v) = f
+        .post(
+            &format!("/platform/workspaces/{ws}/invitations"),
+            Some(&root),
+            json!({ "email": "lan@me.vn", "display_name": "Lan", "role": "MANAGER", "enterprise_id": p }),
+        )
+        .await;
+    let lan_id = str_of(&v["user_id"]);
+    let (lan, _) = f.accept(&str_of(&v["invitation"]["token"]), &pw, &policies).await;
+    Org {
+        root,
+        ws,
+        p,
+        jp,
+        lan,
+        lan_id,
+        policies,
+        pw,
+    }
+}
+
+impl Org {
+    /// Nhân viên Kaori mời một người vào pháp nhân; trả (user_id, token).
+    async fn invite(&self, f: &Fixture, email: &str, role: &str, ent: &str) -> (String, String) {
+        let (s, v) = f
+            .post(
+                &format!("/platform/workspaces/{}/invitations", self.ws),
+                Some(&self.root),
+                json!({ "email": email, "display_name": email, "role": role, "enterprise_id": ent }),
+            )
+            .await;
+        assert_eq!(s, StatusCode::CREATED, "{v}");
+        (str_of(&v["user_id"]), str_of(&v["invitation"]["token"]))
+    }
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn k12_an_org_manager_cannot_take_over_a_pending_invitation_outside_their_scope() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // Kenji được mời làm MANAGER công ty con JP, chưa nhận lời mời.
+    let (_, kenji_token) = o.invite(&f, "kenji@con.jp", "MANAGER", &o.jp).await;
+    // Lan (chỉ quản lý P) mời cùng email vào P: được cấp quyền ở P nhưng KHÔNG nhận token.
+    let (s, v) = f
+        .post(
+            "/org/invitations",
+            Some(&o.lan),
+            json!({ "email": "kenji@con.jp", "display_name": "Kenji", "role": "VIEWER" }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    assert!(
+        v["invitation"].is_null(),
+        "quản lý không bao giờ nhận token của tài khoản đang chờ: {v}"
+    );
+    // Lời mời gốc của Kenji vẫn dùng được, và Kenji có đủ hai quyền.
+    let (kenji, _) = f.accept(&kenji_token, &o.pw, &o.policies).await;
+    let (_, me) = f.get("/auth/me", &kenji).await;
+    let roles: Vec<String> = me["grants"]
+        .as_array()
+        .map(|g| g.iter().map(|x| str_of(&x["role"])).collect())
+        .unwrap_or_default();
+    assert_eq!(roles.len(), 2, "{me}");
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn an_expired_invitation_is_resent_and_the_old_token_stops_working() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (user, old) = o.invite(&f, "cham@me.vn", "OPERATOR", &o.p).await;
+    let mut tx = ok(f.db.admin(&f.grant, "test.expire").await);
+    ok(
+        sqlx::query("UPDATE invitations SET expires_at = now() - interval '1 minute' WHERE subject_id = $1::uuid")
+            .bind(&user)
+            .execute(tx.conn())
+            .await,
+    );
+    ok(tx.commit().await);
+    let (s, v) = f
+        .post(
+            "/auth/invitations/accept",
+            None,
+            json!({ "token": old, "password": o.pw }),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::NOT_FOUND, "AUTH.INVITATION_INVALID"));
+    // Mời lại vào cùng pháp nhân: quyền đã có, nên dùng đường phát lại.
+    let (s, v) = f
+        .post(&format!("/platform/users/{user}/invitation"), Some(&o.root), json!({}))
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let fresh = str_of(&v["token"]);
+    let (s, v) = f
+        .post(&format!("/platform/users/{user}/invitation"), Some(&o.root), json!({}))
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let newest = str_of(&v["token"]);
+    let (s, v) = f
+        .post(
+            "/auth/invitations/accept",
+            None,
+            json!({ "token": fresh, "password": o.pw }),
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::NOT_FOUND, "AUTH.INVITATION_INVALID"),
+        "phát lại thì token trước hết hiệu lực"
+    );
+    f.accept(&newest, &o.pw, &o.policies).await;
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn accepting_after_access_was_revoked_changes_nothing_and_the_invitation_survives() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (user, token) = o.invite(&f, "tre@me.vn", "VIEWER", &o.p).await;
+    let (s, _) = f
+        .call(
+            Method::DELETE,
+            &format!("/org/users/{user}/grants/{}", o.p),
+            Some(&o.lan),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (s, v) = f
+        .post(
+            "/auth/invitations/accept",
+            None,
+            json!({ "token": token, "password": o.pw, "accepted_policy_versions": o.policies }),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "AUTH.NO_ENTERPRISE_ACCESS"));
+    assert_eq!(
+        f.count(&format!(
+            "SELECT count(*) FROM users WHERE id = '{user}' AND status = 'invited'"
+        ))
+        .await,
+        1,
+        "tài khoản chưa bị kích hoạt nửa chừng"
+    );
+    assert_eq!(
+        f.count("SELECT count(*) FROM user_policy_consents WHERE method = 'register_form'")
+            .await,
+        2
+    );
+    // Doanh nghiệp cấp lại quyền: chính lời mời cũ dùng tiếp được.
+    let (s, v) = f
+        .post(
+            "/org/invitations",
+            Some(&o.lan),
+            json!({ "email": "tre@me.vn", "display_name": "Trẻ", "role": "VIEWER" }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    f.accept(&token, &o.pw, &o.policies).await;
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn the_last_active_manager_cannot_leave_even_when_an_invited_manager_exists() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (s, v) = f
+        .post(
+            "/org/invitations",
+            Some(&o.lan),
+            json!({ "email": "go-nham@me.vn", "display_name": "Gõ nhầm", "role": "MANAGER" }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let (s, v) = f
+        .call(
+            Method::DELETE,
+            &format!("/org/users/{}/grants/{}", o.lan_id, o.p),
+            Some(&o.lan),
+            None,
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "ORG.LAST_MANAGER"));
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_branch_limited_manager_cannot_manage_users() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (_, v) = f
+        .post(
+            &format!("/platform/enterprises/{}/branches", o.p),
+            Some(&o.root),
+            json!({ "code": "HN", "name": "Hà Nội" }),
+        )
+        .await;
+    let hn = str_of(&v["id"]);
+    let (s, v) = f
+        .post(
+            &format!("/platform/workspaces/{}/invitations", o.ws),
+            Some(&o.root),
+            json!({ "email": "hn@me.vn", "display_name": "Quản lý HN", "role": "MANAGER", "enterprise_id": o.p, "branch_id": hn }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let (hn_mgr, _) = f.accept(&str_of(&v["invitation"]["token"]), &o.pw, &o.policies).await;
+    let (s, v) = f
+        .post(
+            "/org/invitations",
+            Some(&hn_mgr),
+            json!({ "email": "x@me.vn", "display_name": "X", "role": "MANAGER" }),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "ORG.SCOPE_LIMITED"));
+    let (s, v) = f
+        .call(
+            Method::DELETE,
+            &format!("/org/users/{}/grants/{}", o.lan_id, o.p),
+            Some(&hn_mgr),
+            None,
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "ORG.SCOPE_LIMITED"));
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_lost_bootstrap_token_can_be_reissued_until_someone_accepts() {
+    let f = fixture().await;
+    let (id1, t1) = ok(kaori_admin::bootstrap_super_admin(&f.db, &f.grant, "root@kaori.vn", "Gốc").await);
+    let (id2, t2) = ok(kaori_admin::bootstrap_super_admin(&f.db, &f.grant, "root@kaori.vn", "Gốc").await);
+    assert_eq!(id1, id2, "cùng email: cùng tài khoản, token mới");
+    let (s, _) = f
+        .post(
+            "/auth/invitations/accept",
+            None,
+            json!({ "token": t1.token, "password": "Mat-khau-du-dai-1" }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "token cũ hết hiệu lực");
+    assert!(
+        t2.expires_at <= chrono_now_plus_secs(3605),
+        "token bootstrap sống tối đa 1 giờ"
+    );
+    f.accept(&t2.token, "Mat-khau-du-dai-2", &[]).await;
+    let again = kaori_admin::bootstrap_super_admin(&f.db, &f.grant, "khac@kaori.vn", "Khác").await;
+    assert_eq!(
+        again.err().map(|p| p.code.clone()).as_deref(),
+        Some("PLATFORM.ALREADY_BOOTSTRAPPED")
+    );
+    f.drop_schema().await;
+}
+
+fn chrono_now_plus_secs(s: i64) -> chrono::DateTime<chrono::Utc> {
+    chrono::Utc::now() + chrono::Duration::seconds(s)
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d9_an_unassigned_admin_cannot_touch_the_workspace_and_token_responses_are_not_cached() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (_, v) = f
+        .post(
+            "/platform/admins/invitations",
+            Some(&o.root),
+            json!({ "email": "a@kaori.vn", "display_name": "A", "role": "ADMIN" }),
+        )
+        .await;
+    let (a, r) = f.accept(&str_of(&v["invitation"]["token"]), &o.pw, &o.policies).await;
+    let admin = f.enable_mfa(&a, &r, &o.pw).await;
+    for (path, body) in [
+        (
+            format!("/platform/enterprises/{}/branches", o.p),
+            json!({ "code": "X", "name": "X" }),
+        ),
+        (
+            format!("/platform/enterprises/{}/departments", o.p),
+            json!({ "code": "X", "name": "X" }),
+        ),
+        (
+            format!("/platform/workspaces/{}/invitations", o.ws),
+            json!({ "email": "z@me.vn", "display_name": "Z", "role": "VIEWER", "enterprise_id": o.p }),
+        ),
+        (format!("/platform/users/{}/password-reset", o.lan_id), json!({})),
+        (format!("/platform/users/{}/invitation", o.lan_id), json!({})),
+    ] {
+        let (s, v) = f.post(&path, Some(&admin), body).await;
+        assert_eq!(s, StatusCode::NOT_FOUND, "{path}: {v}");
+    }
+    let resp = ok(f
+        .app
+        .clone()
+        .oneshot(ok(Request::builder()
+            .method(Method::POST)
+            .uri(format!("/platform/users/{}/password-reset", o.lan_id))
+            .header(header::AUTHORIZATION, format!("Bearer {}", o.root))
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from("{}"))))
+        .await);
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        resp.headers().get(header::CACHE_CONTROL).and_then(|v| v.to_str().ok()),
+        Some("no-store")
+    );
     f.drop_schema().await;
 }

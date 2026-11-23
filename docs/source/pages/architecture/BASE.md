@@ -34,7 +34,7 @@ Hướng mới:
 |---|---|---|
 | B1 | Bộ chạy migration trong `kaori-server` và **schema lõi** (mục 4): workspace, pháp nhân, chi nhánh, phòng ban, người dùng, vai trò, phạm vi pháp nhân, chính sách và sự đồng ý, phiên, nhật ký kiểm toán, khoá chống gửi trùng. `TenantTx` nhận **phạm vi pháp nhân** (danh sách), đúng [[page:DEPLOY-AWS]] mục 5.2 | Migration chạy từ DB trống; kiểm thử RLS theo phạm vi trên Postgres thật. **Xong 23/11/2026**: migration 0153, lệnh `kaori-server migrate`, 6 kiểm thử schema lõi (đã thử đột biến) |
 | B2 | `kaori-auth`: băm mật khẩu argon2id, đăng nhập, refresh xoay vòng, đăng xuất, MFA TOTP, chặn token chưa đồng ý chính sách ([[page:SRS-CONSENT]]). Bộ trích `Auth` trong handler dựng `TenantContext` từ token đã kiểm, không có cách nào khác (GAP-039 mục 1). Quyền kiểm bằng `require(Permission::…)` | Kiểm thử luồng đăng nhập, refresh, token bị thu hồi, token chưa đồng ý. **Xong 23/11/2026**: crate `kaori-auth`, migration 0154 (cổng phiên kiểm ở mỗi request), crate `kaori-http` tách lớp HTTP cho module dùng chung; 17 kiểm thử luồng trên Postgres (thử đột biến 13 chốt, đều đỏ) và 22 kiểm thử đơn vị; đã qua hai lượt rà soát độc lập (kiến trúc Rust, bất biến bảo mật). Chi tiết ở mục 7 |
-| B3 | Quản trị nền tảng tối thiểu: lệnh tạo admin đầu tiên, tạo workspace và pháp nhân, mời người quản lý đầu tiên, phát hành phiên bản chính sách | Kịch bản N1 chạy bằng API |
+| B3 | Quản trị nền tảng tối thiểu: lệnh tạo admin đầu tiên, tạo workspace và pháp nhân, mời người quản lý đầu tiên, phát hành phiên bản chính sách | Kịch bản N1 chạy bằng API. **Xong 23/11/2026**: crate `kaori-admin` (`/platform`, `/org`), lời mời và đặt lại mật khẩu, D9, migration 0156; kiểm thử N1 trọn luồng từ cơ sở dữ liệu trống (phần API khoảng 1,5 giây). Chi tiết ở mục 8 |
 | B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết |
 | B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3 |
 | B6 | Frontend nối với nền Rust: đăng nhập, màn hình đồng ý, giữ phiên, menu theo quyền, trang của module mẫu | Kịch bản N1 chạy trên giao diện |
@@ -131,3 +131,44 @@ Chưa làm, có chủ:
 | `/auth/*` không nhận `Idempotency-Key`: phản hồi chứa token không được lưu vào kho chống gửi trùng, và kho đó khoá theo pháp nhân nên không áp được cho nhân viên Kaori. Ngoại lệ có chủ ý của K-13 | Ghi ở đây |
 
 Ba câu hỏi mở của B2 đã được Product Owner trả lời ngày 23/11/2026: xem D7, D8, D9 ở mục 6.
+
+## 8. Đưa doanh nghiệp vào dùng (B3)
+
+Kịch bản N1 chạy trọn bằng API trong kiểm thử `backend/crates/kaori-server/tests/n1_onboarding.rs`, từ cơ sở dữ liệu trống, phần API mất khoảng 1,5 giây:
+
+1. Người vận hành chạy `kaori-server bootstrap-admin <email> <tên>` trên hệ thống trống. Lệnh tạo `SUPER_ADMIN` ở trạng thái chờ và giao token lời mời (sống 1 giờ): in ra màn hình chỉ khi đang chạy trong terminal, còn chạy như việc trên máy chủ thì phải chỉ `--token-file <tệp>` để token không lọt vào log. Token thất lạc thì chạy lại để nhận token mới; khi đã có `SUPER_ADMIN` hoạt động thì lệnh bị từ chối (`PLATFORM.ALREADY_BOOTSTRAPPED`).
+2. `SUPER_ADMIN` nhận lời mời ở `POST /auth/invitations/accept` (đặt mật khẩu), bật MFA, làm mới token.
+3. Phát hành hai văn bản bắt buộc trong **một** request (`POST /platform/policies/versions`, nhiều phiên bản một giao dịch). Phát hành lần lượt không được: sau văn bản đầu, chính người phát hành thành "chưa đồng ý" và bị chặn. Rồi tự đồng ý.
+4. Tạo workspace, pháp nhân (mỗi pháp nhân tự có trụ sở), công ty con ở nước khác, chi nhánh, phòng ban.
+5. Mời người quản lý đầu tiên. Người đó nhận lời mời, đặt mật khẩu và đánh dấu đồng ý chính sách trên cùng màn hình; tài khoản và sự đồng ý ghi cùng một giao dịch (`register_form`), rồi vào thẳng.
+6. Người quản lý mời nhân viên (`POST /org/invitations`), xem danh sách (`GET /org/users`), thu hồi quyền (`DELETE /org/users/{user}/grants/{pháp nhân}`). Token của người bị thu hồi hết hiệu lực ngay. Không thu hồi được người quản lý cuối cùng của pháp nhân (`ORG.LAST_MANAGER`).
+
+| Việc | Cách làm |
+|---|---|
+| Lời mời | Token 256 bit dùng một lần, chỉ lưu băm. Lời mời sống 7 ngày, đặt lại mật khẩu sống 1 giờ. Mỗi người chỉ có một token mở cho mỗi mục đích; phát mới thì token cũ hết hiệu lực. Lời mời hết hạn thì nhân viên Kaori phát lại (`POST /platform/users/{id}/invitation`, `POST /platform/admins/{id}/invitation`) |
+| Ai nhận token | Chỉ người phát lời mời cho một tài khoản **mới tạo**, hoặc nhân viên Kaori đã được gán workspace (D9). Quản lý doanh nghiệp mời một email đang chờ sẵn thì chỉ cấp thêm quyền, KHÔNG nhận token: tài khoản đó có thể có quyền ở pháp nhân ngoài phạm vi người mời |
+| Nhận lời mời | Kiểm mọi điều kiện (workspace hoạt động, còn quyền ở ít nhất một pháp nhân) TRƯỚC khi ghi. Không đạt thì không đổi gì, lời mời còn nguyên để dùng khi doanh nghiệp cấp lại quyền |
+| Đặt lại mật khẩu | Nhân viên Kaori (`SUPER_ADMIN`, `ADMIN`, `SUPPORT`) phát token. Nhận xong thì mọi phiên cũ kết thúc; không đăng nhập luôn, để tài khoản bật MFA vẫn phải qua MFA |
+| Gán nhân viên (D9) | `POST /platform/admins/{id}/workspaces`, bỏ gán bằng `DELETE`. Vai khác `SUPER_ADMIN` chạm workspace không được gán thì nhận `WORKSPACE.NOT_FOUND`. `ADMIN` tạo workspace thì tự được gán |
+| Email trùng giữa các workspace | Email là định danh toàn hệ thống. Mời một email đã thuộc workspace khác thì nhận `USER.EMAIL_UNAVAILABLE`, không nói thêm |
+| Cách ly ở `/org` | State của route `/org` không cầm `AdminGrant`; mọi câu lệnh chạy trong `TenantTx`, RLS giới hạn theo workspace và phạm vi pháp nhân của người gọi. Mời vào pháp nhân ngoài phạm vi trả `ENTERPRISE.NOT_FOUND`. Quản lý chỉ được giao một chi nhánh hay phòng ban không quản được người dùng (`ORG.SCOPE_LIMITED`) |
+| Người quản lý cuối cùng | Chỉ đếm người quản lý có tài khoản đang hoạt động: mời một quản lý mới chưa nhận lời mời không đủ để người cũ rời đi |
+| Không lưu đệm | Mọi phản hồi của `/auth`, `/platform`, `/org` có `Cache-Control: no-store` |
+| Nhật ký | Thao tác của nhân viên Kaori lên người dùng (đặt lại mật khẩu, phát lại lời mời) ghi một dòng cho mỗi pháp nhân người đó có quyền, để quản lý doanh nghiệp đọc được. Nhân viên đọc danh sách pháp nhân của khách cũng để lại dấu vết (`platform.enterprise_list`). Các mã: `platform.bootstrap`, `platform.workspace_create`, `platform.invitation_resend`, `platform.admin_invitation_resend`, `platform.enterprise_create`, `platform.branch_create`, `platform.department_create`, `platform.admin_invite`, `platform.admin_assign`, `platform.admin_unassign`, `platform.password_reset`, `policy.publish`, `org.user_invite`, `org.grant_revoke`, `auth.invitation_accept` |
+
+Chưa làm, có chủ:
+
+| Việc | Ở đâu |
+|---|---|
+| Gửi lời mời qua thư. Hiện token trả cho người mời để chuyển tay | Module thông báo, khi có nhà cung cấp gửi thư |
+| Đổi vai của một người (hiện thu hồi rồi mời lại), vô hiệu hoá tài khoản, đặt lại MFA khi mất điện thoại | B3 bổ sung khi có khách |
+| Quản lý doanh nghiệp tự thêm chi nhánh, phòng ban | Module tổ chức |
+| Chống gửi trùng (`Idempotency-Key`) cho các route tạo mới | B4 |
+| Giải phóng email bị giữ bởi tài khoản chờ không ai nhận (một workspace mời trước email của người thuộc khách khác thì khách kia không mời được) | Việc dọn định kỳ, khi có khách gặp |
+| D9 đang giữ bằng quy ước (mỗi handler `/platform` gọi `ensure_workspace`) cộng kiểm thử `d9_*`, chưa bằng RLS | Khi `/platform` có thêm nhiều route |
+
+Cần Product Owner quyết:
+
+| Câu hỏi | Hiện trạng |
+|---|---|
+| Khi chưa có kênh thư, nhân viên Kaori (`SUPER_ADMIN`, `ADMIN`, `SUPPORT`) nhận thẳng token đặt lại mật khẩu của khách và chuyển tay. Người nhận token về lý thuyết đăng nhập được dưới tên khách nếu tài khoản không bật MFA. Chấp nhận tạm, hay chỉ cho đặt lại khi tài khoản bật MFA, hay chờ kênh thư? | Chấp nhận tạm; mỗi lần đặt lại được ghi nhật ký mà doanh nghiệp đọc được. Tương tự với lời mời: người mời giữ token cho tới khi có kênh thư |

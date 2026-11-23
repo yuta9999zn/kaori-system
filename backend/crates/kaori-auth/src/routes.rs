@@ -20,8 +20,7 @@ use std::net::IpAddr;
 
 use axum::extract::{FromRef, FromRequestParts, State};
 use axum::http::request::Parts;
-use axum::http::{header, HeaderValue, StatusCode};
-use axum::response::Response;
+use axum::http::{header, StatusCode};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kaori_http::{ApiJson, ApiPath, ApiQuery, ApiResult, RequestContext};
@@ -59,16 +58,8 @@ pub fn router(service: AuthService) -> Router {
         .route("/auth/policies/pending", get(policies_pending))
         .route("/auth/policies/consent", post(policies_consent))
         .route("/auth/policies/{version_id}", get(policy_text))
-        .layer(axum::middleware::map_response(no_store))
+        .layer(axum::middleware::map_response(kaori_http::no_store))
         .with_state(service)
-}
-
-/// Phản hồi chứa token và bí mật TOTP: proxy và trình duyệt không được lưu (RFC 6749 mục 5.1).
-async fn no_store(mut resp: Response) -> Response {
-    let h = resp.headers_mut();
-    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    h.insert(header::PRAGMA, HeaderValue::from_static("no-cache"));
-    resp
 }
 
 /// Máy khách của request.

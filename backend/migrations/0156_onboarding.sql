@@ -39,7 +39,10 @@ CREATE TABLE invitations (
     created_at       timestamptz NOT NULL DEFAULT now(),
     CHECK ((subject_kind = 'user') = (workspace_id IS NOT NULL))
 );
-CREATE INDEX invitations_subject_idx ON invitations (subject_kind, subject_id) WHERE used_at IS NULL AND revoked_at IS NULL;
+-- Mỗi chủ thể chỉ có một token mở cho mỗi mục đích: hai lần phát đồng thời
+-- thì một lần thất bại thay vì để lại hai đường vào.
+CREATE UNIQUE INDEX invitations_one_open_uq ON invitations (subject_kind, subject_id, purpose)
+    WHERE used_at IS NULL AND revoked_at IS NULL;
 ALTER TABLE invitations ENABLE ROW LEVEL SECURITY;
 -- Quản lý của doanh nghiệp mời nhân viên trong workspace của mình (qua TenantTx).
 CREATE POLICY invitations_workspace ON invitations

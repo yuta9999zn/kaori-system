@@ -229,6 +229,11 @@ impl Auth {
         &self.tenant
     }
 
+    /// Quyền tại một pháp nhân trong phạm vi, kèm giới hạn chi nhánh và phòng ban.
+    pub fn grant_in(&self, enterprise_id: Uuid) -> Option<&GrantClaim> {
+        self.identity.grants.iter().find(|g| g.enterprise_id == enterprise_id)
+    }
+
     /// Vai tại một pháp nhân trong phạm vi; `None` nếu ngoài phạm vi.
     pub fn role_in(&self, enterprise_id: Uuid) -> Option<Role> {
         self.identity

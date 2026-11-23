@@ -1104,12 +1104,28 @@
     "by": "Kaori",
     "note": "PO chốt D2, D3; D7 khoá MFA nền tảng, D8 tách tài khoản DB quản trị (mig 0155), D9 MFA mọi nhân viên + gán workspace",
     "change": "CHG-0014"
+   },
+   {
+    "version": "0.6.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B3: đưa doanh nghiệp vào dùng (kaori-admin), N1 chạy trọn bằng API, mã lỗi mới",
+    "change": "CHG-0015"
+   },
+   {
+    "version": "0.7.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B3: sửa theo hai lượt rà soát (chiếm lời mời, phát lại lời mời, bootstrap an toàn, quản lý cuối cùng); câu hỏi PO về đặt lại mật khẩu",
+    "change": "CHG-0016"
    }
   ],
-  "version": "0.5.0",
+  "version": "0.7.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "40b68ac7acee5321515715a7a241a0afb55806e1b0e14e0fa031fcc6e33bdcf6"
+  "hash": "e2ead64d9ac7c58e7fe70b8c82edff353f56ca3c0a1d4674eaf640cfd6ce167c"
  },
  "BRD": {
   "history": [
@@ -1520,12 +1536,28 @@
     "by": "Kaori",
     "note": "BASE B2: sửa theo hai lượt rà soát (search_path, phiên bản quyền, không lộ tài khoản khi khoá, trần argon2, MFA cần mật khẩu)",
     "change": "CHG-0013"
+   },
+   {
+    "version": "0.6.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B3: đưa doanh nghiệp vào dùng (kaori-admin), N1 chạy trọn bằng API, mã lỗi mới",
+    "change": "CHG-0015"
+   },
+   {
+    "version": "0.7.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B3: sửa theo hai lượt rà soát (chiếm lời mời, phát lại lời mời, bootstrap an toàn, quản lý cuối cùng); câu hỏi PO về đặt lại mật khẩu",
+    "change": "CHG-0016"
    }
   ],
-  "version": "0.5.0",
+  "version": "0.7.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "d847f16aa95b80d481b3fff8b9c5ceb885d9c515d9b1bf3d24b44beeb726798e"
+  "hash": "314ce31f0ab439357283ef3e50fdd7af1c774080c8138d0843739843c2f4dd2c"
  },
  "FDD": {
   "history": [

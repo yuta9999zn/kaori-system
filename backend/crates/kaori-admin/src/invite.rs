@@ -79,10 +79,22 @@ fn email_unavailable() -> Problem {
     )
 }
 
+/// Ai được nhận lại token lời mời của một tài khoản đang chờ đã có từ trước.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reissue {
+    /// Nhân viên Kaori (đã qua kiểm D9 cho workspace này).
+    Allowed,
+    /// Quản lý doanh nghiệp: KHÔNG BAO GIỜ. Tài khoản đang chờ có thể có quyền
+    /// ở pháp nhân ngoài phạm vi người mời; trao token cho người mời là trao
+    /// luôn các quyền đó.
+    Never,
+}
+
 /// Mời `who` vào pháp nhân `enterprise_id` của workspace `workspace_id`.
 ///
 /// - Email chưa có: tạo tài khoản chờ (`invited`), cấp quyền, phát lời mời.
-/// - Email đã có trong workspace: cấp thêm quyền; tài khoản còn chờ thì phát lại lời mời.
+/// - Email đã có trong workspace: cấp thêm quyền. Tài khoản còn chờ thì chỉ
+///   phát lại lời mời khi `reissue` cho phép; nếu không, lời mời gốc giữ nguyên.
 /// - Email thuộc workspace khác: từ chối, không nói thêm.
 pub async fn invite_into(
     conn: &mut PgConnection,
@@ -90,6 +102,7 @@ pub async fn invite_into(
     enterprise_id: Uuid,
     who: &InviteUser,
     by: Actor,
+    reissue: Reissue,
     request_id: Option<&str>,
 ) -> Result<Invited, Problem> {
     let email = normalize_email(&who.email)?;
@@ -124,21 +137,23 @@ pub async fn invite_into(
         }
     }
     if let Some(d) = who.department_id {
-        let ok: bool =
-            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM departments WHERE id = $1 AND enterprise_id = $2)")
-                .bind(d)
-                .bind(enterprise_id)
-                .fetch_one(&mut *conn)
-                .await
-                .map_err(map_error)?;
+        // Có cả chi nhánh và phòng ban thì phòng ban phải thuộc chi nhánh đó (hoặc không gắn chi nhánh).
+        let ok: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM departments WHERE id = $1 AND enterprise_id = $2                              AND ($3::uuid IS NULL OR branch_id IS NULL OR branch_id = $3))",
+        )
+        .bind(d)
+        .bind(enterprise_id)
+        .bind(who.branch_id)
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(map_error)?;
         if !ok {
             return Err(Problem::validation(
                 "ORG.DEPARTMENT_MISMATCH",
-                "Phòng ban không thuộc pháp nhân đã chọn.",
+                "Phòng ban không thuộc pháp nhân hoặc chi nhánh đã chọn.",
             ));
         }
     }
-
     let existing: Option<(Uuid, Uuid, String)> =
         sqlx::query_as("SELECT id, workspace_id, status FROM users WHERE email = $1 FOR UPDATE")
             .bind(&email)
@@ -147,7 +162,7 @@ pub async fn invite_into(
             .map_err(map_error)?;
     let (user_id, needs_invite) = match existing {
         Some((_, ws, _)) if ws != workspace_id => return Err(email_unavailable()),
-        Some((id, _, status)) => (id, status == "invited"),
+        Some((id, _, status)) => (id, status == "invited" && reissue == Reissue::Allowed),
         None => {
             let id = Uuid::now_v7();
             let inserted = sqlx::query(

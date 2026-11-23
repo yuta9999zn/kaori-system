@@ -1,5 +1,9 @@
 //! Route `/platform/*` cho nhân viên Kaori (`PlatformAuth`: mọi vai đã qua MFA, D9).
 //!
+//! Mọi handler chạm dữ liệu một workspace PHẢI gọi `ensure_workspace` (hoặc
+//! `enterprise_workspace`) trước: D9 được giữ bằng quy ước này cộng kiểm thử
+//! `d9_*`, chưa bằng RLS. Thêm route mới thì thêm cả ca kiểm thử D9 cho nó.
+//!
 //! | Route | Vai | Việc |
 //! |---|---|---|
 //! | `POST /platform/workspaces` | SUPER_ADMIN, ADMIN | tạo workspace (ADMIN tự được gán vào) |
@@ -10,7 +14,9 @@
 //! | `POST /platform/enterprises/{ent}/departments` | SUPER_ADMIN, ADMIN | thêm phòng ban |
 //! | `POST /platform/workspaces/{ws}/invitations` | SUPER_ADMIN, ADMIN, CSM | mời người dùng (người quản lý đầu tiên) |
 //! | `POST /platform/users/{user}/password-reset` | SUPER_ADMIN, ADMIN, SUPPORT | phát token đặt lại mật khẩu |
+//! | `POST /platform/users/{user}/invitation` | SUPER_ADMIN, ADMIN, CSM | phát lại lời mời cho người chưa nhận |
 //! | `POST /platform/admins/invitations` | SUPER_ADMIN | mời nhân viên Kaori |
+//! | `POST /platform/admins/{admin}/invitation` | SUPER_ADMIN | phát lại lời mời cho nhân viên chưa nhận |
 //! | `POST /platform/admins/{admin}/workspaces` | SUPER_ADMIN | gán nhân viên vào workspace |
 //! | `DELETE /platform/admins/{admin}/workspaces/{ws}` | SUPER_ADMIN | bỏ gán |
 //! | `POST /platform/policies/versions` | SUPER_ADMIN | phát hành một hoặc nhiều phiên bản chính sách cùng lúc |
@@ -35,7 +41,7 @@ use serde_json::json;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::invite::{display_name, invite_into, normalize_email, InviteUser, Invited};
+use crate::invite::{display_name, invite_into, normalize_email, InviteUser, Invited, Reissue};
 use crate::AdminState;
 
 use PlatformRole::{Admin, Csm, SuperAdmin, Support};
@@ -51,6 +57,8 @@ pub fn router() -> Router<AdminState> {
         .route("/platform/enterprises/{ent}/departments", post(create_department))
         .route("/platform/workspaces/{ws}/invitations", post(invite_user))
         .route("/platform/users/{user}/password-reset", post(reset_password))
+        .route("/platform/users/{user}/invitation", post(resend_user_invitation))
+        .route("/platform/admins/{admin}/invitation", post(resend_admin_invitation))
         .route("/platform/admins/invitations", post(invite_admin))
         .route("/platform/admins/{admin}/workspaces", post(assign_workspace))
         .route("/platform/admins/{admin}/workspaces/{ws}", delete(unassign_workspace))
@@ -344,7 +352,13 @@ async fn list_enterprises(
     .fetch_all(tx.conn())
     .await
     .map_err(map_error)?;
-    tx.rollback().await?;
+    // Nhân viên Kaori đọc dữ liệu của khách: để lại dấu vết.
+    audit::record(
+        tx.conn(),
+        &AuditEntry::new(actor(&pa), "platform.enterprise_list", Outcome::Success).workspace(Some(ws)),
+    )
+    .await?;
+    tx.commit().await?;
     Ok(Json(rows))
 }
 
@@ -470,7 +484,17 @@ async fn invite_user(
     })?;
     let mut tx = tx(&state, "platform.user_invite").await?;
     ensure_workspace(tx.conn(), &pa, ws).await?;
-    let out = invite_into(tx.conn(), ws, ent, &b, actor(&pa), client.request_id.as_deref()).await?;
+    // D9 đã kiểm ở trên: nhân viên được gán workspace này được phát lại lời mời.
+    let out = invite_into(
+        tx.conn(),
+        ws,
+        ent,
+        &b,
+        actor(&pa),
+        Reissue::Allowed,
+        client.request_id.as_deref(),
+    )
+    .await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(out)))
 }
@@ -494,16 +518,144 @@ async fn reset_password(
     if status != "active" {
         return Err(Problem::conflict(
             "USER.NOT_ACTIVE",
-            "Chỉ đặt lại mật khẩu cho tài khoản đang hoạt động. Tài khoản chưa nhận lời mời thì mời lại.",
+            "Chỉ đặt lại mật khẩu cho tài khoản đang hoạt động. Tài khoản chưa nhận lời mời thì phát lại lời mời (POST /platform/users/{id}/invitation).",
         )
         .into());
     }
     let token = invitation::issue(tx.conn(), SubjectKind::User, user, Some(ws), Purpose::Reset, actor(&pa)).await?;
+    audit_for_user_enterprises(
+        tx.conn(),
+        &pa,
+        user,
+        ws,
+        "platform.password_reset",
+        client.request_id.as_deref(),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(token))
+}
+
+/// Ghi một dòng nhật ký cho MỖI pháp nhân người dùng có quyền: quản lý của
+/// doanh nghiệp đọc được việc nhân viên Kaori đã làm với người của mình
+/// (nhật ký lọc theo pháp nhân).
+async fn audit_for_user_enterprises(
+    conn: &mut PgConnection,
+    pa: &PlatformAuth,
+    user: Uuid,
+    ws: Uuid,
+    action: &'static str,
+    request_id: Option<&str>,
+) -> Result<(), Problem> {
+    let ents: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT enterprise_id FROM user_enterprise_grants WHERE user_id = $1 AND revoked_at IS NULL",
+    )
+    .bind(user)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(map_error)?;
+    let targets: Vec<Option<Uuid>> = if ents.is_empty() {
+        vec![None]
+    } else {
+        ents.into_iter().map(Some).collect()
+    };
+    for ent in targets {
+        audit::record(
+            &mut *conn,
+            &AuditEntry::new(actor(pa), action, Outcome::Success)
+                .workspace(Some(ws))
+                .enterprise(ent)
+                .target("user", user)
+                .request(request_id),
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+/// Phát lại lời mời cho người dùng chưa nhận (lời mời cũ hết hạn hoặc thất lạc).
+/// Lời mời cũ hết hiệu lực ngay.
+async fn resend_user_invitation(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiPath(user): ApiPath<Uuid>,
+) -> ApiResult<Json<IssuedToken>> {
+    pa.require_role(&[SuperAdmin, Admin, Csm])?;
+    let mut tx = tx(&state, "platform.invitation_resend").await?;
+    let found: Option<(Uuid, String)> = sqlx::query_as("SELECT workspace_id, status FROM users WHERE id = $1")
+        .bind(user)
+        .fetch_optional(tx.conn())
+        .await
+        .map_err(map_error)?;
+    let not_found = || Problem::not_found("USER.NOT_FOUND", "Không tìm thấy người dùng này.");
+    let (ws, status) = found.ok_or_else(not_found)?;
+    ensure_workspace(tx.conn(), &pa, ws).await.map_err(|_| not_found())?;
+    if status != "invited" {
+        return Err(Problem::conflict(
+            "USER.ALREADY_ACTIVE",
+            "Tài khoản đã nhận lời mời. Quên mật khẩu thì dùng đặt lại mật khẩu.",
+        )
+        .into());
+    }
+    let token = invitation::issue(
+        tx.conn(),
+        SubjectKind::User,
+        user,
+        Some(ws),
+        Purpose::Invite,
+        actor(&pa),
+    )
+    .await?;
+    audit_for_user_enterprises(
+        tx.conn(),
+        &pa,
+        user,
+        ws,
+        "platform.invitation_resend",
+        client.request_id.as_deref(),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(token))
+}
+
+/// Phát lại lời mời cho nhân viên Kaori chưa nhận.
+async fn resend_admin_invitation(
+    State(state): State<AdminState>,
+    Client(client): Client,
+    pa: PlatformAuth,
+    ApiPath(admin): ApiPath<Uuid>,
+) -> ApiResult<Json<IssuedToken>> {
+    pa.require_role(&[SuperAdmin])?;
+    let mut tx = tx(&state, "platform.admin_invitation_resend").await?;
+    let status: Option<String> = sqlx::query_scalar("SELECT status FROM platform_admins WHERE id = $1")
+        .bind(admin)
+        .fetch_optional(tx.conn())
+        .await
+        .map_err(map_error)?;
+    match status.as_deref() {
+        None => {
+            return Err(Problem::not_found("PLATFORM.ADMIN_NOT_FOUND", "Không tìm thấy nhân viên này.").into());
+        }
+        Some("invited") => {}
+        Some(_) => {
+            return Err(Problem::conflict("USER.ALREADY_ACTIVE", "Nhân viên này đã nhận lời mời.").into());
+        }
+    }
+    let token = invitation::issue(
+        tx.conn(),
+        SubjectKind::PlatformAdmin,
+        admin,
+        None,
+        Purpose::Invite,
+        actor(&pa),
+    )
+    .await?;
     audit::record(
         tx.conn(),
-        &AuditEntry::new(actor(&pa), "platform.password_reset", Outcome::Success)
-            .workspace(Some(ws))
-            .target("user", user)
+        &AuditEntry::new(actor(&pa), "platform.admin_invitation_resend", Outcome::Success)
+            .target("platform_admin", admin)
             .request(client.request_id.as_deref()),
     )
     .await?;
@@ -538,6 +690,16 @@ async fn invite_admin(
     pa.require_role(&[SuperAdmin])?;
     let email = normalize_email(&b.email)?;
     let name = display_name(&b.display_name)?;
+    let mut workspace_ids = b.workspace_ids.clone();
+    workspace_ids.sort();
+    workspace_ids.dedup();
+    if b.role == SuperAdmin && !workspace_ids.is_empty() {
+        return Err(Problem::validation(
+            "PLATFORM.ASSIGNMENT_INVALID",
+            "SUPER_ADMIN thấy mọi workspace; không gán workspace cho vai này.",
+        )
+        .into());
+    }
     let mut tx = tx(&state, "platform.admin_invite").await?;
     let id = Uuid::now_v7();
     sqlx::query(
@@ -550,7 +712,7 @@ async fn invite_admin(
     .execute(tx.conn())
     .await
     .map_err(map_error)?;
-    for ws in &b.workspace_ids {
+    for ws in &workspace_ids {
         ensure_workspace(tx.conn(), &pa, *ws).await?;
         sqlx::query("INSERT INTO platform_admin_workspaces (admin_id, workspace_id, granted_by) VALUES ($1, $2, $3)")
             .bind(id)
@@ -574,7 +736,7 @@ async fn invite_admin(
         &AuditEntry::new(actor(&pa), "platform.admin_invite", Outcome::Success)
             .target("platform_admin", id)
             .request(client.request_id.as_deref())
-            .details(json!({ "role": b.role, "workspaces": b.workspace_ids })),
+            .details(json!({ "role": b.role, "workspaces": workspace_ids })),
     )
     .await?;
     tx.commit().await?;
@@ -644,12 +806,20 @@ async fn unassign_workspace(
 ) -> ApiResult<StatusCode> {
     pa.require_role(&[SuperAdmin])?;
     let mut tx = tx(&state, "platform.admin_unassign").await?;
-    sqlx::query("DELETE FROM platform_admin_workspaces WHERE admin_id = $1 AND workspace_id = $2")
+    let removed = sqlx::query("DELETE FROM platform_admin_workspaces WHERE admin_id = $1 AND workspace_id = $2")
         .bind(admin)
         .bind(ws)
         .execute(tx.conn())
         .await
-        .map_err(map_error)?;
+        .map_err(map_error)?
+        .rows_affected();
+    if removed == 0 {
+        return Err(Problem::not_found(
+            "PLATFORM.ASSIGNMENT_NOT_FOUND",
+            "Nhân viên này không được gán vào workspace này.",
+        )
+        .into());
+    }
     audit::record(
         tx.conn(),
         &AuditEntry::new(actor(&pa), "platform.admin_unassign", Outcome::Success)
@@ -727,7 +897,7 @@ async fn publish_policies(
         })?;
         let id = Uuid::now_v7();
         sqlx::query(
-            "INSERT INTO policy_versions (id, document_id, version, language, body_md, content_sha256, effective_at,                                           change_summary, requires_reconsent, published_by)              VALUES ($1, $2, $3, $4, $5, $6, coalesce($7, now()), $8, $9, $10)",
+            "INSERT INTO policy_versions (id, document_id, version, language, body_md, content_sha256, effective_at, change_summary, requires_reconsent, published_by) VALUES ($1, $2, $3, $4, $5, $6, coalesce($7, now()), $8, $9, $10)",
         )
         .bind(id)
         .bind(doc)

@@ -159,6 +159,16 @@ impl std::fmt::Display for Opaque {
 
 impl std::error::Error for Opaque {}
 
+/// Phản hồi chứa token, token lời mời hoặc bí mật: proxy và trình duyệt không
+/// được lưu (RFC 6749 mục 5.1). Gắn bằng
+/// `router.layer(axum::middleware::map_response(kaori_http::no_store))`.
+pub async fn no_store(mut resp: Response) -> Response {
+    let h = resp.headers_mut();
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    h.insert(header::PRAGMA, HeaderValue::from_static("no-cache"));
+    resp
+}
+
 /// Bọc một router bằng toàn bộ lớp cửa vào.
 pub fn wrap(router: Router, cfg: HttpConfig) -> Router {
     router

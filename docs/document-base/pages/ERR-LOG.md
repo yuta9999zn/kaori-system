@@ -2,11 +2,11 @@
 code: ERR-LOG
 title: "Xử lý exception và ghi log"
 doc_type: architecture
-version: 0.8.0
+version: 0.9.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/architecture/ERR-LOG.md
-hash: sha256:e84ccd79aa2c001cd191f87ab0771cbaaed2c0c2858c744ddf008fcad9c8284e
+hash: sha256:7b5d0060bf52be52736a43abd19d2608f855f3c2453cf6d2dad0a2ccbcccff0f
 ---
 
 # Xử lý exception và ghi log
@@ -226,4 +226,10 @@ Giao diện dịch thông báo theo các mã dưới đây ([BASE](BASE.md) mụ
 | `USER.NOT_FOUND`, `USER.NOT_ACTIVE` | `not_found`, `conflict` | Đặt lại mật khẩu cho người không có hoặc chưa kích hoạt |
 | `PLATFORM.ALREADY_BOOTSTRAPPED`, `PLATFORM.ADMIN_NOT_FOUND` | `conflict`, `not_found` | Tạo admin đầu tiên lần hai; gán workspace cho nhân viên không có |
 | `POLICY.DOCUMENT_NOT_FOUND`, `POLICY.NOTHING_TO_PUBLISH` | `not_found`, `validation` | Phát hành cho văn bản không có; danh sách rỗng |
+| `IDEMPOTENCY.KEY_REQUIRED`, `IDEMPOTENCY.KEY_INVALID` | `validation` (400) | POST thiếu `Idempotency-Key`, hoặc khoá sai dạng |
+| `IDEMPOTENCY.KEY_REUSED` | `validation` | Khoá đã dùng cho một request khác |
+| `IDEMPOTENCY.IN_PROGRESS` | `conflict` | Request cùng khoá đang chạy; có `Retry-After` |
+| `IDEMPOTENCY.ALREADY_DONE` | `conflict` | Đã thực hiện, kết quả chứa bí mật nên không trả lại |
+| `PAGE.CURSOR_INVALID` | `validation` | Con trỏ phân trang hỏng |
+| `HTTP.BODY_TOO_LARGE` | `validation` (413) | Thân request quá 1 MiB ở route chống gửi trùng |
 | `HTTP.INVALID_PATH`, `HTTP.INVALID_QUERY` | `validation` (400) | Tham số trên đường dẫn hoặc truy vấn sai kiểu; dùng `ApiPath`, `ApiQuery` của `kaori-http` |

@@ -15,6 +15,7 @@
 
 pub mod crypto;
 pub mod extract;
+pub mod idempotency;
 pub mod invitation;
 pub mod password;
 pub mod permission;
@@ -24,6 +25,7 @@ pub mod token;
 pub mod totp;
 
 pub use extract::{ActiveSession, AnySession, Auth, AuthVerifier, Identity, PlatformAuth};
+pub use idempotency::Idempotency;
 pub use permission::{Permission, PlatformRole, Role};
 pub use routes::router;
 pub use routes::Client;

@@ -101,9 +101,27 @@ impl Fixture {
     }
 
     async fn call(&self, method: Method, path: &str, token: Option<&str>, body: Option<Value>) -> (StatusCode, Value) {
+        // Route nghiệp vụ đòi Idempotency-Key cho POST (K-13): mỗi lần gọi một khoá mới.
+        let key = (method == Method::POST && !path.starts_with("/auth/")).then(|| Uuid::now_v7().to_string());
+        let (status, v, _) = self.raw(method, path, token, body, key.as_deref()).await;
+        (status, v.get("data").cloned().unwrap_or(v))
+    }
+
+    /// Gọi và trả nguyên phản hồi (cả phong bì) cùng header; `key` là Idempotency-Key.
+    async fn raw(
+        &self,
+        method: Method,
+        path: &str,
+        token: Option<&str>,
+        body: Option<Value>,
+        key: Option<&str>,
+    ) -> (StatusCode, Value, axum::http::HeaderMap) {
         let mut req = Request::builder().method(method).uri(path);
         if let Some(t) = token {
             req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
+        }
+        if let Some(k) = key {
+            req = req.header("idempotency-key", k);
         }
         let req = match body {
             Some(b) => req
@@ -113,8 +131,9 @@ impl Fixture {
         };
         let resp = ok(self.app.clone().oneshot(ok(req)).await);
         let status = resp.status();
+        let headers = resp.headers().clone();
         let bytes = ok(resp.into_body().collect().await).to_bytes();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null), headers)
     }
 
     async fn post(&self, path: &str, token: Option<&str>, body: Value) -> (StatusCode, Value) {
@@ -918,6 +937,7 @@ async fn d9_an_unassigned_admin_cannot_touch_the_workspace_and_token_responses_a
             .method(Method::POST)
             .uri(format!("/platform/workspaces/{}/invitations", o.ws))
             .header(header::AUTHORIZATION, format!("Bearer {}", o.root))
+            .header("idempotency-key", Uuid::now_v7().to_string())
             .header(header::CONTENT_TYPE, "application/json")
             .body(Body::from(
                 json!({ "email": "moi@me.vn", "display_name": "Mới", "role": "VIEWER", "enterprise_id": o.p })
@@ -929,5 +949,190 @@ async fn d9_an_unassigned_admin_cannot_touch_the_workspace_and_token_responses_a
         resp.headers().get(header::CACHE_CONTROL).and_then(|v| v.to_str().ok()),
         Some("no-store")
     );
+    f.drop_schema().await;
+}
+
+// ---------------------------------------------------------------- B4: phong bì, phân trang, chống gửi trùng
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn k13_a_retried_request_with_the_same_key_runs_once_and_returns_the_same_result() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let body = json!({ "name": "Khách gửi hai lần" });
+    let (s1, v1, h1) = f
+        .raw(
+            Method::POST,
+            "/platform/workspaces",
+            Some(&o.root),
+            Some(body.clone()),
+            Some("tao-ws-0000001"),
+        )
+        .await;
+    let (s2, v2, h2) = f
+        .raw(
+            Method::POST,
+            "/platform/workspaces",
+            Some(&o.root),
+            Some(body),
+            Some("tao-ws-0000001"),
+        )
+        .await;
+    assert_eq!((s1, s2), (StatusCode::CREATED, StatusCode::CREATED), "{v1} {v2}");
+    assert_eq!(v1["data"]["id"], v2["data"]["id"], "trả lại đúng kết quả lần đầu");
+    assert!(h1.get("idempotency-replayed").is_none());
+    assert_eq!(
+        h2.get("idempotency-replayed").and_then(|v| v.to_str().ok()),
+        Some("true")
+    );
+    assert_eq!(
+        f.count("SELECT count(*) FROM workspaces WHERE name = 'Khách gửi hai lần'")
+            .await,
+        1,
+        "handler chỉ chạy một lần"
+    );
+
+    // Cùng khoá, nội dung khác: từ chối.
+    let (s, v, _) = f
+        .raw(
+            Method::POST,
+            "/platform/workspaces",
+            Some(&o.root),
+            Some(json!({ "name": "Khác" })),
+            Some("tao-ws-0000001"),
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::UNPROCESSABLE_ENTITY, "IDEMPOTENCY.KEY_REUSED")
+    );
+    // POST không có khoá: từ chối trước khi chạy.
+    let (s, v, _) = f
+        .raw(
+            Method::POST,
+            "/platform/workspaces",
+            Some(&o.root),
+            Some(json!({ "name": "Không khoá" })),
+            None,
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::BAD_REQUEST, "IDEMPOTENCY.KEY_REQUIRED"));
+    assert_eq!(
+        f.count("SELECT count(*) FROM workspaces WHERE name = 'Không khoá'")
+            .await,
+        0
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn k13_a_failed_request_is_not_stored_and_secrets_are_never_replayed() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let path = format!("/platform/workspaces/{}/enterprises", o.ws);
+    // Lỗi dữ liệu: không lưu, nên sửa rồi gửi lại cùng khoá được.
+    let (s, _, _) = f
+        .raw(
+            Method::POST,
+            &path,
+            Some(&o.root),
+            Some(json!({ "legal_name": "Sai", "country_code": "VIETNAM", "base_currency": "VND" })),
+            Some("tao-pn-0000001"),
+        )
+        .await;
+    assert!(s.is_client_error(), "{s}");
+    // Khoá giữ nguyên, nội dung đã sửa: trước đó không có gì được lưu nên chạy bình thường.
+    let mut tx = ok(f.db.admin(&f.grant, "test.count").await);
+    let n: i64 = ok(
+        sqlx::query_scalar("SELECT count(*) FROM idempotency_keys WHERE key = 'tao-pn-0000001'")
+            .fetch_one(tx.conn())
+            .await,
+    );
+    ok(tx.rollback().await);
+    assert_eq!(n, 0, "kết quả thất bại không được lưu");
+
+    // Lời mời chứa token: gửi lại không trả token lần hai.
+    let invite = json!({ "email": "bimat@me.vn", "display_name": "Bí mật", "role": "VIEWER", "enterprise_id": o.p });
+    let ipath = format!("/platform/workspaces/{}/invitations", o.ws);
+    let (s1, v1, _) = f
+        .raw(
+            Method::POST,
+            &ipath,
+            Some(&o.root),
+            Some(invite.clone()),
+            Some("moi-bimat-0001"),
+        )
+        .await;
+    assert_eq!(s1, StatusCode::CREATED, "{v1}");
+    assert!(v1["data"]["invitation"]["token"].is_string());
+    let (s2, v2, _) = f
+        .raw(
+            Method::POST,
+            &ipath,
+            Some(&o.root),
+            Some(invite),
+            Some("moi-bimat-0001"),
+        )
+        .await;
+    assert_eq!((s2, code(&v2)), (StatusCode::CONFLICT, "IDEMPOTENCY.ALREADY_DONE"));
+    assert!(!v2.to_string().contains("token"), "không trả lại bí mật: {v2}");
+    let mut tx = ok(f.db.admin(&f.grant, "test.count").await);
+    let stored: Option<Value> = ok(sqlx::query_scalar(
+        "SELECT response FROM idempotency_keys WHERE key = 'moi-bimat-0001'",
+    )
+    .fetch_one(tx.conn())
+    .await);
+    ok(tx.rollback().await);
+    assert!(stored.is_none(), "token lời mời không nằm trong bảng chống gửi trùng");
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn lists_are_paginated_by_cursor_inside_an_envelope() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    for name in ["An", "Bình", "Chi"] {
+        let (s, v) = f
+            .post(
+                "/org/invitations",
+                Some(&o.lan),
+                json!({ "email": format!("{}@me.vn", name.to_lowercase().replace('ì', "i")), "display_name": name, "role": "VIEWER" }),
+            )
+            .await;
+        assert_eq!(s, StatusCode::CREATED, "{v}");
+    }
+    // Bốn người (Lan và ba người mới), hai người một trang.
+    let mut seen = Vec::new();
+    let mut cursor: Option<String> = None;
+    for _ in 0..5 {
+        let path = match &cursor {
+            Some(c) => format!("/org/users?limit=2&cursor={c}"),
+            None => "/org/users?limit=2".to_string(),
+        };
+        let (s, v, h) = f.raw(Method::GET, &path, Some(&o.lan), None, None).await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+        assert_eq!(
+            v["meta"]["request_id"].as_str(),
+            h.get("x-request-id").and_then(|x| x.to_str().ok()),
+            "meta mang đúng mã request"
+        );
+        assert_eq!(v["meta"]["limit"], 2);
+        assert!(
+            v["data"].as_array().map_or(0, Vec::len) <= 2,
+            "một trang không vượt limit"
+        );
+        for u in v["data"].as_array().cloned().unwrap_or_default() {
+            seen.push(str_of(&u["display_name"]));
+        }
+        cursor = v["meta"]["next_cursor"].as_str().map(str::to_string);
+        if cursor.is_none() {
+            break;
+        }
+    }
+    assert_eq!(seen, vec!["An", "Bình", "Chi", "Lan"], "đủ, không trùng, đúng thứ tự");
+    let (s, v) = f.get("/org/users?cursor=khong-phai-con-tro", &o.lan).await;
+    assert_eq!((s, code(&v)), (StatusCode::UNPROCESSABLE_ENTITY, "PAGE.CURSOR_INVALID"));
     f.drop_schema().await;
 }

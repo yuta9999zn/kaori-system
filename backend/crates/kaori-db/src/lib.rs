@@ -301,6 +301,13 @@ impl Db {
         self.admin_tx(reason, true).await
     }
 
+    /// Như [`Db::admin`], nhưng ghi log ở mức debug: cho lớp hạ tầng chạy ở mỗi
+    /// request (chống gửi trùng), nơi một dòng info mỗi lần chỉ là tiếng ồn.
+    /// Vẫn cần [`AdminGrant`].
+    pub async fn admin_quiet(&self, _grant: &AdminGrant, reason: &'static str) -> Result<AdminTx, Problem> {
+        self.admin_tx(reason, false).await
+    }
+
     /// `audit = false` chỉ dành cho mã hạ tầng trong crate này hỏi lặp lại
     /// liên tục (hàng đợi), nơi một dòng log info mỗi lần chỉ là tiếng ồn.
     pub(crate) async fn admin_tx(&self, reason: &'static str, audit: bool) -> Result<AdminTx, Problem> {

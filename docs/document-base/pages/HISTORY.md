@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0018 | 2026-11-23 17:58 | Kaori | BASE B4a: phong bì, phân trang con trỏ, chống gửi trùng, tiện ích nhật ký | BASE 0.8.0→0.9.0, ERR-LOG 0.8.0→0.9.0 |
 | CHG-0017 | 2026-11-23 17:29 | Kaori | BASE D10: nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA (PO chọn) | BASE 0.7.0→0.8.0, ERR-LOG 0.7.0→0.8.0 |
 | CHG-0016 | 2026-11-23 17:12 | Kaori | BASE B3: sửa theo hai lượt rà soát (chiếm lời mời, phát lại lời mời, bootstrap an toàn, quản lý cuối cùng); câu hỏi PO về đặt lại mật khẩu | BASE 0.6.0→0.7.0, ERR-LOG 0.6.0→0.7.0 |
 | CHG-0015 | 2026-11-23 16:48 | Kaori | BASE B3: đưa doanh nghiệp vào dùng (kaori-admin), N1 chạy trọn bằng API, mã lỗi mới | BASE 0.5.0→0.6.0, ERR-LOG 0.5.0→0.6.0 |

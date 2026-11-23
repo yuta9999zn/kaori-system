@@ -30,6 +30,9 @@ use tower_http::catch_panic::CatchPanicLayer;
 use tracing::field::Empty;
 use tracing::Instrument;
 
+pub mod envelope;
+pub use envelope::{created, data, Data, EnvelopeBody, NoReplay, Page, PageQuery};
+
 pub const REQUEST_ID_HEADER: &str = "x-request-id";
 pub const PROBLEM_CONTENT_TYPE: &str = "application/problem+json";
 
@@ -255,6 +258,8 @@ async fn request_layer(mut req: Request, next: Next) -> Response {
     let problem = resp.extensions_mut().remove::<Problem>();
     if let Some(p) = &problem {
         resp = render(p, &path, &trace_id);
+    } else if let Some(body) = resp.extensions_mut().remove::<EnvelopeBody>() {
+        resp = render_envelope(resp, body, &request_id, &trace_id);
     }
     if let Ok(v) = HeaderValue::from_str(&request_id) {
         resp.headers_mut().insert(REQUEST_ID_HEADER, v);
@@ -264,6 +269,28 @@ async fn request_layer(mut req: Request, next: Next) -> Response {
     let latency_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     span.in_scope(|| access_log(status, latency_ms, problem.as_ref()));
     resp
+}
+
+/// Phong bì thành công: `{ data, meta: { request_id, trace_id, server_time, … } }`.
+/// Giữ nguyên mã trạng thái và mọi header các lớp trong đã đặt (ví dụ
+/// `Cache-Control: no-store`); chỉ thay thân.
+fn render_envelope(resp: Response, body: EnvelopeBody, request_id: &str, trace_id: &str) -> Response {
+    let mut meta = body.meta;
+    meta.insert("request_id".into(), request_id.into());
+    meta.insert("trace_id".into(), trace_id.into());
+    meta.insert(
+        "server_time".into(),
+        chrono::Utc::now()
+            .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+            .into(),
+    );
+    let json = serde_json::json!({ "data": body.data, "meta": meta });
+    let (mut parts, _) = resp.into_parts();
+    parts
+        .headers
+        .insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    parts.headers.remove(header::CONTENT_LENGTH);
+    Response::from_parts(parts, Body::from(serde_json::to_vec(&json).unwrap_or_default()))
 }
 
 fn render(p: &Problem, path: &str, trace_id: &str) -> Response {

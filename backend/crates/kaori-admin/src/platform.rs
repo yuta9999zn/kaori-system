@@ -27,7 +27,7 @@
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::{delete, post};
-use axum::{Json, Router};
+use axum::Router;
 use chrono::{DateTime, Utc};
 use kaori_auth::crypto::sha256_hex;
 use kaori_auth::invitation::{self, IssuedToken, Purpose};
@@ -35,13 +35,13 @@ use kaori_auth::{Client, PlatformAuth, PlatformRole, SubjectKind};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, AuditEntry, Outcome};
 use kaori_db::{map_error, AdminTx};
-use kaori_http::{ApiJson, ApiPath, ApiResult};
+use kaori_http::{created, data, ApiJson, ApiPath, ApiQuery, ApiResult, Data, Page, PageQuery};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::invite::{display_name, invite_into, normalize_email, InviteUser, Invited, Reissue};
+use crate::invite::{display_name, invite_into, normalize_email, InviteUser, Reissue};
 use crate::AdminState;
 
 use PlatformRole::{Admin, Csm, SuperAdmin, Support};
@@ -135,7 +135,7 @@ async fn create_workspace(
     Client(client): Client,
     pa: PlatformAuth,
     ApiJson(b): ApiJson<NewWorkspace>,
-) -> ApiResult<(StatusCode, Json<WorkspaceRow>)> {
+) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin, Admin])?;
     let mut tx = tx(&state, "platform.workspace_create").await?;
     let row: WorkspaceRow =
@@ -162,28 +162,37 @@ async fn create_workspace(
     )
     .await?;
     tx.commit().await?;
-    Ok((StatusCode::CREATED, Json(row)))
+    Ok(created(row))
 }
 
-async fn list_workspaces(State(state): State<AdminState>, pa: PlatformAuth) -> ApiResult<Json<Vec<WorkspaceRow>>> {
+/// Khoá phân trang theo thời điểm tạo rồi mã: thứ tự ổn định kể cả khi trùng thời điểm.
+type CreatedKey = (DateTime<Utc>, Uuid);
+
+async fn list_workspaces(
+    State(state): State<AdminState>,
+    pa: PlatformAuth,
+    ApiQuery(q): ApiQuery<PageQuery>,
+) -> ApiResult<Data> {
+    let after: Option<CreatedKey> = q.after()?;
+    let (after_at, after_id) = after.unzip();
     let mut tx = tx(&state, "platform.workspace_list").await?;
-    let rows: Vec<WorkspaceRow> = if pa.role() == SuperAdmin {
-        sqlx::query_as("SELECT id, name, status, created_at FROM workspaces ORDER BY created_at")
-            .fetch_all(tx.conn())
-            .await
-    } else {
-        sqlx::query_as(
-            "SELECT w.id, w.name, w.status, w.created_at FROM workspaces w \
-               JOIN platform_admin_workspaces p ON p.workspace_id = w.id \
-              WHERE p.admin_id = $1 ORDER BY w.created_at",
-        )
-        .bind(pa.admin_id())
-        .fetch_all(tx.conn())
-        .await
-    }
+    // SUPER_ADMIN thấy mọi workspace; vai khác chỉ workspace được gán (D9).
+    let rows: Vec<WorkspaceRow> = sqlx::query_as(
+        "SELECT w.id, w.name, w.status, w.created_at FROM workspaces w \
+          WHERE ($1 OR EXISTS (SELECT 1 FROM platform_admin_workspaces p WHERE p.workspace_id = w.id AND p.admin_id = $2)) \
+            AND ($3::timestamptz IS NULL OR (w.created_at, w.id) > ($3, $4)) \
+          ORDER BY w.created_at, w.id LIMIT $5",
+    )
+    .bind(pa.role() == SuperAdmin)
+    .bind(pa.admin_id())
+    .bind(after_at)
+    .bind(after_id)
+    .bind(q.fetch())
+    .fetch_all(tx.conn())
+    .await
     .map_err(map_error)?;
     tx.rollback().await?;
-    Ok(Json(rows))
+    Ok(Page::new(rows, &q, |r| (r.created_at, r.id))?.into_data())
 }
 
 // ---------------------------------------------------------------- pháp nhân, chi nhánh, phòng ban
@@ -239,6 +248,7 @@ struct EnterpriseRow {
     base_currency: String,
     timezone: String,
     status: String,
+    created_at: DateTime<Utc>,
 }
 
 async fn insert_branch(
@@ -275,7 +285,7 @@ async fn create_enterprise(
     pa: PlatformAuth,
     ApiPath(ws): ApiPath<Uuid>,
     ApiJson(b): ApiJson<NewEnterprise>,
-) -> ApiResult<(StatusCode, Json<CreatedEnterprise>)> {
+) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin, Admin])?;
     let mut tx = tx(&state, "platform.enterprise_create").await?;
     ensure_workspace(tx.conn(), &pa, ws).await?;
@@ -328,27 +338,32 @@ async fn create_enterprise(
     )
     .await?;
     tx.commit().await?;
-    Ok((
-        StatusCode::CREATED,
-        Json(CreatedEnterprise {
-            id,
-            headquarters_branch_id: hq_id,
-        }),
-    ))
+    Ok(created(CreatedEnterprise {
+        id,
+        headquarters_branch_id: hq_id,
+    }))
 }
 
 async fn list_enterprises(
     State(state): State<AdminState>,
     pa: PlatformAuth,
     ApiPath(ws): ApiPath<Uuid>,
-) -> ApiResult<Json<Vec<EnterpriseRow>>> {
+    ApiQuery(q): ApiQuery<PageQuery>,
+) -> ApiResult<Data> {
+    let after: Option<CreatedKey> = q.after()?;
+    let (after_at, after_id) = after.unzip();
     let mut tx = tx(&state, "platform.enterprise_list").await?;
     ensure_workspace(tx.conn(), &pa, ws).await?;
     let rows: Vec<EnterpriseRow> = sqlx::query_as(
-        "SELECT id, parent_enterprise_id, legal_name, country_code, base_currency, timezone, status \
-           FROM enterprises WHERE workspace_id = $1 ORDER BY created_at",
+        "SELECT id, parent_enterprise_id, legal_name, country_code, base_currency, timezone, status, created_at \
+           FROM enterprises WHERE workspace_id = $1 \
+            AND ($2::timestamptz IS NULL OR (created_at, id) > ($2, $3)) \
+          ORDER BY created_at, id LIMIT $4",
     )
     .bind(ws)
+    .bind(after_at)
+    .bind(after_id)
+    .bind(q.fetch())
     .fetch_all(tx.conn())
     .await
     .map_err(map_error)?;
@@ -359,7 +374,7 @@ async fn list_enterprises(
     )
     .await?;
     tx.commit().await?;
-    Ok(Json(rows))
+    Ok(Page::new(rows, &q, |r| (r.created_at, r.id))?.into_data())
 }
 
 #[derive(Serialize)]
@@ -373,7 +388,7 @@ async fn create_branch(
     pa: PlatformAuth,
     ApiPath(ent): ApiPath<Uuid>,
     ApiJson(b): ApiJson<NewBranch>,
-) -> ApiResult<(StatusCode, Json<Created>)> {
+) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin, Admin])?;
     let mut tx = tx(&state, "platform.branch_create").await?;
     let ws = enterprise_workspace(tx.conn(), &pa, ent).await?;
@@ -397,7 +412,7 @@ async fn create_branch(
     )
     .await?;
     tx.commit().await?;
-    Ok((StatusCode::CREATED, Json(Created { id })))
+    Ok(created(Created { id }))
 }
 
 #[derive(Deserialize)]
@@ -417,7 +432,7 @@ async fn create_department(
     pa: PlatformAuth,
     ApiPath(ent): ApiPath<Uuid>,
     ApiJson(b): ApiJson<NewDepartment>,
-) -> ApiResult<(StatusCode, Json<Created>)> {
+) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin, Admin])?;
     let mut tx = tx(&state, "platform.department_create").await?;
     let ws = enterprise_workspace(tx.conn(), &pa, ent).await?;
@@ -462,7 +477,7 @@ async fn create_department(
     )
     .await?;
     tx.commit().await?;
-    Ok((StatusCode::CREATED, Json(Created { id })))
+    Ok(created(Created { id }))
 }
 
 // ---------------------------------------------------------------- người dùng
@@ -473,7 +488,7 @@ async fn invite_user(
     pa: PlatformAuth,
     ApiPath(ws): ApiPath<Uuid>,
     ApiJson(b): ApiJson<InviteUser>,
-) -> ApiResult<(StatusCode, Json<Invited>)> {
+) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin, Admin, Csm])?;
     let ent = b.enterprise_id.ok_or_else(|| {
         Problem::validation("VALIDATION.INVALID_FIELD", "Dữ liệu chưa hợp lệ.").with_field(
@@ -496,7 +511,7 @@ async fn invite_user(
     )
     .await?;
     tx.commit().await?;
-    Ok((StatusCode::CREATED, Json(out)))
+    Ok(created(out).no_replay())
 }
 
 async fn reset_password(
@@ -504,7 +519,7 @@ async fn reset_password(
     Client(client): Client,
     pa: PlatformAuth,
     ApiPath(user): ApiPath<Uuid>,
-) -> ApiResult<Json<IssuedToken>> {
+) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin, Admin, Support])?;
     let mut tx = tx(&state, "platform.password_reset").await?;
     let found: Option<(Uuid, String, bool)> =
@@ -544,7 +559,7 @@ async fn reset_password(
     )
     .await?;
     tx.commit().await?;
-    Ok(Json(token))
+    Ok(data(token).no_replay())
 }
 
 /// Ghi một dòng nhật ký cho MỖI pháp nhân người dùng có quyền: quản lý của
@@ -591,7 +606,7 @@ async fn resend_user_invitation(
     Client(client): Client,
     pa: PlatformAuth,
     ApiPath(user): ApiPath<Uuid>,
-) -> ApiResult<Json<IssuedToken>> {
+) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin, Admin, Csm])?;
     let mut tx = tx(&state, "platform.invitation_resend").await?;
     let found: Option<(Uuid, String)> = sqlx::query_as("SELECT workspace_id, status FROM users WHERE id = $1")
@@ -628,7 +643,7 @@ async fn resend_user_invitation(
     )
     .await?;
     tx.commit().await?;
-    Ok(Json(token))
+    Ok(data(token).no_replay())
 }
 
 /// Phát lại lời mời cho nhân viên Kaori chưa nhận.
@@ -637,7 +652,7 @@ async fn resend_admin_invitation(
     Client(client): Client,
     pa: PlatformAuth,
     ApiPath(admin): ApiPath<Uuid>,
-) -> ApiResult<Json<IssuedToken>> {
+) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin])?;
     let mut tx = tx(&state, "platform.admin_invitation_resend").await?;
     let status: Option<String> = sqlx::query_scalar("SELECT status FROM platform_admins WHERE id = $1")
@@ -671,7 +686,7 @@ async fn resend_admin_invitation(
     )
     .await?;
     tx.commit().await?;
-    Ok(Json(token))
+    Ok(data(token).no_replay())
 }
 
 // ---------------------------------------------------------------- nhân viên Kaori
@@ -697,7 +712,7 @@ async fn invite_admin(
     Client(client): Client,
     pa: PlatformAuth,
     ApiJson(b): ApiJson<NewAdmin>,
-) -> ApiResult<(StatusCode, Json<InvitedAdmin>)> {
+) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin])?;
     let email = normalize_email(&b.email)?;
     let name = display_name(&b.display_name)?;
@@ -751,13 +766,11 @@ async fn invite_admin(
     )
     .await?;
     tx.commit().await?;
-    Ok((
-        StatusCode::CREATED,
-        Json(InvitedAdmin {
-            admin_id: id,
-            invitation: token,
-        }),
-    ))
+    Ok(created(InvitedAdmin {
+        admin_id: id,
+        invitation: token,
+    })
+    .no_replay())
 }
 
 #[derive(Deserialize)]
@@ -886,7 +899,7 @@ async fn publish_policies(
     Client(client): Client,
     pa: PlatformAuth,
     ApiJson(b): ApiJson<PublishBatch>,
-) -> ApiResult<(StatusCode, Json<Published>)> {
+) -> ApiResult<Data> {
     pa.require_role(&[SuperAdmin])?;
     if b.versions.is_empty() {
         return Err(Problem::validation("POLICY.NOTHING_TO_PUBLISH", "Cần ít nhất một phiên bản.").into());
@@ -937,5 +950,5 @@ async fn publish_policies(
         ids.push(id);
     }
     tx.commit().await?;
-    Ok((StatusCode::CREATED, Json(Published { ids })))
+    Ok(created(Published { ids }))
 }

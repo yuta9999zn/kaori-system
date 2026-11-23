@@ -35,7 +35,7 @@ Hướng mới:
 | B1 | Bộ chạy migration trong `kaori-server` và **schema lõi** (mục 4): workspace, pháp nhân, chi nhánh, phòng ban, người dùng, vai trò, phạm vi pháp nhân, chính sách và sự đồng ý, phiên, nhật ký kiểm toán, khoá chống gửi trùng. `TenantTx` nhận **phạm vi pháp nhân** (danh sách), đúng [[page:DEPLOY-AWS]] mục 5.2 | Migration chạy từ DB trống; kiểm thử RLS theo phạm vi trên Postgres thật. **Xong 23/11/2026**: migration 0153, lệnh `kaori-server migrate`, 6 kiểm thử schema lõi (đã thử đột biến) |
 | B2 | `kaori-auth`: băm mật khẩu argon2id, đăng nhập, refresh xoay vòng, đăng xuất, MFA TOTP, chặn token chưa đồng ý chính sách ([[page:SRS-CONSENT]]). Bộ trích `Auth` trong handler dựng `TenantContext` từ token đã kiểm, không có cách nào khác (GAP-039 mục 1). Quyền kiểm bằng `require(Permission::…)` | Kiểm thử luồng đăng nhập, refresh, token bị thu hồi, token chưa đồng ý. **Xong 23/11/2026**: crate `kaori-auth`, migration 0154 (cổng phiên kiểm ở mỗi request), crate `kaori-http` tách lớp HTTP cho module dùng chung; 17 kiểm thử luồng trên Postgres (thử đột biến 13 chốt, đều đỏ) và 22 kiểm thử đơn vị; đã qua hai lượt rà soát độc lập (kiến trúc Rust, bất biến bảo mật). Chi tiết ở mục 7 |
 | B3 | Quản trị nền tảng tối thiểu: lệnh tạo admin đầu tiên, tạo workspace và pháp nhân, mời người quản lý đầu tiên, phát hành phiên bản chính sách | Kịch bản N1 chạy bằng API. **Xong 23/11/2026**: crate `kaori-admin` (`/platform`, `/org`), lời mời và đặt lại mật khẩu, D9, migration 0156; kiểm thử N1 trọn luồng từ cơ sở dữ liệu trống (phần API khoảng 1,5 giây). Chi tiết ở mục 8 |
-| B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết |
+| B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết. **B4a xong 23/11/2026**: phong bì, phân trang theo con trỏ, chống gửi trùng (migration 0157), tiện ích nhật ký; chi tiết ở mục 9. B4b (OpenAPI, kiểu TypeScript) làm tiếp |
 | B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3 |
 | B6 | Frontend nối với nền Rust: đăng nhập, màn hình đồng ý, giữ phiên, menu theo quyền, trang của module mẫu | Kịch bản N1 chạy trên giao diện |
 | B7 | Môi trường: `docker compose` cho Postgres, Redis, `kaori-server` hai vai, frontend; dữ liệu khởi tạo chỉ gồm chính sách và admin đầu tiên, không có doanh nghiệp ảo | Tiêu chí N4 |
@@ -169,3 +169,18 @@ Chưa làm, có chủ:
 | D9 đang giữ bằng quy ước (mỗi handler `/platform` gọi `ensure_workspace`) cộng kiểm thử `d9_*`, chưa bằng RLS | Khi `/platform` có thêm nhiều route |
 
 Câu hỏi về token đặt lại mật khẩu đã được Product Owner trả lời ngày 23/11/2026: xem D10 ở mục 6.
+
+## 9. Lớp dùng chung cho module (B4a)
+
+Ba thứ mọi route nghiệp vụ có sẵn, người viết module không tự làm:
+
+| Việc | Cách dùng trong handler | Ghi chú |
+|---|---|---|
+| Phong bì phản hồi | Trả `data(x)`, `created(x)` hoặc `Page::new(rows, &q, khoá)?.into_data()` (crate `kaori-http`) | Lớp cửa vào bọc thành `{ data, meta: { request_id, trace_id, server_time } }`. Lỗi vẫn là RFC 7807 |
+| Phân trang theo con trỏ | Nhận `ApiQuery<PageQuery>`; đọc `q.fetch()` dòng theo khoá `(…, id)` sau `q.after()?`; trả `Page` | `?cursor=&limit=`, mặc định 50, tối đa 500. `meta.next_cursor` là null khi hết. Con trỏ hỏng: `PAGE.CURSOR_INVALID` |
+| Chống gửi trùng (K-13) | Không làm gì: lớp `kaori_auth::idempotency::layer` gắn ở router. Phản hồi chứa bí mật thì đánh dấu `data(x).no_replay()` | POST phải có `Idempotency-Key`. Gửi lại cùng khoá, cùng nội dung: trả lại kết quả cũ (header `Idempotency-Replayed: true`), handler không chạy lần hai. Khoá cũ với nội dung khác: `IDEMPOTENCY.KEY_REUSED`. Kết quả thất bại không lưu. Phản hồi `no_replay` không lưu thân, gửi lại nhận `IDEMPOTENCY.ALREADY_DONE`. Giữ 24 giờ, theo chủ thể đăng nhập |
+| Nhật ký kiểm toán (K-6) | `audit::record(tx.conn(), &auth.audit("miền.việc", Outcome::Success).target(…))` trong cùng giao dịch | Người làm, workspace, pháp nhân và `request_id` đã điền sẵn |
+
+`/auth/*` không đòi `Idempotency-Key`: đăng nhập và làm mới token không cần, còn phản hồi chứa token thì không được lưu (ngoại lệ có chủ ý của K-13, xem mục 7). `/health`, `/ready` không dùng phong bì.
+
+Còn lại của B4: đặc tả OpenAPI tại `/openapi.json` và kiểu TypeScript sinh từ đó (B4b).

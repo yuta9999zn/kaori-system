@@ -1128,12 +1128,20 @@
     "by": "Kaori",
     "note": "BASE D10: nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA (PO chọn)",
     "change": "CHG-0017"
+   },
+   {
+    "version": "0.9.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B4a: phong bì, phân trang con trỏ, chống gửi trùng, tiện ích nhật ký",
+    "change": "CHG-0018"
    }
   ],
-  "version": "0.8.0",
+  "version": "0.9.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "1e6c2d7e0a12ca5fa9ff93c70c1e21417aa340adf5e801fbe563afc72c0e4fa3"
+  "hash": "46c4beffb0ec2b76c4a36a8e6ff4524ee3e0936d318d2b03182300754485a621"
  },
  "BRD": {
   "history": [
@@ -1568,12 +1576,20 @@
     "by": "Kaori",
     "note": "BASE D10: nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA (PO chọn)",
     "change": "CHG-0017"
+   },
+   {
+    "version": "0.9.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE B4a: phong bì, phân trang con trỏ, chống gửi trùng, tiện ích nhật ký",
+    "change": "CHG-0018"
    }
   ],
-  "version": "0.8.0",
+  "version": "0.9.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "e84ccd79aa2c001cd191f87ab0771cbaaed2c0c2858c744ddf008fcad9c8284e"
+  "hash": "7b5d0060bf52be52736a43abd19d2608f855f3c2453cf6d2dad0a2ccbcccff0f"
  },
  "FDD": {
   "history": [

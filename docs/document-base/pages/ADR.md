@@ -33,7 +33,7 @@ Các ADR dưới đây được chuyển nguyên văn từ `docs/adr/`. Nhiều 
 | [ADR-0014](ADR-0014.md) | At-least-once delivery + idempotency, not exactly-once | 0.1.0 | Đang duyệt |
 | [ADR-0015](ADR-0015.md) | Qwen-first LLM with pluggable vendor adapters | 0.1.0 | Đang duyệt |
 | [ADR-0016](ADR-0016.md) | Vietnam region hosting (FPT Cloud / Viettel IDC) | 0.2.0 | Đang duyệt |
-| [ADR-0017](ADR-0017.md) | Redis Streams as event backbone Phase 1, Kafka Phase 2+ | 0.1.0 | Đang duyệt |
+| [ADR-0017](ADR-0017.md) | Redis Streams as event backbone Phase 1, Kafka Phase 2+ | 0.2.0 | Đang duyệt |
 | [ADR-0018](ADR-0018.md) | Pluggable bot adapter (Telegram default Phase 1) | 0.1.0 | Đang duyệt |
 | [ADR-0019](ADR-0019.md) | Vectorless tree retrieval (PageIndex) + structured SQL reasoning (DocSage) for RAG | 0.1.0 | Đang duyệt |
 | [ADR-0020](ADR-0020.md) | Accept CDFL v10/v11 as the descriptive math framework for NNL-NTHT, port measurement primitives only | 0.1.0 | Đang duyệt |

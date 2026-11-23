@@ -1207,6 +1207,146 @@
         ]
       }
     },
+    "/api/v1/platform/queue": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Số liệu hàng đợi và danh sách việc lỗi (SUPER_ADMIN).",
+        "operationId": "queue_overview",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_QueueOverview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/platform/queue/dead/{job}": {
+      "delete": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Bỏ hẳn một việc lỗi (SUPER_ADMIN).",
+        "operationId": "discard_dead",
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "description": "Mã việc",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xong"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/platform/queue/dead/{job}/requeue": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Giao lại một việc lỗi với số lần thử mới (SUPER_ADMIN).",
+        "operationId": "requeue_dead",
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "description": "Mã việc",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xong"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/platform/users/{user}/invitation": {
       "post": {
         "tags": [
@@ -1866,6 +2006,36 @@
           }
         }
       },
+      "DeadJobView": {
+        "type": "object",
+        "description": "Một việc trong hàng đợi lỗi.",
+        "required": [
+          "id",
+          "tenant_id",
+          "kind",
+          "attempt",
+          "reason"
+        ],
+        "properties": {
+          "attempt": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string"
+          }
+        }
+      },
       "Enterprise": {
         "type": "object",
         "required": [
@@ -2449,6 +2619,39 @@
                   "type": "string",
                   "format": "uuid"
                 }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_QueueOverview": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Tình trạng hàng đợi.",
+            "required": [
+              "stats",
+              "dead"
+            ],
+            "properties": {
+              "dead": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DeadJobView"
+                },
+                "description": "Việc lỗi, cũ nhất trước (tối đa 200)."
+              },
+              "stats": {
+                "$ref": "#/components/schemas/QueueStats"
               }
             }
           },
@@ -3746,6 +3949,70 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "QueueOverview": {
+        "type": "object",
+        "description": "Tình trạng hàng đợi.",
+        "required": [
+          "stats",
+          "dead"
+        ],
+        "properties": {
+          "dead": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeadJobView"
+            },
+            "description": "Việc lỗi, cũ nhất trước (tối đa 200)."
+          },
+          "stats": {
+            "$ref": "#/components/schemas/QueueStats"
+          }
+        }
+      },
+      "QueueStats": {
+        "type": "object",
+        "description": "Số liệu của hàng đợi; thay cho độ trễ consumer (lag) của Kafka.",
+        "required": [
+          "ready",
+          "delayed",
+          "running",
+          "dead"
+        ],
+        "properties": {
+          "dead": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Việc trong hàng đợi lỗi.",
+            "minimum": 0
+          },
+          "delayed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Việc hẹn giờ hoặc đang chờ giãn cách trước lần thử lại.",
+            "minimum": 0
+          },
+          "oldest_ready_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Tuổi (giây) của việc chờ lâu nhất; null khi không có việc chờ."
+          },
+          "ready": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Việc chờ giao, đã tới giờ.",
+            "minimum": 0
+          },
+          "running": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Việc đang có worker giữ.",
+            "minimum": 0
           }
         }
       },

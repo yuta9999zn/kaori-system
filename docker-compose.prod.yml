@@ -3,7 +3,7 @@
 #   cp .env.production.example .env.production   # fill CHANGE_ME values
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
 #     --env-file .env.production \
-#     up -d postgres redis vault kafka zookeeper ollama \
+#     up -d postgres redis vault ollama \
 #           auth-service api-gateway data-pipeline ai-orchestrator \
 #           llm-gateway notification-service
 #

@@ -2,11 +2,11 @@
 code: ERR-LOG
 title: "Xử lý exception và ghi log"
 doc_type: architecture
-version: 0.11.0
+version: 0.12.0
 status: in_review
 updated: 2026-11-24
 source: docs/source/pages/architecture/ERR-LOG.md
-hash: sha256:140b9df40eaf3a921f19d4a8e9428d40ee0cdea9cc622e961374cee0f194447e
+hash: sha256:092fbe6004a627735b2d3f9b52707c6b87e611a16593e0d0108f5404bf4cc45b
 ---
 
 # Xử lý exception và ghi log
@@ -234,5 +234,8 @@ Giao diện dịch thông báo theo các mã dưới đây ([BASE](BASE.md) mụ
 | `HTTP.BODY_READ_FAILED` | `validation` (400) | Không đọc được thân request (khách ngắt kết nối giữa chừng) |
 | `PAGE.CURSOR_INVALID` | `validation` | Con trỏ phân trang hỏng |
 | `HTTP.BODY_TOO_LARGE` | `validation` (413) | Thân request quá lớn: 64 KB ở `/auth/*`, 1 MiB ở route chống gửi trùng |
+| `QUEUE.INVALID_JOB` | `validation` | Việc thiếu tenant hoặc loại việc, hoặc khoá chống trùng dài quá 300 ký tự |
+| `QUEUE.TENANT_MISMATCH` | `forbidden` | Giao dịch tenant xếp việc cho pháp nhân khác pháp nhân đang làm việc |
+| `QUEUE.DEAD_JOB_NOT_FOUND` | `not_found` | Giao lại hoặc bỏ một việc không có trong hàng đợi lỗi |
 | `AUTH.RATE_LIMITED` | `rate_limited` (429) | Một địa chỉ IP gửi quá nhiều request tới đăng nhập, MFA, làm mới token hoặc nhận lời mời; có `Retry-After` |
 | `HTTP.INVALID_PATH`, `HTTP.INVALID_QUERY` | `validation` (400) | Tham số trên đường dẫn hoặc truy vấn sai kiểu; dùng `ApiPath`, `ApiQuery` của `kaori-http` |

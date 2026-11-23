@@ -228,5 +228,8 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `HTTP.BODY_READ_FAILED` | `validation` (400) | Không đọc được thân request (khách ngắt kết nối giữa chừng) |
 | `PAGE.CURSOR_INVALID` | `validation` | Con trỏ phân trang hỏng |
 | `HTTP.BODY_TOO_LARGE` | `validation` (413) | Thân request quá lớn: 64 KB ở `/auth/*`, 1 MiB ở route chống gửi trùng |
+| `QUEUE.INVALID_JOB` | `validation` | Việc thiếu tenant hoặc loại việc, hoặc khoá chống trùng dài quá 300 ký tự |
+| `QUEUE.TENANT_MISMATCH` | `forbidden` | Giao dịch tenant xếp việc cho pháp nhân khác pháp nhân đang làm việc |
+| `QUEUE.DEAD_JOB_NOT_FOUND` | `not_found` | Giao lại hoặc bỏ một việc không có trong hàng đợi lỗi |
 | `AUTH.RATE_LIMITED` | `rate_limited` (429) | Một địa chỉ IP gửi quá nhiều request tới đăng nhập, MFA, làm mới token hoặc nhận lời mời; có `Retry-After` |
 | `HTTP.INVALID_PATH`, `HTTP.INVALID_QUERY` | `validation` (400) | Tham số trên đường dẫn hoặc truy vấn sai kiểu; dùng `ApiPath`, `ApiQuery` của `kaori-http` |

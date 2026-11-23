@@ -27,11 +27,11 @@
 - [FDD-CUSTOMER · Thiết kế chức năng: Khách hàng và đối tác](pages/FDD-CUSTOMER.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
 - [FDD-COMPLIANCE · Thiết kế chức năng: Tuân thủ và kiểm toán](pages/FDD-COMPLIANCE.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
 - [FDD-PLATFORM · Thiết kế chức năng: Quản trị nền tảng](pages/FDD-PLATFORM.md): Thiết kế chức năng (FDD), v0.4.0, Đang duyệt
-- [ARCH · Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud](pages/ARCH.md): Kiến trúc, v0.5.0, Đang duyệt
-- [REBUILD-RUST · Kế hoạch xây lại: backend Rust, frontend Next.js](pages/REBUILD-RUST.md): Kế hoạch, v0.10.0, Đang duyệt
-- [BASE · Nền dựng module: vào doanh nghiệp là xây được ngay](pages/BASE.md): Kế hoạch, v0.14.0, Đang duyệt
+- [ARCH · Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud](pages/ARCH.md): Kiến trúc, v0.6.0, Đang duyệt
+- [REBUILD-RUST · Kế hoạch xây lại: backend Rust, frontend Next.js](pages/REBUILD-RUST.md): Kế hoạch, v0.11.0, Đang duyệt
+- [BASE · Nền dựng module: vào doanh nghiệp là xây được ngay](pages/BASE.md): Kế hoạch, v0.15.0, Đang duyệt
 - [DEPLOY-AWS · Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân](pages/DEPLOY-AWS.md): Kiến trúc, v0.3.0, Đang duyệt
-- [ERR-LOG · Xử lý exception và ghi log](pages/ERR-LOG.md): Kiến trúc, v0.11.0, Đang duyệt
+- [ERR-LOG · Xử lý exception và ghi log](pages/ERR-LOG.md): Kiến trúc, v0.12.0, Đang duyệt
 - [INV · Bất biến hệ thống (K-1 tới K-26)](pages/INV.md): Kiến trúc, v0.1.0, Đang duyệt
 - [ADR · Quyết định kiến trúc (ADR)](pages/ADR.md): Kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0001 · Single-repo monolith for Phase 1](pages/ADR-0001.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
@@ -50,7 +50,7 @@
 - [ADR-0014 · At-least-once delivery + idempotency, not exactly-once](pages/ADR-0014.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0015 · Qwen-first LLM with pluggable vendor adapters](pages/ADR-0015.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0016 · Vietnam region hosting (FPT Cloud / Viettel IDC)](pages/ADR-0016.md): Quyết định kiến trúc, v0.2.0, Đang duyệt
-- [ADR-0017 · Redis Streams as event backbone Phase 1, Kafka Phase 2+](pages/ADR-0017.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
+- [ADR-0017 · Redis Streams as event backbone Phase 1, Kafka Phase 2+](pages/ADR-0017.md): Quyết định kiến trúc, v0.2.0, Đang duyệt
 - [ADR-0018 · Pluggable bot adapter (Telegram default Phase 1)](pages/ADR-0018.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0019 · Vectorless tree retrieval (PageIndex) + structured SQL reasoning (DocSage) for RAG](pages/ADR-0019.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0020 · Accept CDFL v10/v11 as the descriptive math framework for NNL-NTHT, port measurement primitives only](pages/ADR-0020.md): Quyết định kiến trúc, v0.1.0, Đang duyệt

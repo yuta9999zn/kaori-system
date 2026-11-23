@@ -1,5 +1,7 @@
 # Event Backbone (ADR-0017)
 
+> **Lịch sử, không còn đúng.** Kafka và ZooKeeper đã gỡ ngày 23/11/2026 (BASE D11). Hàng đợi sự kiện hiện hành ở `docs/source/pages/architecture/BASE.md` mục 9.3. Trang này giữ để tra hệ cũ.
+
 > Tách từ `CLAUDE.md` §7 ngày 2026-05-22. Đọc khi cần biết topic/stream cụ thể, partition count, retention.
 
 Phase 1 hybrid: Kafka cho topic v3 legacy, Redis Streams cho event v4 mới. Migrate khi cần Phase 2.

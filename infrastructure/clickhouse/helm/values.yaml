@@ -67,8 +67,9 @@ clickhouse:
           kaori_writer/profile: default
           kaori_writer/quota: default
 
-        # ZooKeeper coordination — shared with Kafka ZK Phase 1, splits to
-        # a dedicated ensemble Phase 2 once write throughput justifies.
+        # Điều phối bản sao. Kafka và ZooKeeper đã gỡ (BASE D11, 23/11/2026):
+        # khi triển khai ClickHouse, dùng ClickHouse Keeper (C++) thay ZooKeeper
+        # và trỏ host dưới đây vào Keeper.
         zookeeper:
           nodes:
             - host: kafka-zookeeper.kafka.svc.cluster.local

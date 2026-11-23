@@ -134,7 +134,8 @@ Mục 3 là phần mã duy nhất. Các mục còn lại không chạm vào mã 
 | Mô hình lỗi, ghi log, lớp cửa vào | Đã viết (lát S0, PR #461 chưa gộp), xem [[page:ERR-LOG]] |
 | Cấu hình có kiểu, vai `api` và `worker` | Đã viết (lát S0, PR #461 chưa gộp) |
 | Cổng `JobQueue`, `ObjectStore`, `SecretStore`, bộ nối trong bộ nhớ và trên đĩa, bộ kiểm thử hợp đồng, vòng chạy `worker` | Đã viết (lát S0, PR #461 chưa gộp) |
-| Cổng `Database`, `Cache`, `LlmProvider`, `Mailer`; bộ nối hàng đợi bằng bảng Postgres | Chưa; hai vai chưa chạy tách tiến trình được cho tới khi có bộ nối hàng đợi bền vững |
+| Bộ nối hàng đợi bằng bảng Postgres, sự kiện có kiểu, phát cùng giao dịch | Đã viết ([[page:BASE]] mục 9.3); hai vai `api` và `worker` chạy tách tiến trình được với `KAORI_QUEUE=postgres` |
+| Cổng `Database`, `Cache`, `LlmProvider`, `Mailer` | Chưa |
 | `TenantTx` có phạm vi pháp nhân | Chưa; lát S0 và S1 |
 | Dockerfile | Đã viết, chưa dựng thử |
 | Docker Compose cho máy chủ đơn | Chưa |

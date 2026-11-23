@@ -2,11 +2,11 @@
 code: BASE
 title: "Nền dựng module: vào doanh nghiệp là xây được ngay"
 doc_type: plan
-version: 0.14.0
+version: 0.15.0
 status: in_review
 updated: 2026-11-24
 source: docs/source/pages/architecture/BASE.md
-hash: sha256:ed99ff37b481ba1aa9f854ae8e45ef2fd0d9cf2da9a15319a6c3b78132a9a521
+hash: sha256:cbf98e81ac4aaba895ea865b2867b59ad65124e80eeffc9fcdf168d71a2f6287
 ---
 
 # Nền dựng module: vào doanh nghiệp là xây được ngay
@@ -41,7 +41,7 @@ Hướng mới:
 | B1 | Bộ chạy migration trong `kaori-server` và **schema lõi** (mục 4): workspace, pháp nhân, chi nhánh, phòng ban, người dùng, vai trò, phạm vi pháp nhân, chính sách và sự đồng ý, phiên, nhật ký kiểm toán, khoá chống gửi trùng. `TenantTx` nhận **phạm vi pháp nhân** (danh sách), đúng [DEPLOY-AWS](DEPLOY-AWS.md) mục 5.2 | Migration chạy từ DB trống; kiểm thử RLS theo phạm vi trên Postgres thật. **Xong 23/11/2026**: migration 0153, lệnh `kaori-server migrate`, 6 kiểm thử schema lõi (đã thử đột biến) |
 | B2 | `kaori-auth`: băm mật khẩu argon2id, đăng nhập, refresh xoay vòng, đăng xuất, MFA TOTP, chặn token chưa đồng ý chính sách ([SRS-CONSENT](SRS-CONSENT.md)). Bộ trích `Auth` trong handler dựng `TenantContext` từ token đã kiểm, không có cách nào khác (GAP-039 mục 1). Quyền kiểm bằng `require(Permission::…)` | Kiểm thử luồng đăng nhập, refresh, token bị thu hồi, token chưa đồng ý. **Xong 23/11/2026**: crate `kaori-auth`, migration 0154 (cổng phiên kiểm ở mỗi request), crate `kaori-http` tách lớp HTTP cho module dùng chung; 17 kiểm thử luồng trên Postgres (thử đột biến 13 chốt, đều đỏ) và 22 kiểm thử đơn vị; đã qua hai lượt rà soát độc lập (kiến trúc Rust, bất biến bảo mật). Chi tiết ở mục 7 |
 | B3 | Quản trị nền tảng tối thiểu: lệnh tạo admin đầu tiên, tạo workspace và pháp nhân, mời người quản lý đầu tiên, phát hành phiên bản chính sách | Kịch bản N1 chạy bằng API. **Xong 23/11/2026**: crate `kaori-admin` (`/platform`, `/org`), lời mời và đặt lại mật khẩu, D9, migration 0156; kiểm thử N1 trọn luồng từ cơ sở dữ liệu trống (phần API khoảng 1,5 giây). Chi tiết ở mục 8 |
-| B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/api/v1/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết. **B4a xong 23/11/2026**: phong bì, phân trang theo con trỏ, chống gửi trùng (migration 0157), tiện ích nhật ký; chi tiết ở mục 9. **B4b xong 23/11/2026**: đặc tả OpenAPI, kiểu TypeScript, kiểm hợp đồng trong kiểm thử; mục 9.1. **B4c xong 23/11/2026**: route nghiệp vụ dưới `/api/v1`, đặc tả công khai không có vùng quản trị, giới hạn tần suất theo IP, header bảo mật, CORS theo cấu hình; mục 9.2 |
+| B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/api/v1/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết. **B4a xong 23/11/2026**: phong bì, phân trang theo con trỏ, chống gửi trùng (migration 0157), tiện ích nhật ký; chi tiết ở mục 9. **B4b xong 23/11/2026**: đặc tả OpenAPI, kiểu TypeScript, kiểm hợp đồng trong kiểm thử; mục 9.1. **B4c xong 23/11/2026**: route nghiệp vụ dưới `/api/v1`, đặc tả công khai không có vùng quản trị, giới hạn tần suất theo IP, header bảo mật, CORS theo cấu hình; mục 9.2. **B4d xong 24/11/2026**: hàng đợi sự kiện trong Postgres thay Kafka và ZooKeeper (migration 0158), sự kiện có kiểu, phát cùng giao dịch, trang quản trị hàng đợi; mục 9.3 |
 | B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3 |
 | B6 | Frontend nối với nền Rust: đăng nhập, màn hình đồng ý, giữ phiên, menu theo quyền, trang của module mẫu | Kịch bản N1 chạy trên giao diện |
 | B7 | Môi trường: `docker compose` cho Postgres, Redis, `kaori-server` hai vai, frontend; dữ liệu khởi tạo chỉ gồm chính sách và admin đầu tiên, không có doanh nghiệp ảo. Stack không có thành phần Java (D11) | Tiêu chí N4; `kaori-server` thay cổng 8080 mà hệ cũ mất khi gỡ Java |
@@ -236,3 +236,24 @@ Còn lại ở tầng biên khi triển khai (B7): chặn `/api/v1/platform/*` t
 Còn lỏng, để B6 quyết: trường `Option<T>` sinh kiểu TypeScript `field?: T | null` dù máy chủ luôn gửi trường đó; header phản hồi (`Idempotency-Replayed`, `Retry-After`) chưa khai trong đặc tả. Vùng quản trị đã tách khỏi đặc tả công khai ở B4c (mục 9.2).
 
 Module mới (B5) dùng cùng bộ trợ giúp, nên có kiểm hợp đồng mà không phải viết thêm gì.
+
+### 9.3 Hàng đợi sự kiện thay Kafka (B4d)
+
+Product Owner yêu cầu phân tích Kafka và ZooKeeper đang làm gì rồi làm phần thay bằng Rust (quyết định R3 ở [REBUILD-RUST](REBUILD-RUST.md), D11).
+
+**Kafka trong hệ cũ làm gì.** Chỉ là bộ kích hoạt việc nền, có phát tới nhiều nơi: "làm sạch xong" kích hoạt cả phân tích lẫn tổng hợp Gold. Chỉ 3 luồng có người nhận; 6 topic khác chỉ phát mà không ai nghe. Không chỗ nào dựa vào thứ tự trong partition, phát lại từ offset hay giữ sự kiện lâu. ZooKeeper chỉ phục vụ Kafka. Những thứ đó bảng hàng đợi trong Postgres làm được, ở quy mô hiện tại, không cần thêm một hệ phân tán.
+
+| Việc | Cách làm | Ghi chú |
+|---|---|---|
+| Sự kiện có kiểu | Mỗi sự kiện là một kiểu Rust cài `Event`, có tên kèm phiên bản (`pipeline.silver_completed.v1`). Thân đi trong phong bì `{ event, id, tenant_id, occurred_at, data }` | Đổi nghĩa thì ra `v2`; thêm trường thì giữ tên (nguyên tắc 8 của CLAUDE.md) |
+| Phát tới nhiều nơi | `Subscriptions::on::<E>("loại_việc")` khai ai nhận; phát một sự kiện xếp một việc cho mỗi bên đăng ký. Bên nhận đăng ký handler bằng `Handlers::on_event::<E>` | Thay nhóm consumer của Kafka; mỗi bên nhận thử lại và lỗi riêng |
+| Phát cùng giao dịch | `kaori_db::queue::publish_in(tx, …)` và `enqueue_in` xếp việc TRONG giao dịch đang ghi dữ liệu, qua hàm `kaori_enqueue` (migration 0158) | Ghi dữ liệu và sự kiện cùng commit hoặc cùng huỷ. Kafka cũ mất sự kiện khi bước phát lỗi sau khi đã ghi. Giao dịch tenant chỉ xếp việc cho pháp nhân đang làm việc (`QUEUE.TENANT_MISMATCH`) |
+| Chống trùng | Mỗi bên nhận có khoá chống trùng theo `(tenant_id, loại việc, mã sự kiện)` | Phát lại cùng sự kiện không sinh việc thứ hai |
+| Giao ít nhất một lần | Worker nhận việc kèm mã thuê; báo xong hay báo lỗi phải đúng mã thuê. Thời hạn thuê = thời gian tối đa của việc cộng một phần tư | Worker đã hết hạn thuê không xoá được việc vừa giao cho worker khác (lỗi có sẵn ở bản trước, đã sửa). Việc phải idempotent (K-13) |
+| Thử lại | Lùi dần `cơ sở · 2^(lần−1)`, tối đa 300 giây; hết lượt (mặc định 5) thì vào hàng đợi lỗi. `NewJob::after(d)` hẹn giờ chạy | |
+| Quan sát | Worker ghi số việc chờ, hẹn giờ, đang chạy, lỗi và tuổi việc chờ lâu nhất vào log mỗi nhịp | Thay chỉ số độ trễ consumer của Kafka |
+| Trang quản trị | `GET /api/v1/platform/queue`: số liệu và tối đa 200 việc lỗi (cũ nhất trước). `POST /api/v1/platform/queue/dead/{job}/requeue` giao lại với lượt thử mới; `DELETE /api/v1/platform/queue/dead/{job}` bỏ hẳn | Thay kafka-ui. Chỉ `SUPER_ADMIN`, vì hàng đợi chứa việc của mọi tenant. Không trả nội dung việc (có thể mang dữ liệu khách). Mỗi lần giao lại hay bỏ ghi kiểm toán (K-6): dòng kiểm toán ghi trước, chỉ commit khi thao tác thành công |
+
+Cổng `JobQueue` giữ nguyên, nên lên AWS có thể thay bằng SQS mà module không đổi; khi đó outbox giao dịch cần một bước chuyển từ bảng sang SQS.
+
+Chưa làm: service Python cũ còn mã phát và nhận Kafka (`kafka_producer.py`, `pipeline_consumer.py`, `gold/consumer.py`). Từ khi gỡ Kafka (D11) các luồng đó không chạy; phần thay là module dựng lại bằng Rust (B5 trở đi), không vá mã Python. ClickHouse, khi triển khai, dùng ClickHouse Keeper (C++) thay ZooKeeper.

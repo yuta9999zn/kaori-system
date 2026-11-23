@@ -80,13 +80,22 @@ async fn queue_overview(State(state): State<AdminState>, pa: PlatformAuth) -> Ap
     Ok(data(QueueOverview { stats, dead }))
 }
 
-async fn record(
+/// Ghi kiểm toán rồi mới làm `op`, cùng một giao dịch quản trị (K-6): dòng
+/// kiểm toán đã ghi xong trước khi hàng đợi đổi, và chỉ được commit khi `op`
+/// thành công. Không có việc thì huỷ dòng kiểm toán, trả 404. Hàng đợi có thể
+/// không nằm trong Postgres (SQS), nên không gộp được vào một giao dịch; cửa sổ
+/// còn lại là commit lỗi sau khi `op` đã chạy.
+async fn audited<F>(
     state: &AdminState,
     pa: &PlatformAuth,
     action: &'static str,
     job: &str,
     request_id: Option<&str>,
-) -> Result<(), Problem> {
+    op: F,
+) -> Result<(), Problem>
+where
+    F: std::future::Future<Output = Result<bool, Problem>>,
+{
     let mut tx = state.db.admin(&state.grant, action).await?;
     audit::record(
         tx.conn(),
@@ -95,6 +104,10 @@ async fn record(
             .request(request_id),
     )
     .await?;
+    if !op.await? {
+        tx.rollback().await?;
+        return Err(not_found());
+    }
     tx.commit().await
 }
 
@@ -114,15 +127,13 @@ async fn requeue_dead(
     ApiPath(job): ApiPath<String>,
 ) -> ApiResult<StatusCode> {
     pa.require_role(&[PlatformRole::SuperAdmin])?;
-    if !state.queue.requeue_dead(&job).await? {
-        return Err(not_found().into());
-    }
-    record(
+    audited(
         &state,
         &pa,
         "platform.queue_requeue",
         &job,
         client.request_id.as_deref(),
+        state.queue.requeue_dead(&job),
     )
     .await?;
     Ok(StatusCode::NO_CONTENT)
@@ -144,15 +155,13 @@ async fn discard_dead(
     ApiPath(job): ApiPath<String>,
 ) -> ApiResult<StatusCode> {
     pa.require_role(&[PlatformRole::SuperAdmin])?;
-    if !state.queue.discard_dead(&job).await? {
-        return Err(not_found().into());
-    }
-    record(
+    audited(
         &state,
         &pa,
         "platform.queue_discard",
         &job,
         client.request_id.as_deref(),
+        state.queue.discard_dead(&job),
     )
     .await?;
     Ok(StatusCode::NO_CONTENT)

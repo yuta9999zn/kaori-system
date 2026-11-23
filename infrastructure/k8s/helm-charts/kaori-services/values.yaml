@@ -49,6 +49,7 @@ global:
     migrationUser: kaori
     redisHost: redis
     redisUrl: "redis://redis:6379"
+    # Kafka đã gỡ (BASE D11); giữ khoá cho chart cũ của service Python tới B7.
     kafkaBootstrap: "kafka:9092"
 
   # Blob store (ADR-0037). local = shared RWX volume (dev only — EBS is

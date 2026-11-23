@@ -2,7 +2,7 @@ import axios, { AxiosError } from "axios";
 import axiosRetry from "axios-retry";
 import { safeRandomUUID } from "../uuid";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8090";
 
 export const api = axios.create({
   baseURL: API_URL,

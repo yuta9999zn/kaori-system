@@ -71,7 +71,7 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 
 ### 6.4 Các service Java
 
-Thư viện không ghi bản riêng do `spring-boot-starter-parent` quản. Giữ Spring Boot 3.2.x tới hết giai đoạn 2 theo [[page:ADR-0027]].
+**Sẽ gỡ khỏi dự án** ([[page:BASE]] D11): hai service này chạy tiếp cho hệ cũ tới khi backend Rust thay được đăng nhập và cổng, trong lúc đó chỉ vá bảo mật. Thư viện không ghi bản riêng do `spring-boot-starter-parent` quản (Spring Boot 3.2.x, [[page:ADR-0027]]).
 
 {{macro:versions kind=library ecosystem=maven}}
 

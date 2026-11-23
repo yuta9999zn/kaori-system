@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.10.0",
+   "version": "0.11.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "aeb2d65a9a59bf40aeee197ffd0d60c56448d4bdb9544f1becdc3f022cb8b9f0"
+   "hash": "2c15576ef04767b177274f6a7165f6f3c9f41a560aec9afb1f048f7c54e1d0e1"
   },
   {
    "code": "DEPLOY-AWS",
@@ -1879,11 +1879,11 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/VERSIONS.md",
    "source": "docs/source/pages/ops/VERSIONS.md",
-   "hash": "786c71cbcd0a3fbdd069badf97b5da440be49fdd534501a33e66cb80477182ce"
+   "hash": "63a390efa7a67026f28bc4854547cf0db54ad1b5538cfae00542508fbae03f4e"
   },
   {
    "code": "VULN",

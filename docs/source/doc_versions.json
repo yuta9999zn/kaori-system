@@ -1152,12 +1152,20 @@
     "by": "Kaori",
     "note": "B4a sửa theo hai lượt rà soát: chống gửi trùng kiểm phiên, theo pháp nhân, không chạy lại khi không rõ kết quả; khoá trong Postgres",
     "change": "CHG-0020"
+   },
+   {
+    "version": "0.11.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE D11: gỡ Java khỏi dự án (auth-service, api-gateway thay bằng kaori-server, rồi xoá); B7 thêm tiêu chí không còn Java",
+    "change": "CHG-0024"
    }
   ],
-  "version": "0.10.0",
+  "version": "0.11.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "aeb2d65a9a59bf40aeee197ffd0d60c56448d4bdb9544f1becdc3f022cb8b9f0"
+  "hash": "2c15576ef04767b177274f6a7165f6f3c9f41a560aec9afb1f048f7c54e1d0e1"
  },
  "BRD": {
   "history": [
@@ -3608,12 +3616,20 @@
     "by": "Kaori",
     "note": "VERSIONS: sửa hiển thị (tổng tệp khoá npm, Java của ảnh maven, bảng liền nhau)",
     "change": "CHG-0023"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-23",
+    "by": "Kaori",
+    "note": "BASE D11: gỡ Java khỏi dự án (auth-service, api-gateway thay bằng kaori-server, rồi xoá); B7 thêm tiêu chí không còn Java",
+    "change": "CHG-0024"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
   "updated": "2026-11-23",
-  "hash": "786c71cbcd0a3fbdd069badf97b5da440be49fdd534501a33e66cb80477182ce"
+  "hash": "63a390efa7a67026f28bc4854547cf0db54ad1b5538cfae00542508fbae03f4e"
  },
  "VR": {
   "history": [

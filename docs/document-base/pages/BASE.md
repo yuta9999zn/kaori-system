@@ -2,11 +2,11 @@
 code: BASE
 title: "Nền dựng module: vào doanh nghiệp là xây được ngay"
 doc_type: plan
-version: 0.10.0
+version: 0.11.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/architecture/BASE.md
-hash: sha256:aeb2d65a9a59bf40aeee197ffd0d60c56448d4bdb9544f1becdc3f022cb8b9f0
+hash: sha256:2c15576ef04767b177274f6a7165f6f3c9f41a560aec9afb1f048f7c54e1d0e1
 ---
 
 # Nền dựng module: vào doanh nghiệp là xây được ngay
@@ -44,7 +44,7 @@ Hướng mới:
 | B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết. **B4a xong 23/11/2026**: phong bì, phân trang theo con trỏ, chống gửi trùng (migration 0157), tiện ích nhật ký; chi tiết ở mục 9. B4b (OpenAPI, kiểu TypeScript) làm tiếp |
 | B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3 |
 | B6 | Frontend nối với nền Rust: đăng nhập, màn hình đồng ý, giữ phiên, menu theo quyền, trang của module mẫu | Kịch bản N1 chạy trên giao diện |
-| B7 | Môi trường: `docker compose` cho Postgres, Redis, `kaori-server` hai vai, frontend; dữ liệu khởi tạo chỉ gồm chính sách và admin đầu tiên, không có doanh nghiệp ảo | Tiêu chí N4 |
+| B7 | Môi trường: `docker compose` cho Postgres, Redis, `kaori-server` hai vai, frontend; dữ liệu khởi tạo chỉ gồm chính sách và admin đầu tiên, không có doanh nghiệp ảo. Stack không còn service Java (D11) | Tiêu chí N4; không còn `services/auth-service`, `services/api-gateway` và các job Java trong CI |
 
 Ngoài nền, chưa làm: thanh toán và gói cước, SSO, khoá kích hoạt, các module nghiệp vụ. Mỗi thứ là một module khi có khách cần.
 
@@ -96,6 +96,7 @@ Quy tắc của module: chỉ chạm cơ sở dữ liệu qua `TenantTx`; không
 | D7 | Bí mật xác thực (TOTP) mã hoá bằng **một khoá nền tảng** trong kho bí mật (KMS trên AWS); bản mã mang mã khoá để đổi khoá. Khoá riêng từng tenant dành cho dữ liệu nghiệp vụ nhạy cảm, nơi cần huỷ khoá để xoá dữ liệu khi khách rời đi. Bí mật TOTP gắn với người dùng và bị xoá cùng họ, nên không cần khoá riêng | Ghi chú "khoá của tenant" ở migration 0153 | Product Owner chọn theo đề xuất ngày 23/11/2026 |
 | D8 | Việc xuyên tenant chạy trên **tài khoản cơ sở dữ liệu riêng** (thuộc vai `kaori_admin`) và kho kết nối riêng. RLS chỉ coi là quản trị khi cờ `app.is_admin` bật VÀ tài khoản đăng nhập thuộc `kaori_admin` (migration 0155) | Ranh giới chỉ là biến phiên mà mã ứng dụng tự đặt | Product Owner chọn theo đề xuất ngày 23/11/2026 |
 | D10 | Khi chưa có kênh gửi thư, nhân viên Kaori chỉ đặt lại mật khẩu được cho tài khoản **đã bật MFA**: người cầm token vẫn cần mã trên điện thoại của chủ tài khoản. Tài khoản chưa bật MFA chờ kênh gửi thư | Nhân viên đặt lại mật khẩu cho mọi tài khoản đang hoạt động | Product Owner chọn ngày 23/11/2026 |
+| D11 | **Gỡ Java khỏi dự án.** Bản xây lại không dùng Java. `auth-service` và `api-gateway` chạy tiếp cho hệ cũ tới khi `kaori-server` thay được đăng nhập và cổng; khi đó xoá mã hai service, job Java trong CI (`ci.yml`, `docker-smoke.yml`), mục trong `docker-compose` và mục Maven/Docker trong `.github/dependabot.yml`. Trong lúc chờ chỉ vá bảo mật, không thêm tính năng vào mã Java. Không gỡ JDK trên máy lập trình: đó là việc của từng người | Giữ Spring Boot tới giai đoạn 3 ([ADR-0027](ADR-0027.md)) | Product Owner ngày 23/11/2026 |
 | D9 | **Mọi vai nhân viên Kaori** phải qua MFA mới dùng cổng quản trị (Product Owner yêu cầu cho `ADMIN`; `SUPPORT`, `CSM` cũng xem dữ liệu khách nên áp chung). Nhân viên được **gán vào một số workspace**; chỉ `SUPER_ADMIN` thấy mọi workspace | Chỉ `SUPER_ADMIN` bắt MFA; mọi nhân viên thấy mọi tenant | Product Owner ngày 23/11/2026; làm ở B3 |
 
 D2 và D3 hợp lý vì lý do của R4 và CR-009 là không làm gián đoạn khách đang dùng hệ thống cũ; lý do đó không còn. Product Owner đã xác nhận cả hai.

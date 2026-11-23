@@ -2,11 +2,11 @@
 code: VERSIONS
 title: "Phiên bản ngôn ngữ, công cụ và thư viện"
 doc_type: security
-version: 0.3.0
+version: 0.4.0
 status: in_review
 updated: 2026-11-23
 source: docs/source/pages/ops/VERSIONS.md
-hash: sha256:786c71cbcd0a3fbdd069badf97b5da440be49fdd534501a33e66cb80477182ce
+hash: sha256:63a390efa7a67026f28bc4854547cf0db54ad1b5538cfae00542508fbae03f4e
 ---
 
 # Phiên bản ngôn ngữ, công cụ và thư viện
@@ -423,7 +423,7 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 
 ### 6.4 Các service Java
 
-Thư viện không ghi bản riêng do `spring-boot-starter-parent` quản. Giữ Spring Boot 3.2.x tới hết giai đoạn 2 theo [ADR-0027](ADR-0027.md).
+**Sẽ gỡ khỏi dự án** ([BASE](BASE.md) D11): hai service này chạy tiếp cho hệ cũ tới khi backend Rust thay được đăng nhập và cổng, trong lúc đó chỉ vá bảo mật. Thư viện không ghi bản riêng do `spring-boot-starter-parent` quản (Spring Boot 3.2.x, [ADR-0027](ADR-0027.md)).
 
 #### `services/api-gateway/pom.xml` (16)
 

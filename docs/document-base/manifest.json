@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.17.0",
+   "version": "0.18.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "a8af35db47951e48cad5333cb8fc449be2a1eb5e02e975774120563911dfbb89"
+   "hash": "e08226ad67bc8d26b6fe9dfe50d8ac72087b462d0050b52f62bc2b3e7f234ff4"
   },
   {
    "code": "DEPLOY-AWS",

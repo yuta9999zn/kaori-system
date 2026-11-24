@@ -5,8 +5,8 @@
   "file": "backend/Cargo.toml",
   "component": "backend",
   "name": "Rust (phiên bản tối thiểu, rust-version)",
-  "spec": "1.85",
-  "version": "1.85",
+  "spec": "1.88",
+  "version": "1.88",
   "pin": "exact",
   "dev": false,
   "note": "Bản thấp nhất mã phải biên dịch được"
@@ -54,10 +54,10 @@
   "component": "backend",
   "name": "base64",
   "spec": "0.22",
-  "version": "0.22.1",
+  "version": "0.23.1",
   "pin": "lock",
   "dev": false,
-  "note": ""
+  "note": "2 bản trong Cargo.lock: 0.22.1, 0.23.1"
  },
  {
   "kind": "library",
@@ -89,8 +89,8 @@
   "file": "backend/Cargo.toml",
   "component": "backend",
   "name": "jsonwebtoken",
-  "spec": "10.3",
-  "version": "10.4.0",
+  "spec": "12",
+  "version": "12.0.0",
   "pin": "lock",
   "dev": false,
   "note": ""
@@ -258,7 +258,7 @@
   "component": "backend",
   "name": "Cargo.lock",
   "spec": "",
-  "version": "258",
+  "version": "282",
   "pin": "lock",
   "dev": false,
   "note": ""

@@ -343,11 +343,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.12.0",
+   "version": "0.13.0",
    "status": "in_review",
    "path": "pages/REBUILD-RUST.md",
    "source": "docs/source/pages/architecture/REBUILD-RUST.md",
-   "hash": "5cff8d64e350cce329b57522ff0a93e6df3f7fc51a50015e0dd595863413a5a4"
+   "hash": "1ee5a9ca798947c2ca66d0deb2a1fddea7a360df1c936b46761dc1bed1175c26"
   },
   {
    "code": "BASE",
@@ -1879,11 +1879,11 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.10.0",
+   "version": "0.11.0",
    "status": "in_review",
    "path": "pages/VERSIONS.md",
    "source": "docs/source/pages/ops/VERSIONS.md",
-   "hash": "22ed803781209ee637246dd2463e705716dc701d2a42d32f9d11a85adccbb4fb"
+   "hash": "c0f3f6dbae781d234555507e3049ed1b6d7354d0353bae1000813dd727738b0d"
   },
   {
    "code": "VULN",

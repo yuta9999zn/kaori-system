@@ -293,4 +293,47 @@ mod tests {
             "exp dạng chuỗi, đọc vào kiểu tự do"
         );
     }
+
+    /// Ký thẳng bằng khoá của hệ thống với header và claim tuỳ ý (giả kẻ đã có
+    /// token hợp lệ rồi sửa các trường khác ngoài chữ ký).
+    fn sign_raw(k: &JwtKeys, kid: &str, claims: &serde_json::Value) -> String {
+        let mut header = Header::new(Algorithm::EdDSA);
+        header.kid = Some(kid.to_string());
+        jsonwebtoken::encode(&header, claims, &k.encoding).unwrap_or_else(|e| panic!("{e:?}"))
+    }
+
+    #[test]
+    fn a_token_signed_by_our_key_is_still_refused_when_kid_iss_or_exp_is_wrong() {
+        let k = keys();
+        let good = serde_json::to_value(claims(AUD_ACCESS, 600)).unwrap_or_default();
+        assert!(
+            k.verify::<serde_json::Value>(&sign_raw(&k, k.kid(), &good), AUD_ACCESS)
+                .is_ok(),
+            "mẫu đúng"
+        );
+        // kid khác: khoá đã thay hay token của khoá khác, không nhận dù chữ ký khớp.
+        assert!(
+            k.verify::<serde_json::Value>(&sign_raw(&k, "khoa-khac", &good), AUD_ACCESS)
+                .is_err(),
+            "kid"
+        );
+        // Nơi phát hành khác.
+        let mut c = good.clone();
+        c["iss"] = serde_json::json!("ke-khac");
+        assert!(
+            k.verify::<serde_json::Value>(&sign_raw(&k, k.kid(), &c), AUD_ACCESS)
+                .is_err(),
+            "iss"
+        );
+        // Không có exp: token không bao giờ hết hạn, phải bị từ chối kể cả khi đọc vào kiểu tự do.
+        let mut c = good;
+        if let Some(o) = c.as_object_mut() {
+            o.remove("exp");
+        }
+        assert!(
+            k.verify::<serde_json::Value>(&sign_raw(&k, k.kid(), &c), AUD_ACCESS)
+                .is_err(),
+            "thiếu exp"
+        );
+    }
 }

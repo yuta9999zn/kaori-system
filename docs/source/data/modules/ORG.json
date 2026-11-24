@@ -24,7 +24,7 @@
  "actors": [
   {
    "role": "MANAGER",
-   "can": "Có quyền ở cả pháp nhân: xem danh sách, mời, thu hồi quyền người dùng ở pháp nhân đó và ở pháp nhân khác trong phạm vi nếu cũng là MANAGER ở đó"
+   "can": "Có quyền ở cả pháp nhân: xem danh sách người dùng ở pháp nhân đang làm việc (đổi pháp nhân để xem nơi khác); mời, thu hồi quyền ở pháp nhân đang làm việc và ở pháp nhân khác trong phạm vi nếu cũng là MANAGER có quyền ở cả pháp nhân đó"
   },
   {
    "role": "MANAGER giới hạn chi nhánh hoặc phòng ban",
@@ -80,7 +80,7 @@
   {
    "code": "FR-ORG-001",
    "title": "Xem cơ cấu pháp nhân",
-   "description": "Hệ thống phải cho người dùng doanh nghiệp xem cơ cấu đã được Kaori dựng: pháp nhân (cây mẹ con theo `parent_enterprise_id`), chi nhánh, phòng ban. Một phần: `GET /api/v1/auth/me` trả các pháp nhân được cấp quyền kèm tên và vai; route đọc chi nhánh, phòng ban phía doanh nghiệp (`GET /api/v1/org/branches`, `/api/v1/org/departments`) chưa có: T-03 (BASE 12.2, nhóm P0).",
+   "description": "Hệ thống phải cho người dùng doanh nghiệp xem cơ cấu đã được Kaori dựng: pháp nhân (cây mẹ con theo `parent_enterprise_id`), chi nhánh, phòng ban. Một phần: `GET /api/v1/auth/me` trả các pháp nhân được cấp quyền kèm tên và vai, nhưng không trả pháp nhân mẹ nên giao diện chưa dựng được cây; chi nhánh, phòng ban là FR-ORG-005 (T-03). Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
@@ -112,7 +112,7 @@
   {
    "code": "FR-ORG-005",
    "title": "Xem chi nhánh và phòng ban",
-   "description": "Hệ thống phải cho người dùng doanh nghiệp liệt kê chi nhánh và phòng ban của pháp nhân trong phạm vi ở `GET /api/v1/org/branches`, `GET /api/v1/org/departments`, có RLS theo phạm vi pháp nhân và kiểm thử chéo tenant trả 404. Chưa làm: T-03 (BASE 12.2, nhóm P0).",
+   "description": "Hệ thống phải cho người dùng doanh nghiệp liệt kê chi nhánh và cây phòng ban (phòng ban cha, chi nhánh) của pháp nhân trong phạm vi ở `GET /api/v1/org/branches`, `GET /api/v1/org/departments`, có RLS theo phạm vi pháp nhân và kiểm thử chéo tenant trả 404. Chưa làm: T-03 (BASE 12.2, nhóm P0). Gộp cả FR-ORG-007 cũ (liệt kê phòng ban).",
    "priority": "Must",
    "status": "Chưa có",
    "source": "docs/source/pages/architecture/BASE.md"
@@ -123,14 +123,6 @@
    "description": "Quản lý doanh nghiệp tự thêm, sửa chi nhánh. Hoãn (D13): nhân viên Kaori dựng chi nhánh ở cổng nền tảng (FR-PLATFORM-031); quản lý tự làm là việc của module tổ chức sau (BASE mục 8).",
    "priority": "Could",
    "status": "Hoãn",
-   "source": "docs/source/pages/architecture/BASE.md"
-  },
-  {
-   "code": "FR-ORG-007",
-   "title": "Liệt kê phòng ban",
-   "description": "Hệ thống phải cho người dùng doanh nghiệp xem cây phòng ban (phòng ban cha, chi nhánh) của pháp nhân. Chưa làm: cùng route của T-03 (BASE 12.2), xem FR-ORG-005.",
-   "priority": "Must",
-   "status": "Chưa có",
    "source": "docs/source/pages/architecture/BASE.md"
   },
   {
@@ -152,15 +144,15 @@
   {
    "code": "FR-ORG-010",
    "title": "Liệt kê người dùng doanh nghiệp",
-   "description": "Hệ thống phải trả ở `GET /api/v1/org/users` người có quyền còn hiệu lực ở pháp nhân đang làm việc: mã, email, tên hiển thị, trạng thái (`invited`, `active`, `disabled`, `withdrawn`), vai, chi nhánh, phòng ban; phân trang theo con trỏ (`?cursor=&limit=`, mặc định 50, tối đa 500) xếp theo tên. Cần quyền `org.users.read` (MANAGER) ở cả pháp nhân; chạy trong giao dịch tenant, RLS lọc theo workspace và phạm vi pháp nhân.",
+   "description": "Hệ thống phải trả ở `GET /api/v1/org/users` người có quyền còn hiệu lực ở pháp nhân đang làm việc: mã, email, tên hiển thị, trạng thái (`invited`, `active`, `disabled`, `withdrawn`), vai, chi nhánh, phòng ban; phân trang theo con trỏ (`?cursor=&limit=`, mặc định 50, tối đa 500) xếp theo tên. Cần quyền `org.users.read` (MANAGER) ở cả pháp nhân; chạy trong giao dịch tenant, RLS lọc theo workspace và phạm vi pháp nhân. API có (`GET /api/v1/org/users`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/org.rs"
   },
   {
    "code": "FR-ORG-011",
    "title": "Mời người dùng",
-   "description": "Hệ thống phải cho MANAGER mời người vào một pháp nhân trong phạm vi ở `POST /api/v1/org/invitations` (cần `Idempotency-Key`): email, tên hiển thị, vai, pháp nhân (bỏ trống là pháp nhân đang làm việc), chi nhánh và phòng ban tuỳ chọn. Email mới thì tạo tài khoản chờ, cấp quyền và trả token lời mời một lần (201, sống 7 ngày); email đã có trong workspace thì chỉ cấp thêm quyền. Một phần: chưa có kênh gửi thư, token trả cho người mời để chuyển tay; hiện token một lần trên giao diện là T-18.",
+   "description": "Hệ thống phải cho MANAGER mời người vào một pháp nhân trong phạm vi ở `POST /api/v1/org/invitations` (cần `Idempotency-Key`): email, tên hiển thị, vai, pháp nhân (bỏ trống là pháp nhân đang làm việc), chi nhánh và phòng ban tuỳ chọn. Email mới thì tạo tài khoản chờ, cấp quyền và trả token lời mời một lần (201, sống 7 ngày); email đã có trong workspace thì chỉ cấp thêm quyền. Một phần: chưa có kênh gửi thư, token trả cho người mời để chuyển tay; hiện token một lần trên giao diện là T-18. Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/org.rs"
@@ -272,15 +264,15 @@
   {
    "code": "FR-ORG-025",
    "title": "Thu hồi quyền ở một pháp nhân",
-   "description": "Hệ thống phải cho MANAGER thu hồi quyền của một người ở một pháp nhân trong phạm vi ở `DELETE /api/v1/org/users/{user}/grants/{enterprise}` (204), ghi nhật ký `org.grant_revoke` kèm vai. Token của người bị thu hồi nhận `AUTH.TOKEN_STALE` ngay ở request kế tiếp. Không có quyền để thu hồi trả 404 `ORG.GRANT_NOT_FOUND`; người quản lý cuối cùng đang hoạt động trả 409 `ORG.LAST_MANAGER`.",
+   "description": "Hệ thống phải cho MANAGER thu hồi quyền của một người ở một pháp nhân trong phạm vi ở `DELETE /api/v1/org/users/{user}/grants/{enterprise}` (204), ghi nhật ký `org.grant_revoke` kèm vai. Token của người bị thu hồi nhận `AUTH.TOKEN_STALE` ngay ở request kế tiếp. Không có quyền để thu hồi trả 404 `ORG.GRANT_NOT_FOUND`; người quản lý cuối cùng đang hoạt động trả 409 `ORG.LAST_MANAGER`. API có (`DELETE /api/v1/org/users/{user}/grants/{enterprise}`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/org.rs"
   },
   {
    "code": "FR-ORG-026",
    "title": "Danh mục quyền theo vai",
-   "description": "Hệ thống phải trả ở `GET /api/v1/org/permissions` mọi quyền của nền và của các module: module, mã quyền, tên hiển thị, các vai có quyền, và `granted` cho biết vai của người gọi ở pháp nhân đang làm việc có quyền đó không; nhân viên Kaori nhận 403 `AUTH.WRONG_PORTAL`. Một phần: để dựng menu theo quyền còn thiếu tên hiển thị và đường dẫn trang của module: T-15 (BASE 12.2, nhóm P0).",
+   "description": "Hệ thống phải trả ở `GET /api/v1/org/permissions` mọi quyền của nền và của các module: module, mã quyền, tên hiển thị, các vai có quyền, và `granted` cho biết vai của người gọi ở pháp nhân đang làm việc có quyền đó không; nhân viên Kaori nhận 403 `AUTH.WRONG_PORTAL`. Một phần: để dựng menu theo quyền còn thiếu tên hiển thị và đường dẫn trang của module: T-15 (BASE 12.2, nhóm P0). Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-server/src/routes.rs"
@@ -288,7 +280,7 @@
   {
    "code": "FR-ORG-027",
    "title": "Tra cứu nhật ký kiểm toán doanh nghiệp",
-   "description": "Hệ thống phải cho MANAGER tra cứu nhật ký kiểm toán của pháp nhân ở `GET /api/v1/org/audit`, `GET /api/v1/org/audit/{id}`, bắt buộc khoảng thời gian có giới hạn, che dữ liệu cá nhân trong `details` theo vai. Chưa làm: T-09 (BASE 12.2, nhóm P1). Nhật ký đã được ghi (FR-ORG-028).",
+   "description": "Hệ thống phải cho MANAGER có quyền ở cả pháp nhân tra cứu nhật ký kiểm toán của pháp nhân ở `GET /api/v1/org/audit`, `GET /api/v1/org/audit/{id}`: bắt buộc khoảng thời gian, tối đa 31 ngày, mỗi trang tối đa 200 dòng; `details` chỉ chứa các khoá trong danh sách cho phép, không có dữ liệu cá nhân. Theo D20, nhật ký hiện cả việc nhân viên Kaori đã làm trên dữ liệu của khách (kể cả việc đọc, `platform.<đối tượng>_read`), kèm vai của nhân viên và mã tham chiếu để hỏi Kaori, không hiện tên hay email nhân viên (BASE 12.6 D). Chưa làm: T-09 (BASE 12.2, nhóm P1). Nhật ký đã được ghi (FR-ORG-028).",
    "priority": "Should",
    "status": "Chưa có",
    "source": "docs/source/pages/architecture/BASE.md"
@@ -312,7 +304,7 @@
   {
    "code": "FR-ORG-030",
    "title": "Onboarding phía doanh nghiệp",
-   "description": "Hệ thống phải cho người quản lý đầu tiên đi trọn ba bước sau khi Kaori dựng cơ cấu (BASE D13): đồng ý chính sách khi nhận lời mời, xem cơ cấu đã có, mời thành viên. Một phần: đồng ý và mời đã có; xem chi nhánh, phòng ban chưa có (T-03). Thương hiệu và bước chọn wedge ẩn ở B6.",
+   "description": "Hệ thống phải cho người quản lý đầu tiên đi trọn ba bước sau khi Kaori dựng cơ cấu (BASE D13): đồng ý chính sách khi nhận lời mời, xem cơ cấu đã có, mời thành viên. Một phần: đồng ý và mời đã có; xem chi nhánh, phòng ban chưa có (T-03). Thương hiệu và bước chọn wedge ẩn ở B6. Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/org.rs"
@@ -349,12 +341,12 @@
   },
   {
    "code": "RULE-ORG-05",
-   "rule": "Pháp nhân mẹ phải thuộc cùng workspace (sai trả 422 `ENTERPRISE.PARENT_INVALID`) và không được là chính nó. Mỗi pháp nhân có mã quốc gia hai chữ cái, đồng tiền gốc ba chữ cái, và tự có một trụ sở (chi nhánh `HQ`) tạo cùng lúc.",
+   "rule": "Cơ cấu do nhân viên Kaori dựng (phân hệ PLATFORM) phải thoả: pháp nhân mẹ thuộc cùng workspace (sai trả 422 `ENTERPRISE.PARENT_INVALID`) và không là chính nó; mỗi pháp nhân có mã quốc gia hai chữ cái, đồng tiền gốc ba chữ cái, và tự có một trụ sở (chi nhánh `HQ`) tạo cùng lúc. Doanh nghiệp đọc cơ cấu này, chưa tự sửa được (D13).",
    "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
    "code": "RULE-ORG-07",
-   "rule": "Chi nhánh và phòng ban có mã theo khuôn `^[A-Za-z0-9_.-]{1,40}$`, tên 1–200 ký tự, trạng thái `active` hoặc `closed`. Phòng ban có thể thuộc một chi nhánh và có phòng ban cha, cả hai phải cùng pháp nhân (sai trả 422 `ORG.DEPARTMENT_INVALID`).",
+   "rule": "Chi nhánh và phòng ban do nhân viên Kaori tạo có mã theo khuôn `^[A-Za-z0-9_.-]{1,40}$`, duy nhất trong pháp nhân, tên 1–200 ký tự, trạng thái `active` hoặc `closed`. Phòng ban có thể thuộc một chi nhánh và có phòng ban cha, cả hai phải cùng pháp nhân (sai trả 422 `ORG.DEPARTMENT_INVALID`). Chi nhánh thiếu mã hoặc tên trả 422 `ORG.BRANCH_INVALID`; phòng ban có mã sai khuôn hay tên rỗng, hoặc chi nhánh có mã sai khuôn, trả 422 `DB.CONSTRAINT`; mã trùng trong pháp nhân trả 409 `DB.DUPLICATE`.",
    "source": "backend/migrations/0153_core_org_identity.sql"
   },
   {
@@ -401,8 +393,7 @@
    ],
    "requirements": [
     "FR-ORG-001",
-    "FR-ORG-005",
-    "FR-ORG-007"
+    "FR-ORG-005"
    ],
    "screens": []
   },
@@ -430,7 +421,10 @@
     "EX-02: Người đó đã có quyền ở pháp nhân này → 409 ORG.ALREADY_GRANTED",
     "EX-03: Chi nhánh hoặc phòng ban không khớp → 422 ORG.BRANCH_MISMATCH hoặc ORG.DEPARTMENT_MISMATCH",
     "EX-04: Quyền của MANAGER giới hạn ở chi nhánh → 403 ORG.SCOPE_LIMITED",
-    "EX-05: Email sai định dạng hoặc tên rỗng → 422 VALIDATION.INVALID_FIELD"
+    "EX-05: Email sai định dạng hoặc tên rỗng → 422 VALIDATION.INVALID_FIELD",
+    "EX-06: Người gọi không phải MANAGER → 403 AUTH.PERMISSION_DENIED",
+    "EX-07: Pháp nhân đích ngoài phạm vi hoặc không hoạt động → 404 ENTERPRISE.NOT_FOUND",
+    "EX-08: Thiếu Idempotency-Key → 400 IDEMPOTENCY.KEY_REQUIRED"
    ],
    "requirements": [
     "FR-ORG-011",
@@ -458,7 +452,10 @@
    ],
    "exceptions": [
     "EX-01: Người quản lý cuối cùng đang hoạt động → 409 ORG.LAST_MANAGER",
-    "EX-02: Người đó không có quyền ở pháp nhân → 404 ORG.GRANT_NOT_FOUND"
+    "EX-02: Người đó không có quyền ở pháp nhân → 404 ORG.GRANT_NOT_FOUND",
+    "EX-03: Người gọi không phải MANAGER → 403 AUTH.PERMISSION_DENIED",
+    "EX-04: Quyền của MANAGER giới hạn ở chi nhánh hoặc phòng ban → 403 ORG.SCOPE_LIMITED",
+    "EX-05: Pháp nhân ngoài phạm vi → 404 ENTERPRISE.NOT_FOUND"
    ],
    "requirements": [
     "FR-ORG-012",
@@ -483,7 +480,8 @@
    "alt": [],
    "exceptions": [
     "EX-01: Người gọi không phải MANAGER → 403 AUTH.PERMISSION_DENIED",
-    "EX-02: Con trỏ hỏng → 422 PAGE.CURSOR_INVALID"
+    "EX-02: Quyền của MANAGER giới hạn ở chi nhánh hoặc phòng ban → 403 ORG.SCOPE_LIMITED",
+    "EX-03: Con trỏ hỏng → 422 PAGE.CURSOR_INVALID"
    ],
    "requirements": [
     "FR-ORG-010"

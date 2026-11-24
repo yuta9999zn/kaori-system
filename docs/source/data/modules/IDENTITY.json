@@ -3,7 +3,7 @@
  "name": "Định danh và truy cập",
  "name_en": "Identity and Access",
  "description": "Phân hệ xác thực người dùng doanh nghiệp và nhân viên Kaori (mật khẩu, MFA TOTP, lời mời), cấp và kiểm JWT EdDSA, kiểm phiên ở mỗi request, phân quyền theo vai ở từng pháp nhân và quản lý sự đồng ý chính sách. Mã ở crate `kaori-auth` của nền Rust, route `/api/v1/auth/*`; màn hình của khuôn mới dựng ở bước B6 (BASE 12.3), giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào.",
- "purpose": "Mọi phân hệ khác chỉ chạy được khi biết chắc người gọi là ai, thuộc workspace nào, được làm việc ở pháp nhân nào với vai gì. Phân hệ này cấp access token ngắn hạn và kiểm lại trạng thái phiên trong cơ sở dữ liệu ở mỗi request, nên đăng xuất, khoá tài khoản, thu hồi quyền hay chính sách mới đều có hiệu lực ngay. Doanh nghiệp vào hệ thống bằng lời mời dùng một lần: người được mời tự đặt mật khẩu và đồng ý chính sách trên cùng một màn hình, không cần khoá kích hoạt (D12). Khoá tạm, giới hạn tần suất, MFA và nhật ký kiểm toán giúp doanh nghiệp đưa dữ liệu lên mà không phải tự vận hành hạ tầng bảo mật. Dữ liệu nằm ở các bảng `users`, `user_enterprise_grants`, `auth_sessions`, `invitations`, `policy_documents`, `policy_versions`, `user_policy_consents`, `audit_log` (migration 0153–0156); ảnh chụp schema mà tài liệu ENT đọc vẫn là schema cũ nên mục bảng để trống.",
+ "purpose": "Mọi phân hệ khác chỉ chạy được khi biết chắc người gọi là ai, thuộc workspace nào, được làm việc ở pháp nhân nào với vai gì. Phân hệ này cấp access token ngắn hạn và kiểm lại trạng thái phiên trong cơ sở dữ liệu ở mỗi request, nên đăng xuất, thu hồi quyền, đình chỉ workspace hay chính sách mới có hiệu lực ngay ở request kế tiếp; vô hiệu hoá tài khoản cũng vậy khi có route (T-07). Khoá tạm vì sai mật khẩu chỉ chặn đăng nhập, không cắt phiên đang mở. Doanh nghiệp vào hệ thống bằng lời mời dùng một lần: người được mời tự đặt mật khẩu và đồng ý chính sách trên cùng một màn hình, không cần khoá kích hoạt (D12). Khoá tạm, giới hạn tần suất, MFA và nhật ký kiểm toán giúp doanh nghiệp đưa dữ liệu lên mà không phải tự vận hành hạ tầng bảo mật. Dữ liệu nằm ở các bảng `users`, `user_enterprise_grants`, `auth_sessions`, `invitations`, `policy_documents`, `policy_versions`, `user_policy_consents`, `audit_log` (migration 0153–0156); ảnh chụp schema mà tài liệu ENT đọc vẫn là schema cũ nên mục bảng để trống.",
  "scope_in": [
   "Đăng nhập người dùng doanh nghiệp bằng email và mật khẩu, khoá tạm khi sai nhiều lần, giới hạn tần suất theo IP",
   "Access token JWT EdDSA 15 phút, refresh token xoay vòng theo họ, phiên tối đa 30 ngày, đăng xuất",
@@ -90,15 +90,15 @@
   {
    "code": "FR-IDENTITY-001",
    "title": "Đăng nhập bằng email và mật khẩu",
-   "description": "Hệ thống phải cho người dùng doanh nghiệp đăng nhập ở `POST /api/v1/auth/login` bằng email (chuẩn hoá chữ thường) và mật khẩu băm argon2id, rồi trả `status: ok` kèm cặp token, hoặc `status: mfa_required` kèm phiếu MFA khi tài khoản đã bật MFA. Trường `enterprise_id` tuỳ chọn chọn pháp nhân làm việc trong các pháp nhân được cấp quyền; bỏ trống thì lấy pháp nhân được cấp sớm nhất. Email không có, mật khẩu sai, tài khoản khoá tạm hay không còn hoạt động đều trả cùng lỗi 401 `AUTH.INVALID_CREDENTIALS` với cùng thời gian xử lý. Tài khoản chưa có quyền ở pháp nhân nào nhận 403 `AUTH.NO_ENTERPRISE_ACCESS`; chọn pháp nhân không được cấp nhận 403 `AUTH.ENTERPRISE_NOT_GRANTED`.",
+   "description": "Hệ thống phải cho người dùng doanh nghiệp đăng nhập ở `POST /api/v1/auth/login` bằng email (chuẩn hoá chữ thường) và mật khẩu băm argon2id, rồi trả `status: ok` kèm cặp token, hoặc `status: mfa_required` kèm phiếu MFA khi tài khoản đã bật MFA. Trường `enterprise_id` tuỳ chọn chọn pháp nhân làm việc trong các pháp nhân được cấp quyền; bỏ trống thì lấy pháp nhân được cấp sớm nhất. Email không có, mật khẩu sai, tài khoản khoá tạm hay không còn hoạt động đều trả cùng lỗi 401 `AUTH.INVALID_CREDENTIALS`, thời gian xử lý tương đương (vẫn chạy băm khi email không có). Tài khoản chưa có quyền ở pháp nhân nào nhận 403 `AUTH.NO_ENTERPRISE_ACCESS`; chọn pháp nhân không được cấp nhận 403 `AUTH.ENTERPRISE_NOT_GRANTED`. API có (`POST /api/v1/auth/login`, `POST /api/v1/auth/mfa/verify`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
    "code": "FR-IDENTITY-002",
    "title": "Khoá tạm khi đăng nhập sai",
-   "description": "Hệ thống phải khoá tạm tài khoản 15 phút sau 5 lần liên tiếp sai mật khẩu hoặc sai mã MFA. Trong lúc khoá, đăng nhập vẫn trả 401 `AUTH.INVALID_CREDENTIALS` (không có mã 423, không báo số giây còn lại); lần thử trong lúc khoá không kéo dài khoá nhưng vẫn ghi nhật ký `auth.login` kết quả `denied`. Đăng nhập thành công đặt lại bộ đếm. Còn hở (BASE mục 7): kẻ biết email vẫn khoá tạm được tài khoản người khác vì 5 lần trong 15 phút luôn dưới ngưỡng theo IP.",
+   "description": "Hệ thống phải khoá tạm tài khoản 15 phút sau 5 lần sai liên tiếp. Tính vào bộ đếm: sai mật khẩu khi đăng nhập, sai mã ở bước MFA của đăng nhập, sai mật khẩu khi bắt đầu bật MFA. Không tính: sai mã khi xác nhận bật MFA. Trong lúc khoá, đăng nhập vẫn trả 401 `AUTH.INVALID_CREDENTIALS` (không có mã 423, không báo số giây còn lại); lần thử trong lúc khoá không kéo dài khoá nhưng vẫn ghi nhật ký `auth.login` kết quả `denied`. Đăng nhập thành công đặt lại bộ đếm. Khoá tạm không cắt phiên đang mở. Còn hở (BASE mục 7): kẻ biết email vẫn khoá tạm được tài khoản người khác vì 5 lần trong 15 phút luôn dưới ngưỡng theo IP.",
    "priority": "Must",
    "status": "Đã có",
    "source": "backend/crates/kaori-auth/src/service.rs"
@@ -114,17 +114,17 @@
   {
    "code": "FR-IDENTITY-004",
    "title": "Làm mới token có xoay vòng",
-   "description": "Hệ thống phải đổi refresh token lấy cặp token mới ở `POST /api/v1/auth/refresh`; refresh token cũ hết hiệu lực ngay. Gửi lại token cũ trong 30 giây (phản hồi trước bị mất, hai tab cùng làm mới) thì được cặp mới; sau 30 giây thì cả họ token bị thu hồi và trả 401 `AUTH.REFRESH_REUSED`. Phiên bỏ quên 3 ngày thì hết; phiên tối đa 30 ngày (`KAORI_AUTH_SESSION_MAX_H`), tới hạn trả 401 `AUTH.SESSION_EXPIRED`. Token không còn hiệu lực trả 401 `AUTH.REFRESH_INVALID`. Pháp nhân đang làm việc bị thu hồi thì phản hồi có `enterprise_changed: true`. Refresh token hiện vẫn đi trong thân request; chuyển vào cookie là FR-IDENTITY-037.",
+   "description": "Hệ thống phải đổi refresh token lấy cặp token mới ở `POST /api/v1/auth/refresh`; refresh token cũ hết hiệu lực ngay. Gửi lại token cũ trong 30 giây (phản hồi trước bị mất, hai tab cùng làm mới) thì được cặp mới; sau 30 giây thì cả họ token bị thu hồi và trả 401 `AUTH.REFRESH_REUSED`. Phiên bỏ quên 3 ngày thì hết; phiên dài tối đa 30 ngày (`KAORI_AUTH_SESSION_MAX_H`) và hạn mỗi refresh token không vượt hạn đó. Làm mới trong 60 giây cuối trước hạn trả 401 `AUTH.SESSION_EXPIRED`; sau hạn, refresh token đã hết hiệu lực nên trả 401 `AUTH.REFRESH_INVALID`, còn access token của phiên đó nhận `AUTH.SESSION_REVOKED`. Không còn quyền ở pháp nhân nào thì trả 403 `AUTH.NO_ENTERPRISE_ACCESS` và cả phiên bị thu hồi. Pháp nhân đang làm việc bị thu hồi mà còn quyền ở nơi khác thì phản hồi có `enterprise_changed: true`. Một phần: refresh token vẫn đi trong thân request và phản hồi, chưa nằm trong cookie (T-19, FR-IDENTITY-037); route nhận cả token của nhân viên (FR-IDENTITY-043); giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
    "code": "FR-IDENTITY-005",
    "title": "Đăng xuất thu hồi phiên",
-   "description": "Hệ thống phải thu hồi cả phiên (họ refresh token) khi gọi `POST /api/v1/auth/logout` (204), ghi nhật ký `auth.logout`; access token của phiên đó bị từ chối ở request kế tiếp với 401 `AUTH.SESSION_REVOKED`. Route này gọi được cả khi chưa đồng ý chính sách.",
+   "description": "Hệ thống phải thu hồi cả phiên (họ refresh token) khi gọi `POST /api/v1/auth/logout` (204), ghi nhật ký `auth.logout`; access token của phiên đó bị từ chối ở request kế tiếp với 401 `AUTH.SESSION_REVOKED`. Route này gọi được cả khi chưa đồng ý chính sách. Chưa xoá cookie refresh vì chưa có cookie (T-19). API có (`POST /api/v1/auth/logout`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
@@ -138,9 +138,9 @@
   {
    "code": "FR-IDENTITY-007",
    "title": "Đặt lại mật khẩu bằng token",
-   "description": "Hệ thống phải nhận token đặt lại mật khẩu ở `POST /api/v1/auth/invitations/accept` (cùng route với lời mời), kiểm mật khẩu mới theo VR-003, đặt mật khẩu, kết thúc mọi phiên đang mở và trả `status: password_reset` mà không đăng nhập luôn, nên tài khoản vẫn phải qua MFA ở lần đăng nhập kế tiếp. Token 256 bit, dùng một lần, chỉ lưu băm, sống 1 giờ; token đã dùng, hết hạn hoặc bị thay trả 404 `AUTH.INVITATION_INVALID`.",
+   "description": "Hệ thống phải nhận token đặt lại mật khẩu ở `POST /api/v1/auth/invitations/accept` (cùng route với lời mời), kiểm mật khẩu mới theo VR-003, đặt mật khẩu, kết thúc mọi phiên đang mở và trả `status: password_reset` mà không đăng nhập luôn, nên tài khoản vẫn phải qua MFA ở lần đăng nhập kế tiếp. Token 256 bit, dùng một lần, chỉ lưu băm, sống 1 giờ; token đã dùng, hết hạn hoặc bị thay trả 404 `AUTH.INVITATION_INVALID`. API có (`POST /api/v1/auth/invitations/accept`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
@@ -154,9 +154,9 @@
   {
    "code": "FR-IDENTITY-009",
    "title": "Đặt mật khẩu lần đầu khi nhận lời mời",
-   "description": "Hệ thống phải để người được mời tự đặt mật khẩu ở `POST /api/v1/auth/invitations/accept`; không có mật khẩu tạm và không có cờ bắt đổi mật khẩu. Hệ thống kiểm mọi điều kiện (lời mời còn mở, tài khoản đang chờ, workspace hoạt động, còn quyền ở ít nhất một pháp nhân) TRƯỚC khi ghi; không đạt thì không đổi gì và lời mời còn nguyên. Thành công thì tài khoản chuyển `active` và đăng nhập luôn (`status: ok`). Workspace tạm ngừng trả 403 `AUTH.WORKSPACE_INACTIVE`.",
+   "description": "Hệ thống phải để người được mời tự đặt mật khẩu ở `POST /api/v1/auth/invitations/accept`; không có mật khẩu tạm và không có cờ bắt đổi mật khẩu. Hệ thống kiểm mọi điều kiện (lời mời còn mở, tài khoản đang chờ, workspace hoạt động, còn quyền ở ít nhất một pháp nhân) TRƯỚC khi ghi; không đạt thì không đổi gì và lời mời còn nguyên. Thành công thì tài khoản chuyển `active` và đăng nhập luôn (`status: ok`). Workspace tạm ngừng trả 403 `AUTH.WORKSPACE_INACTIVE`. API có (`POST /api/v1/auth/invitations/accept`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
@@ -234,7 +234,7 @@
   {
    "code": "FR-IDENTITY-019",
    "title": "MFA TOTP cho người dùng doanh nghiệp",
-   "description": "Hệ thống phải cho mọi tài khoản bật MFA TOTP: `POST /api/v1/auth/mfa/enroll` (nhập lại mật khẩu; sai trả 403 `AUTH.PASSWORD_INCORRECT`; đã bật trả 409 `AUTH.MFA_ALREADY_ENABLED`) trả bí mật base32 và `otpauth_uri`; `POST /api/v1/auth/mfa/confirm` nhận mã đầu tiên (sai trả 422 `AUTH.MFA_INVALID`; chưa bắt đầu trả 409 `AUTH.MFA_NOT_STARTED`). Bí mật mã hoá AES-256-GCM bằng khoá nền tảng `auth/mfa_key` (D7). Đăng nhập của tài khoản đã bật MFA cần bước `POST /api/v1/auth/mfa/verify`. Một phần: với người dùng doanh nghiệp MFA vẫn tuỳ chọn; bắt buộc ở lần đăng nhập đầu là FR-IDENTITY-038.",
+   "description": "Hệ thống phải cho mọi tài khoản bật MFA TOTP: `POST /api/v1/auth/mfa/enroll` (nhập lại mật khẩu; sai trả 403 `AUTH.PASSWORD_INCORRECT`; đã bật trả 409 `AUTH.MFA_ALREADY_ENABLED`) trả bí mật base32 và `otpauth_uri`; `POST /api/v1/auth/mfa/confirm` nhận mã đầu tiên (sai trả 422 `AUTH.MFA_INVALID`; chưa bắt đầu trả 409 `AUTH.MFA_NOT_STARTED`). Bí mật mã hoá AES-256-GCM bằng khoá nền tảng `auth/mfa_key` (D7). Đăng nhập của tài khoản đã bật MFA cần bước `POST /api/v1/auth/mfa/verify`. Một phần: với người dùng doanh nghiệp MFA vẫn tuỳ chọn; bắt buộc ở lần đăng nhập đầu là FR-IDENTITY-038. Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
@@ -290,17 +290,17 @@
   {
    "code": "FR-IDENTITY-026",
    "title": "Đồng ý chính sách khi nhận lời mời",
-   "description": "Hệ thống phải nhận `accepted_policy_versions` trên màn nhận lời mời (`POST /api/v1/auth/invitations/accept`) và ghi sự đồng ý (cách thức `register_form`) cùng giao dịch với việc kích hoạt tài khoản. Mã phiên bản không phải bản hiện hành trả 409 `POLICY.VERSION_OUTDATED`; thiếu văn bản bắt buộc trả 422 `POLICY.CONSENT_MISSING`; lỗi thì không ghi gì. Bỏ trống thì tài khoản vẫn kích hoạt nhưng bị cổng đồng ý chặn (FR-IDENTITY-028). Tự đăng ký bằng khoá kích hoạt: hoãn (D12).",
+   "description": "Hệ thống phải nhận `accepted_policy_versions` trên màn nhận lời mời (`POST /api/v1/auth/invitations/accept`) và ghi sự đồng ý (cách thức `register_form`) cùng giao dịch với việc kích hoạt tài khoản. Mã phiên bản không phải bản hiện hành trả 409 `POLICY.VERSION_OUTDATED`; thiếu văn bản bắt buộc trả 422 `POLICY.CONSENT_MISSING`; lỗi thì không ghi gì. Bỏ trống thì tài khoản vẫn kích hoạt nhưng bị cổng đồng ý chặn (FR-IDENTITY-028). Tự đăng ký bằng khoá kích hoạt: hoãn (D12). API có (`POST /api/v1/auth/invitations/accept`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
    "code": "FR-IDENTITY-027",
    "title": "Đồng ý ở lần đăng nhập đầu",
-   "description": "Hệ thống phải trả `policy_consent_required` và `pending_policies` trong phản hồi đăng nhập và làm mới token, có `GET /api/v1/auth/policies/pending`, và ghi sự đồng ý ở `POST /api/v1/auth/policies/consent` (204, cách thức `first_login`). Áp cho cả người dùng doanh nghiệp lẫn nhân viên Kaori (`audience` `enterprise` hoặc `platform`).",
+   "description": "Hệ thống phải trả `policy_consent_required` và `pending_policies` trong phản hồi đăng nhập và làm mới token, có `GET /api/v1/auth/policies/pending`, và ghi sự đồng ý ở `POST /api/v1/auth/policies/consent` (204, cách thức `first_login`). Áp cho cả người dùng doanh nghiệp lẫn nhân viên Kaori (`audience` `enterprise` hoặc `platform`). API có (`GET /api/v1/auth/policies/pending`, `POST /api/v1/auth/policies/consent`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
@@ -338,25 +338,25 @@
   {
    "code": "FR-IDENTITY-032",
    "title": "Xem toàn văn chính sách công khai",
-   "description": "Hệ thống phải cho đọc không cần đăng nhập: `GET /api/v1/auth/policies/current?audience=&language=` (bản hiện hành của văn bản bắt buộc; `audience` sai trả 422 `POLICY.AUDIENCE_INVALID`) và `GET /api/v1/auth/policies/{version_id}` (toàn văn; không có trả 404 `POLICY.NOT_FOUND`). Hai route thuộc nhóm giới hạn đọc công khai.",
+   "description": "Hệ thống phải cho đọc không cần đăng nhập: `GET /api/v1/auth/policies/current?audience=&language=` (bản hiện hành của văn bản bắt buộc; `audience` sai trả 422 `POLICY.AUDIENCE_INVALID`) và `GET /api/v1/auth/policies/{version_id}` (toàn văn; không có trả 404 `POLICY.NOT_FOUND`). Hai route thuộc nhóm giới hạn đọc công khai. API có (`GET /api/v1/auth/policies/current`, `GET /api/v1/auth/policies/{version_id}`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/routes.rs"
   },
   {
    "code": "FR-IDENTITY-033",
    "title": "Đổi pháp nhân làm việc",
-   "description": "Hệ thống phải cho người dùng có quyền ở nhiều pháp nhân đổi pháp nhân làm việc ở `POST /api/v1/auth/switch-enterprise` mà không đăng nhập lại: trả access token mới mang quyền ở pháp nhân đó, cập nhật phiên, ghi nhật ký `auth.switch_enterprise`. Pháp nhân không được cấp trả 403 `AUTH.ENTERPRISE_NOT_GRANTED`; nhân viên Kaori gọi trả 403 `AUTH.WRONG_PORTAL`. Hệ thống chỉ sửa phiên thuộc đúng chủ thể của token.",
+   "description": "Hệ thống phải cho người dùng có quyền ở nhiều pháp nhân đổi pháp nhân làm việc ở `POST /api/v1/auth/switch-enterprise` mà không đăng nhập lại: trả access token mới mang quyền ở pháp nhân đó, cập nhật phiên, ghi nhật ký `auth.switch_enterprise`. Pháp nhân không được cấp trả 403 `AUTH.ENTERPRISE_NOT_GRANTED`; nhân viên Kaori gọi trả 403 `AUTH.WRONG_PORTAL`. Hệ thống chỉ sửa phiên thuộc đúng chủ thể của token. API có (`POST /api/v1/auth/switch-enterprise`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
    "code": "FR-IDENTITY-034",
    "title": "Xem hồ sơ và quyền của mình",
-   "description": "Hệ thống phải trả ở `GET /api/v1/auth/me`: loại tài khoản, email, tên hiển thị, workspace, pháp nhân đang làm việc, danh sách pháp nhân được cấp quyền kèm tên pháp nhân và vai, vai quản trị (nhân viên Kaori), MFA đã bật chưa và phiên đã qua MFA chưa.",
+   "description": "Hệ thống phải trả ở `GET /api/v1/auth/me`: loại tài khoản, email, tên hiển thị, workspace, pháp nhân đang làm việc, danh sách pháp nhân được cấp quyền kèm tên pháp nhân và vai, vai quản trị (nhân viên Kaori), MFA đã bật chưa và phiên đã qua MFA chưa. API có (`GET /api/v1/auth/me`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
@@ -378,7 +378,7 @@
   {
    "code": "FR-IDENTITY-037",
    "title": "Refresh token trong cookie",
-   "description": "Hệ thống phải giữ refresh token trong cookie `HttpOnly; Secure; SameSite=Strict`, đường dẫn riêng cho mỗi cổng, kèm chống CSRF; `POST /api/v1/auth/refresh` đọc cookie, `logout` xoá cookie; access token chỉ ở bộ nhớ trang, cấm `localStorage`; giao diện làm mới một luồng giữa các tab. Chưa làm: T-19 (BASE D15, 12.2, nhóm P0). Hiện refresh token đi trong thân request và phản hồi.",
+   "description": "Hệ thống phải giữ refresh token trong cookie `__Host-kaori_rt` (doanh nghiệp) hoặc `__Host-kaori_prt` (nhân viên), `HttpOnly; Secure; SameSite=Strict; Path=/`, `Max-Age` theo hạn bỏ quên của lần xoay. Máy chủ chỉ đọc cookie ở route làm mới và đăng xuất; thấy hai cookie trùng tên thì từ chối. Mọi route đặt hay đọc cookie (đăng nhập, xác nhận MFA, nhận lời mời, làm mới, đăng xuất) đòi `X-Kaori-CSRF: 1` cộng `Origin` đúng cổng (FR-IDENTITY-043). Token đến từ cookie thì phản hồi không bao giờ có refresh token trong thân; request có `Origin` thì bắt buộc chế độ cookie; có cả cookie lẫn `refresh_token` trong thân thì từ chối; production tắt hẳn chế độ trả token trong thân (`KAORI_AUTH_BODY_TOKENS=false`). Đăng xuất xoá đúng cookie (`Max-Age=0`). Access token chỉ ở bộ nhớ trang, cấm `localStorage`; giao diện làm mới dưới khoá Web Locks; ở chế độ cookie nhánh ân hạn chỉ cấp access token mới, không xoay, và rút còn 10 giây. `Path` của cookie không phải ranh giới bảo mật; ranh giới là origin riêng của mỗi cổng (D18). Chưa làm: T-19 (BASE D15, 12.6 A, 12.2 nhóm P0). Hiện refresh token đi trong thân request và phản hồi.",
    "priority": "Must",
    "status": "Chưa có",
    "source": "docs/source/pages/architecture/BASE.md"
@@ -386,7 +386,7 @@
   {
    "code": "FR-IDENTITY-038",
    "title": "Bắt buộc bật MFA lần đầu",
-   "description": "Hệ thống phải bắt mọi tài khoản, kể cả người dùng doanh nghiệp, bật MFA ở lần đăng nhập đầu: cổng phiên chặn mọi route trừ bật MFA khi chưa bật (BASE D14). Chưa làm: T-14 (BASE 12.2, nhóm P0). Hiện chỉ nhân viên Kaori bị chặn ở cổng quản trị khi chưa qua MFA (FR-PLATFORM-004).",
+   "description": "Hệ thống phải bắt mọi tài khoản, kể cả người dùng doanh nghiệp, bật MFA ở lần đăng nhập đầu (BASE D14, 12.6 B): phiên chưa qua MFA (cờ `mfa_verified` của từng phiên, đưa vào trạng thái mà cổng phiên đọc mỗi request) bị chặn ở mọi bộ trích danh tính với 403 `AUTH.MFA_ENROLL_REQUIRED`; chỉ bộ trích riêng `MfaPendingSession` mở được `/api/v1/auth/me`, `/auth/mfa/enroll`, `/auth/mfa/confirm`, `/auth/logout`, `/auth/policies/*`; `/auth/refresh` vẫn chạy để nhận token có `mfa=true`. Thiếu cả đồng ý lẫn MFA thì trả `POLICY.CONSENT_REQUIRED` trước. Xác nhận MFA thì thu hồi các phiên khác chưa qua MFA. Phiên chưa bật MFA bỏ quên 1 giờ, tối đa 24 giờ. Claim `mfa` thiếu thì coi là `false`. Chưa làm: T-14 (BASE 12.2, nhóm P0). Hiện chỉ nhân viên Kaori bị chặn ở cổng quản trị khi chưa qua MFA (`AUTH.MFA_REQUIRED`, FR-PLATFORM-004).",
    "priority": "Must",
    "status": "Chưa có",
    "source": "docs/source/pages/architecture/BASE.md"
@@ -402,7 +402,7 @@
   {
    "code": "FR-IDENTITY-040",
    "title": "Giới hạn tần suất route xác thực",
-   "description": "Hệ thống phải giới hạn theo địa chỉ IP, trước khi chạm cơ sở dữ liệu hay băm mật khẩu: nhóm đăng nhập, bước MFA, nhận lời mời, bật và xác nhận MFA `KAORI_AUTH_RATE_PER_MIN` mỗi phút (mặc định 20); làm mới token gấp 10; đọc văn bản chính sách gấp 10. Vượt ngưỡng trả 429 `AUTH.RATE_LIMITED` kèm `Retry-After`. Băm mật khẩu có trần số lần chạy cùng lúc; đầy quá 5 giây thì trả 429 `AUTH.BUSY`. Thân request của `/api/v1/auth/*` tối đa 64 KB (413 `HTTP.BODY_TOO_LARGE`).",
+   "description": "Hệ thống phải giới hạn theo địa chỉ IP, trước khi chạm cơ sở dữ liệu hay băm mật khẩu: nhóm đăng nhập, bước MFA, nhận lời mời, bật và xác nhận MFA `KAORI_AUTH_RATE_PER_MIN` mỗi phút (mặc định 20); làm mới token gấp 10; đọc văn bản chính sách gấp 10. Vượt ngưỡng trả 429 `AUTH.RATE_LIMITED` kèm `Retry-After`. Băm mật khẩu có trần số lần chạy cùng lúc; đầy quá 5 giây thì trả 429 `AUTH.BUSY`. Thân request của `/api/v1/auth/*` tối đa 64 KB (413 `HTTP.BODY_TOO_LARGE`). Bộ đếm nằm trong bộ nhớ từng tiến trình: chạy N bản thì ngưỡng thực tế gấp N, đặt lại khi triển khai. IPv6 gom theo dải /64; không biết địa chỉ thì dồn vào một xô chung gấp 50 lần.",
    "priority": "Must",
    "status": "Đã có",
    "source": "backend/crates/kaori-auth/src/ratelimit.rs"
@@ -410,7 +410,7 @@
   {
    "code": "FR-IDENTITY-041",
    "title": "Ghi nhật ký xác thực",
-   "description": "Hệ thống phải ghi nhật ký kiểm toán (K-6) cùng giao dịch cho mọi sự kiện xác thực, cả thành công lẫn bị từ chối: `auth.login`, `auth.logout`, `auth.refresh` (dùng lại token), `auth.session_revoke`, `auth.mfa_begin`, `auth.mfa_enable`, `auth.mfa_verify`, `auth.switch_enterprise`, `auth.invitation_accept`, `policy.consent`.",
+   "description": "Hệ thống phải ghi nhật ký kiểm toán (K-6) trong cùng giao dịch cho thành công của: `auth.login` (bước MFA thành công cũng ghi `auth.login` kèm `mfa: true`), `auth.logout`, `auth.session_revoke` (hệ thống tự thu hồi), `auth.mfa_begin`, `auth.mfa_enable`, `auth.switch_enterprise`, `auth.invitation_accept`, `policy.consent`. Lần bị từ chối được ghi cho: đăng nhập (sai mật khẩu, đang khoá, không hoạt động, không có pháp nhân), bước MFA (`auth.mfa_verify`), bắt đầu bật MFA khi sai mật khẩu, đổi pháp nhân, dùng lại refresh token (`auth.refresh`). Các lần bị từ chối khác chưa ghi: email không tồn tại, refresh token không hợp lệ hay hết hạn, lời mời không hợp lệ, workspace tạm ngừng, sai mã khi xác nhận MFA, đồng ý chính sách bị từ chối, token sai ở bộ trích (T-10, FR-IDENTITY-042).",
    "priority": "Must",
    "status": "Đã có",
    "source": "backend/crates/kaori-auth/src/service.rs"
@@ -420,6 +420,14 @@
    "title": "Ghi kiểm toán lần bị từ chối quyền",
    "description": "Hệ thống phải ghi nhật ký kiểm toán khi một request bị từ chối vì thiếu quyền (`AUTH.PERMISSION_DENIED`), có gộp hoặc lấy mẫu để không bị lạm dụng làm đầy bảng. Chưa làm: T-10 (BASE 12.2, nhóm P1).",
    "priority": "Should",
+   "status": "Chưa có",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-IDENTITY-043",
+   "title": "Route xác thực theo origin của cổng",
+   "description": "Hệ thống phải tách hai cổng theo origin (BASE D18, 12.6 A): mỗi cổng một danh sách `KAORI_WEB_ORIGINS_ENTERPRISE`, `KAORI_WEB_ORIGINS_PLATFORM`; đăng nhập, xác nhận MFA, nhận lời mời, làm mới, đăng xuất của cổng nào chỉ nhận `Origin` của cổng đó; thiếu `Origin` hoặc `Origin: null` thì từ chối; không so `Origin` với `Host`. Làm mới tách hai route: `POST /api/v1/auth/refresh` cho người dùng doanh nghiệp, `POST /api/v1/auth/platform/refresh` (mới) cho nhân viên, mỗi route kiểm `subject_kind` của phiên khớp với route. CORS bật `allow_credentials` và cho header `x-kaori-csrf`. Production thiếu origin hay dùng `http://` thì tiến trình không khởi động. Chưa làm: T-19 (BASE 12.2, nhóm P0). Hiện `/api/v1/auth/refresh` nhận phiên của cả hai loại chủ thể và không kiểm `Origin`.",
+   "priority": "Must",
    "status": "Chưa có",
    "source": "docs/source/pages/architecture/BASE.md"
   }
@@ -432,7 +440,7 @@
   },
   {
    "code": "RULE-IDENTITY-02",
-   "rule": "Sai mật khẩu hoặc sai mã MFA 5 lần liên tiếp thì tài khoản bị khoá 15 phút. Lần thử trong lúc khoá không đếm thêm, không kéo dài khoá, nhưng vẫn ghi nhật ký. Đăng nhập thành công đặt lại bộ đếm.",
+   "rule": "Sai 5 lần liên tiếp thì tài khoản bị khoá 15 phút. Tính vào bộ đếm: sai mật khẩu khi đăng nhập, sai mã ở bước MFA của đăng nhập, sai mật khẩu khi bắt đầu bật MFA; sai mã khi xác nhận bật MFA không tính. Lần thử trong lúc khoá không đếm thêm, không kéo dài khoá, nhưng vẫn ghi nhật ký. Đăng nhập thành công đặt lại bộ đếm. Khoá tạm không cắt phiên đang mở.",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
@@ -447,7 +455,7 @@
   },
   {
    "code": "RULE-IDENTITY-05",
-   "rule": "Phản hồi đăng nhập không cho biết email nào có tài khoản: email không có, mật khẩu sai, tài khoản khoá tạm hay không còn hoạt động đều trả cùng mã `AUTH.INVALID_CREDENTIALS` và tốn cùng thời gian (vẫn chạy băm khi email không có).",
+   "rule": "Phản hồi đăng nhập không cho biết email nào có tài khoản: email không có, mật khẩu sai, tài khoản khoá tạm hay không còn hoạt động đều trả cùng mã `AUTH.INVALID_CREDENTIALS`, với thời gian xử lý tương đương (vẫn chạy băm khi email không có).",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
@@ -504,7 +512,7 @@
    "goal": "Vào cổng doanh nghiệp với đúng pháp nhân và vai của mình",
    "trigger": "Người dùng mở trang đăng nhập và bấm đăng nhập",
    "preconditions": "Tài khoản ở trạng thái active, có quyền ở ít nhất một pháp nhân đang hoạt động",
-   "postconditions": "Có một phiên mới; giao diện giữ access token và refresh token; bộ đếm lần sai về 0; nhật ký có dòng auth.login thành công",
+   "postconditions": "Có một phiên mới; bộ đếm lần sai về 0; nhật ký có dòng auth.login thành công. Access token và refresh token hiện trả trong thân phản hồi; theo D15, refresh token sẽ nằm trong cookie HttpOnly và access token chỉ ở bộ nhớ trang (T-19)",
    "main": [
     "Người dùng nhập email và mật khẩu, có thể chọn pháp nhân",
     "Giao diện gọi POST /api/v1/auth/login",
@@ -546,7 +554,8 @@
     "Người dùng đăng nhập lại bằng mật khẩu mới và mã MFA"
    ],
    "alt": [
-    "AF-01: Khi có kênh gửi thư, người dùng tự yêu cầu ở trang quên mật khẩu (T-13, chưa có)"
+    "AF-01: Khi có kênh gửi thư, người dùng tự yêu cầu ở trang quên mật khẩu (T-13, chưa có)",
+    "AF-02: Người dùng mất cả điện thoại lẫn mật khẩu → quy trình khôi phục ngoại lệ full_reset: SUPER_ADMIN mở hồ sơ, xác minh danh tính kèm xác nhận của người quản lý bên khách, nhân viên thứ hai duyệt, đặt lại cả mật khẩu lẫn MFA, người dùng phải tự đổi mật khẩu ngay ở lần đăng nhập đầu (D19, FR-PLATFORM-042, chưa có)"
    ],
    "exceptions": [
     "EX-01: Tài khoản chưa bật MFA → 409 USER.MFA_REQUIRED_FOR_RESET",
@@ -568,7 +577,7 @@
    "preconditions": "Tài khoản ở trạng thái invited; lời mời còn hạn 7 ngày; workspace hoạt động",
    "postconditions": "Tài khoản active với mật khẩu do chính người dùng đặt; lời mời đã dùng; người dùng đã đăng nhập; nhật ký có dòng auth.invitation_accept",
    "main": [
-    "Người được mời mở trang nhận lời mời; token nằm trong fragment của địa chỉ (T-18)",
+    "Người được mời mở trang nhận lời mời; token sẽ nằm trong fragment của địa chỉ (/accept#token=…; T-18, chưa có)",
     "Người dùng đặt mật khẩu theo VR-003 và đánh dấu đồng ý hai văn bản",
     "Giao diện gọi POST /api/v1/auth/invitations/accept kèm accepted_policy_versions",
     "Hệ thống kiểm mọi điều kiện trước khi ghi, kích hoạt tài khoản, ghi sự đồng ý, mở phiên",
@@ -610,12 +619,14 @@
    ],
    "exceptions": [
     "EX-01: Refresh token cũ bị gửi lại sau 30 giây → 401 AUTH.REFRESH_REUSED, cả phiên bị thu hồi",
-    "EX-02: Phiên tới hạn tối đa → 401 AUTH.SESSION_EXPIRED",
-    "EX-03: Phiên đã thu hồi hoặc tài khoản ngừng → 401 AUTH.REFRESH_INVALID; giao diện về trang đăng nhập"
+    "EX-02: Làm mới trong 60 giây cuối trước thời hạn tối đa của phiên → 401 AUTH.SESSION_EXPIRED; sau hạn → 401 AUTH.REFRESH_INVALID",
+    "EX-03: Phiên đã thu hồi hoặc tài khoản ngừng → 401 AUTH.REFRESH_INVALID; giao diện về trang đăng nhập",
+    "EX-04: Không còn quyền ở pháp nhân nào → 403 AUTH.NO_ENTERPRISE_ACCESS, cả phiên bị thu hồi"
    ],
    "requirements": [
     "FR-IDENTITY-004",
     "FR-IDENTITY-005",
+    "FR-IDENTITY-037",
     "FR-IDENTITY-039"
    ],
    "screens": []
@@ -720,8 +731,9 @@
     "AF-01: Người dùng không đồng ý → giao diện gọi POST /api/v1/auth/logout; tài khoản giữ nguyên, chưa dùng được"
    ],
    "exceptions": [
-    "EX-01: Phiên bản vừa bị thay → 409 POLICY.VERSION_OUTDATED",
-    "EX-02: Văn bản không áp cho loại tài khoản → 422 POLICY.NOT_APPLICABLE"
+    "EX-01: Gửi thiếu một văn bản bắt buộc → 422 POLICY.CONSENT_MISSING, không ghi gì",
+    "EX-02: Phiên bản vừa bị thay → 409 POLICY.VERSION_OUTDATED",
+    "EX-03: Văn bản không áp cho loại tài khoản → 422 POLICY.NOT_APPLICABLE"
    ],
    "requirements": [
     "FR-IDENTITY-027",
@@ -755,7 +767,8 @@
    ],
    "requirements": [
     "FR-IDENTITY-019",
-    "FR-IDENTITY-038"
+    "FR-IDENTITY-038",
+    "FR-IDENTITY-002"
    ],
    "screens": []
   },

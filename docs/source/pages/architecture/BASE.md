@@ -408,6 +408,7 @@ Nguồn đã đối chiếu: [[page:BRD]] và yêu cầu BR, NFR; [[page:SRS]], 
 | T-19 | Refresh token trong cookie, làm mới một luồng giữa các tab | P0 | `POST /auth/refresh` đọc cookie; `logout` xoá cookie | D15; chống CSRF; cookie mỗi cổng một đường dẫn |
 | T-20 | Đình chỉ pháp nhân | P2 | `PATCH /platform/enterprises/{ent}` | Kiểm thử phiên bị cắt ngay |
 | T-21 | Phiên nhân viên ngắn hơn | P1 | Cấu hình bỏ quên, tối đa riêng cho `platform_admin` | D16 |
+| T-22 | Nhân viên chỉ mời và phát lại lời mời của người quản lý đầu tiên | P0 | Không thêm route; sửa `POST /api/v1/platform/enterprises/{enterprise}/users` và route phát lại lời mời | D21. Kiểm "pháp nhân chưa có MANAGER đang hoạt động" trong cùng giao dịch, khoá dòng; vai phải là MANAGER; không trả token cho tài khoản đang chờ có vai khác. Hiện mã cho mời mọi vai, mọi lúc (lỗ hổng, rà B6.1b phát hiện) |
 
 ### 12.3 Màn của khuôn ở B6
 
@@ -449,7 +450,7 @@ Màn nền mà khuôn còn thiếu, phải bổ sung:
 | Hàng đợi việc nền | ✓ | – | – | – |
 | Tra cứu kiểm toán (T-09) | mọi workspace | workspace được gán | workspace được gán | – |
 
-Bảng khớp với mã hiện có và các quyết định D9, D10, D14, D19, D21; Product Owner duyệt ngày 25/11/2026. Menu cổng nền tảng dựng theo bảng này; backend vẫn kiểm vai ở mọi route.
+Các dòng đã có route khớp với mã, trừ dòng mời người quản lý đầu tiên: mã hiện cho SUPER_ADMIN, ADMIN, CSM mời mọi vai và phát lại mọi lời mời (T-22, làm ở B6.3). Bảng theo các quyết định D9, D10, D14, D19, D21; Product Owner duyệt ngày 25/11/2026. Menu cổng nền tảng dựng theo bảng này; backend vẫn kiểm vai ở mọi route.
 
 ### 12.5 Thứ tự làm
 
@@ -459,7 +460,7 @@ Bảng khớp với mã hiện có và các quyết định D9, D10, D14, D19, D
 | B6.1a | Mục này; sửa [[page:SRS-CONSENT]] | `kdocs check` đạt. **Xong 25/11/2026** |
 | B6.1b | Viết lại yêu cầu, quy tắc, màn hình của IDENTITY, ORG, PLATFORM theo Rust; bổ sung `messages.json` cho mọi mã lỗi của nền, có bản tiếng Anh; ERR-LOG đủ mã lỗi mà mã Rust trả | Agent rà nghiệp vụ không báo lệch ở ba phân hệ |
 | B6.2 | Rà bảo mật thiết kế: phiên và cookie (T-05, T-19, T-21), khôi phục (T-14), quyền đọc của nhân viên (T-01, T-09); thêm ca kiểm thử vào [[page:TEST-SEC]] | Mục 12.6 và ca B6-SEC trong [[page:TEST-SEC]], được duyệt |
-| B6.3 | API nhóm P0 ở backend: T-19, T-14, T-01, T-02, T-03, T-04, T-06, T-15 | Kiểm thử hợp đồng, D9, chéo tenant xanh; hai lượt rà soát đạt |
+| B6.3 | API nhóm P0 ở backend: T-22, T-19, T-14, T-01, T-02, T-03, T-04, T-06, T-15 | Kiểm thử hợp đồng, D9, chéo tenant xanh; hai lượt rà soát đạt |
 | B6.4 | Khung giao diện theo khuôn: hai cổng có kho phiên riêng; client sinh kiểu từ OpenAPI, một luồng làm mới, `Idempotency-Key`, dịch lỗi theo mã; component nền đủ bốn trạng thái ([[page:WEB]]) | Build đạt; không còn token trong `localStorage` |
 | B6.5 | Màn dùng route có sẵn: đăng nhập hai cổng, MFA, nhận lời mời kèm đồng ý, đồng ý lại, đổi pháp nhân, mời và thu hồi người dùng, dựng cơ cấu ở cổng nền tảng, mời nhân viên, hàng đợi, trang module mẫu | Các bước N1 không cần route mới chạy được trên giao diện |
 | B6.6 | Màn cần API của B6.3 | Kịch bản N1 bấm giờ trên giao diện dưới 1 giờ |

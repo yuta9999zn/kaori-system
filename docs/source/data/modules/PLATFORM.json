@@ -3,16 +3,16 @@
  "name": "Quản trị nền tảng",
  "name_en": "Platform Administration",
  "description": "Phân hệ cho nhân viên Kaori: đăng nhập cổng quản trị bắt buộc MFA, dựng cơ cấu doanh nghiệp (workspace, pháp nhân, chi nhánh, phòng ban), mời người quản lý đầu tiên, quản lý nhân viên và phân công workspace, đặt lại mật khẩu, phát hành chính sách, xử lý hàng đợi việc nền. Mã ở `kaori-admin` (`platform.rs`, `queue.rs`, lệnh tạo admin đầu tiên), route `/api/v1/platform/*`; màn hình của khuôn mới dựng ở bước B6, giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào.",
- "purpose": "Kaori đưa một doanh nghiệp vào dùng trong dưới một giờ (tiêu chí N1): nhân viên Kaori dựng sẵn cơ cấu, mời người quản lý đầu tiên, rồi doanh nghiệp tự mời đội của mình. Vì nhân viên đọc được dữ liệu của khách, mọi vai đều phải qua MFA và chỉ thấy workspace được gán (D9); mỗi thao tác lên dữ liệu khách để lại dấu vết mà quản lý doanh nghiệp đọc được. Khi chưa có kênh gửi thư, nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA (D10), nên không ai đăng nhập được dưới tên khách. Hàng đợi việc nền trong Postgres thay Kafka và có trang quản trị riêng. Dữ liệu nằm ở các bảng `workspaces`, `enterprises`, `branches`, `departments`, `platform_admins`, `platform_admin_workspaces`, `invitations`, `policy_documents`, `policy_versions`, `audit_log`, `job_queue` (migration 0152–0158); ảnh chụp schema mà tài liệu ENT đọc vẫn là schema cũ nên mục bảng để trống.",
+ "purpose": "Kaori đưa một doanh nghiệp vào dùng trong dưới một giờ (tiêu chí N1): nhân viên Kaori dựng sẵn cơ cấu, mời người quản lý đầu tiên, rồi doanh nghiệp tự mời đội của mình; theo D21 nhân viên chỉ mời được người quản lý đầu tiên (mã chưa ép, T-22). Vì nhân viên đọc được dữ liệu của khách, mọi vai đều phải qua MFA và chỉ thấy workspace được gán (D9); mỗi thao tác lên dữ liệu khách để lại dấu vết mà quản lý doanh nghiệp đọc được. Khi chưa có kênh gửi thư, nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA (D10), nên không ai đăng nhập được dưới tên khách. Hàng đợi việc nền trong Postgres thay Kafka và có trang quản trị riêng. Dữ liệu nằm ở các bảng `workspaces`, `enterprises`, `branches`, `departments`, `platform_admins`, `platform_admin_workspaces`, `invitations`, `policy_documents`, `policy_versions`, `audit_log`, `job_queue` (migration 0152–0158); ảnh chụp schema mà tài liệu ENT đọc vẫn là schema cũ nên mục bảng để trống.",
  "scope_in": [
   "Đăng nhập cổng nền tảng, MFA bắt buộc với mọi vai nhân viên, phiên và làm mới token",
   "Lệnh tạo SUPER_ADMIN đầu tiên trên hệ thống trống",
   "Tạo và liệt kê workspace; tạo và liệt kê pháp nhân kèm trụ sở; thêm chi nhánh, phòng ban",
-  "Mời người dùng doanh nghiệp (người quản lý đầu tiên), phát lại lời mời, đặt lại mật khẩu (D10)",
+  "Mời người quản lý đầu tiên của pháp nhân (D21; mã chưa giới hạn, T-22), phát lại lời mời, đặt lại mật khẩu (D10)",
   "Mời nhân viên Kaori, phát lại lời mời, gán và bỏ gán workspace (D9)",
   "Phát hành phiên bản chính sách bắt buộc",
   "Trang hàng đợi việc nền: số liệu, việc lỗi, giao lại, bỏ",
-  "Chưa có, thuộc nền (BASE 12.2): danh sách người dùng (T-01), sửa và đình chỉ workspace (T-02), liệt kê chi nhánh và phòng ban (T-03), thư mục nhân viên (T-04), phiên (T-05), tra cứu kiểm toán (T-09), đặt lại MFA (T-14), lịch sử chính sách (T-16), xuất bằng chứng đồng ý (T-17), đình chỉ pháp nhân (T-20), phiên nhân viên ngắn hơn (T-21)"
+  "Chưa có, thuộc nền (BASE 12.2): danh sách người dùng (T-01), sửa và đình chỉ workspace (T-02), liệt kê chi nhánh và phòng ban (T-03), thư mục nhân viên (T-04), phiên (T-05), tra cứu kiểm toán (T-09), đặt lại MFA và khôi phục khi mất cả hai yếu tố (T-14, D19), lịch sử chính sách (T-16), xuất bằng chứng đồng ý (T-17), đình chỉ pháp nhân (T-20), phiên nhân viên ngắn hơn (T-21), chỉ mời người quản lý đầu tiên (T-22)"
  ],
  "scope_out": [
   "Đăng nhập, MFA, đồng ý chính sách của người dùng doanh nghiệp (thuộc phân hệ IDENTITY; nhân viên dùng chung cơ chế)",
@@ -30,15 +30,15 @@
   },
   {
    "role": "ADMIN",
-   "can": "Ở workspace được gán: dựng cơ cấu, mời người dùng, phát lại lời mời, đặt lại mật khẩu; tạo workspace mới thì tự được gán"
+   "can": "Ở workspace được gán: dựng cơ cấu, mời người quản lý đầu tiên (D21, T-22), phát lại lời mời, đặt lại mật khẩu, duyệt yêu cầu khôi phục (khi có); tạo workspace mới thì tự được gán"
   },
   {
    "role": "SUPPORT",
-   "can": "Ở workspace được gán: xem workspace và pháp nhân, đặt lại mật khẩu cho tài khoản đã bật MFA"
+   "can": "Ở workspace được gán: xem workspace và pháp nhân, đặt lại mật khẩu cho tài khoản đã bật MFA, tạo yêu cầu đặt lại MFA (khi có, T-14)"
   },
   {
    "role": "CSM",
-   "can": "Ở workspace được gán: xem workspace và pháp nhân, mời người dùng, phát lại lời mời"
+   "can": "Ở workspace được gán: xem workspace và pháp nhân, mời người quản lý đầu tiên và phát lại lời mời đó (D21; mã hiện chưa giới hạn vào người quản lý đầu tiên, T-22)"
   },
   {
    "role": "Người vận hành",
@@ -95,25 +95,25 @@
   {
    "code": "FR-PLATFORM-001",
    "title": "Đăng nhập riêng cho nhân viên Kaori",
-   "description": "Hệ thống phải cho nhân viên Kaori đăng nhập ở `POST /api/v1/auth/platform/login` bằng email và mật khẩu, cùng thuật toán, khoá tạm, giới hạn tần suất và mã lỗi với người dùng doanh nghiệp (FR-IDENTITY-001, 002). Tài khoản đã bật MFA nhận `status: mfa_required`; chưa bật thì nhận token nhưng không dùng được cổng quản trị cho tới khi bật MFA (FR-PLATFORM-004). Token nhân viên không mang pháp nhân, mang vai quản trị.",
+   "description": "Hệ thống phải cho nhân viên Kaori đăng nhập ở `POST /api/v1/auth/platform/login` bằng email và mật khẩu, cùng thuật toán, khoá tạm, giới hạn tần suất và mã lỗi với người dùng doanh nghiệp (FR-IDENTITY-001, 002). Tài khoản đã bật MFA nhận `status: mfa_required`; chưa bật thì nhận token nhưng không dùng được cổng quản trị cho tới khi bật MFA (FR-PLATFORM-004). Token nhân viên không mang pháp nhân, mang vai quản trị. API có (`POST /api/v1/auth/platform/login`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/routes.rs"
   },
   {
    "code": "FR-PLATFORM-002",
    "title": "Bước hai MFA khi đăng nhập",
-   "description": "Hệ thống phải nhận mã TOTP kèm phiếu MFA ở `POST /api/v1/auth/mfa/verify` (dùng chung với người dùng doanh nghiệp). Phiếu sống 5 phút, `aud` `kaori-mfa`; mã sai hoặc đã dùng trả 401 `AUTH.MFA_INVALID` và tính vào bộ đếm khoá tạm. Thành công thì phiên được đánh dấu đã qua MFA.",
+   "description": "Hệ thống phải nhận mã TOTP kèm phiếu MFA ở `POST /api/v1/auth/mfa/verify` (dùng chung với người dùng doanh nghiệp). Phiếu sống 5 phút, `aud` `kaori-mfa`; mã sai hoặc đã dùng trả 401 `AUTH.MFA_INVALID` và tính vào bộ đếm khoá tạm. Thành công thì phiên được đánh dấu đã qua MFA. API có (`POST /api/v1/auth/mfa/verify`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
    "code": "FR-PLATFORM-003",
    "title": "Bật MFA TOTP cho nhân viên",
-   "description": "Hệ thống phải cho nhân viên bật MFA ở `POST /api/v1/auth/mfa/enroll` và `/confirm` (FR-IDENTITY-019). Hai route này dùng bộ trích `ActiveSession`, nên nhân viên chưa qua MFA vẫn gọi được để tự bật. Sau khi xác nhận, phiên được tính là đã qua MFA từ lần làm mới token kế tiếp.",
+   "description": "Hệ thống phải cho nhân viên bật MFA ở `POST /api/v1/auth/mfa/enroll` và `/confirm` (FR-IDENTITY-019). Hai route này dùng bộ trích `ActiveSession`, nên nhân viên chưa qua MFA vẫn gọi được để tự bật. Sau khi xác nhận, phiên được tính là đã qua MFA từ lần làm mới token kế tiếp. API có (`POST /api/v1/auth/mfa/enroll`, `POST /api/v1/auth/mfa/confirm`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
@@ -143,25 +143,25 @@
   {
    "code": "FR-PLATFORM-007",
    "title": "Làm mới token có xoay vòng",
-   "description": "Hệ thống phải làm mới token nhân viên ở `POST /api/v1/auth/refresh`, cùng cơ chế xoay vòng, ân hạn 30 giây và thu hồi khi dùng lại như FR-IDENTITY-004. Cờ đã qua MFA của phiên được giữ qua các lần làm mới.",
+   "description": "Hệ thống phải làm mới token nhân viên ở route riêng `POST /api/v1/auth/platform/refresh`, đọc cookie `__Host-kaori_prt`, chỉ nhận `Origin` của cổng nền tảng và kiểm `subject_kind` của phiên là nhân viên (BASE D18, 12.6 A), cùng cơ chế xoay vòng, ân hạn và thu hồi khi dùng lại như FR-IDENTITY-004; cờ đã qua MFA của phiên được giữ qua các lần làm mới. Một phần: hiện nhân viên làm mới qua `POST /api/v1/auth/refresh` dùng chung với người dùng doanh nghiệp, refresh token đi trong thân; route riêng và cookie chưa có (T-19, FR-IDENTITY-043); giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
   },
   {
    "code": "FR-PLATFORM-008",
    "title": "Chặn API quản trị theo vai",
-   "description": "Hệ thống phải kiểm vai ở từng route `/api/v1/platform/*` (`require_role`) theo ma trận BASE 12.4; vai không được phép nhận 403 `AUTH.PERMISSION_DENIED`. Ví dụ: tạo workspace, pháp nhân, chi nhánh, phòng ban chỉ SUPER_ADMIN, ADMIN; mời người dùng và phát lại lời mời SUPER_ADMIN, ADMIN, CSM; đặt lại mật khẩu SUPER_ADMIN, ADMIN, SUPPORT; quản lý nhân viên, phát hành chính sách, hàng đợi chỉ SUPER_ADMIN.",
+   "description": "Hệ thống phải kiểm vai ở từng route `/api/v1/platform/*` (`require_role`) theo ma trận BASE 12.4; vai không được phép nhận 403 `AUTH.PERMISSION_DENIED`. Đã có: tạo workspace, pháp nhân, chi nhánh, phòng ban chỉ SUPER_ADMIN, ADMIN; mời người dùng và phát lại lời mời SUPER_ADMIN, ADMIN, CSM; đặt lại mật khẩu SUPER_ADMIN, ADMIN, SUPPORT; quản lý nhân viên, phát hành chính sách, hàng đợi chỉ SUPER_ADMIN. Một phần: dòng \"mời người quản lý đầu tiên, phát lại lời mời đó\" của 12.4 mới kiểm vai người gọi. D21 chưa ép (T-22, lỗ hổng hiện tại): mã cho nhân viên mời người dùng với mọi vai, cả khi pháp nhân đã có MANAGER đang hoạt động, cấp thêm quyền cho tài khoản đang hoạt động, và trả token lời mời cho tài khoản đang chờ sẵn dù tài khoản đó có vai khác; nên SUPER_ADMIN, ADMIN, CSM có thể tự tạo tài khoản trong doanh nghiệp của khách và tự nhận token. Đích: chỉ mời được vai MANAGER khi pháp nhân chưa có MANAGER đang hoạt động (kiểm trong cùng giao dịch, khoá dòng), và chỉ phát lại lời mời của chính người quản lý đầu tiên đó. Các dòng khác của 12.4 (đình chỉ, đóng workspace, đổi vai, vô hiệu hoá, thu hồi phiên, khôi phục, tra cứu kiểm toán) chưa có route.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
    "code": "FR-PLATFORM-009",
    "title": "Tạo và liệt kê workspace",
-   "description": "Hệ thống phải cho SUPER_ADMIN, ADMIN tạo workspace ở `POST /api/v1/platform/workspaces` (tên 1–200 ký tự, trạng thái khởi đầu `active`, 201, cần `Idempotency-Key`); ADMIN tạo thì tự được gán vào workspace đó. `GET /api/v1/platform/workspaces` trả workspace nhân viên được gán (SUPER_ADMIN thấy mọi workspace), phân trang theo con trỏ, xếp theo thời điểm tạo. Ghi nhật ký `platform.workspace_create`.",
+   "description": "Hệ thống phải cho SUPER_ADMIN, ADMIN tạo workspace ở `POST /api/v1/platform/workspaces` (tên 1–200 ký tự, trạng thái khởi đầu `active`, 201, cần `Idempotency-Key`); ADMIN tạo thì tự được gán vào workspace đó. `GET /api/v1/platform/workspaces` trả workspace nhân viên được gán (SUPER_ADMIN thấy mọi workspace), phân trang theo con trỏ, xếp theo thời điểm tạo. Ghi nhật ký `platform.workspace_create`. API có (`POST`, `GET /api/v1/platform/workspaces`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
@@ -175,7 +175,7 @@
   {
    "code": "FR-PLATFORM-011",
    "title": "Quản lý thành viên workspace",
-   "description": "Hệ thống phải cho nhân viên Kaori quản lý người dùng của một workspace. Một phần: đã có mời người dùng vào một pháp nhân (`POST /api/v1/platform/workspaces/{ws}/invitations`, SUPER_ADMIN, ADMIN, CSM: email, tên, vai, pháp nhân, chi nhánh và phòng ban tuỳ chọn; trả token lời mời một lần, kể cả khi tài khoản đã chờ sẵn vì nhân viên đã qua kiểm D9), phát lại lời mời (FR-PLATFORM-035) và đặt lại mật khẩu (FR-PLATFORM-034). Chưa có danh sách, chi tiết (T-01), đổi vai (T-06), vô hiệu hoá (T-07) ở cổng nền tảng.",
+   "description": "Hệ thống phải cho nhân viên Kaori mời người quản lý đầu tiên của một pháp nhân (D21) và hỗ trợ người dùng của workspace. Một phần: đã có mời ở `POST /api/v1/platform/workspaces/{ws}/invitations` (SUPER_ADMIN, ADMIN, CSM: email, tên, vai, pháp nhân, chi nhánh và phòng ban tuỳ chọn; trả token lời mời một lần), phát lại lời mời (FR-PLATFORM-035), đặt lại mật khẩu (FR-PLATFORM-034). D21 chưa ép (T-22, lỗ hổng hiện tại): mã cho nhân viên mời người dùng với mọi vai, cả khi pháp nhân đã có MANAGER đang hoạt động, cấp thêm quyền cho tài khoản đang hoạt động, và trả token lời mời cho tài khoản đang chờ sẵn dù tài khoản đó có vai khác; nên SUPER_ADMIN, ADMIN, CSM có thể tự tạo tài khoản trong doanh nghiệp của khách và tự nhận token. Đích: chỉ mời được vai MANAGER khi pháp nhân chưa có MANAGER đang hoạt động (kiểm trong cùng giao dịch, khoá dòng), và chỉ phát lại lời mời của chính người quản lý đầu tiên đó. Chưa có danh sách, chi tiết (T-01), đổi vai (T-06), vô hiệu hoá (T-07) ở cổng nền tảng. Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
@@ -191,9 +191,9 @@
   {
    "code": "FR-PLATFORM-013",
    "title": "Nhật ký kiểm toán của workspace",
-   "description": "Hệ thống phải cho nhân viên tra cứu nhật ký kiểm toán của workspace (`GET /api/v1/platform/audit`, `GET .../audit/{id}`), tra cứu xuyên tenant tự ghi kiểm toán, bắt buộc khoảng thời gian có giới hạn; SUPER_ADMIN mọi workspace, ADMIN và SUPPORT workspace được gán, CSM không (BASE 12.4). Một phần: nhật ký đã được ghi đủ (FR-PLATFORM-023); route tra cứu chưa có: T-09 (BASE 12.2, nhóm P1).",
+   "description": "Hệ thống phải cho nhân viên tra cứu nhật ký kiểm toán (`GET /api/v1/platform/audit`, `GET .../audit/{id}`): bắt buộc khoảng thời gian, tối đa 31 ngày, mỗi trang tối đa 200 dòng; tra cứu xuyên tenant tự ghi một dòng kiểm toán; SUPER_ADMIN mọi workspace, ADMIN và SUPPORT chỉ `workspace_id` được gán (không kèm dòng không có workspace), CSM không (BASE 12.4, 12.6 D). Chưa làm: T-09 (BASE 12.2, nhóm P1). Nhật ký đã được ghi (FR-PLATFORM-023).",
    "priority": "Should",
-   "status": "Một phần",
+   "status": "Chưa có",
    "source": "backend/crates/kaori-db/src/audit.rs"
   },
   {
@@ -207,7 +207,7 @@
   {
    "code": "FR-PLATFORM-015",
    "title": "Mời và quản lý nhân viên Kaori",
-   "description": "Hệ thống phải cho SUPER_ADMIN quản lý nhân viên Kaori. Một phần: đã có mời (`POST /api/v1/platform/admins/invitations`: email, tên, vai, danh sách workspace được gán; SUPER_ADMIN không gán workspace được, trả 422 `PLATFORM.ASSIGNMENT_INVALID`), phát lại lời mời, gán và bỏ gán workspace. Chưa có danh sách, chi tiết, đổi vai, vô hiệu hoá nhân viên: T-04 (`GET /api/v1/platform/admins`, `GET`, `PATCH /api/v1/platform/admins/{admin}`; BASE 12.2, nhóm P0).",
+   "description": "Hệ thống phải cho SUPER_ADMIN quản lý nhân viên Kaori. Một phần: đã có mời (`POST /api/v1/platform/admins/invitations`: email, tên, vai, danh sách workspace được gán; SUPER_ADMIN không gán workspace được, trả 422 `PLATFORM.ASSIGNMENT_INVALID`), phát lại lời mời, gán và bỏ gán workspace. Chưa có danh sách, chi tiết, đổi vai, vô hiệu hoá nhân viên: T-04 (`GET /api/v1/platform/admins`, `GET`, `PATCH /api/v1/platform/admins/{admin}`; BASE 12.2, nhóm P0). Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
@@ -215,7 +215,7 @@
   {
    "code": "FR-PLATFORM-016",
    "title": "Nhân viên đặt mật khẩu bằng lời mời",
-   "description": "Hệ thống phải cho nhân viên được mời tự đặt mật khẩu ở `POST /api/v1/auth/invitations/accept` bằng token lời mời (7 ngày). Một phần: chưa có kênh gửi thư, SUPER_ADMIN chuyển token tay; chưa có đường đặt lại mật khẩu cho chính nhân viên Kaori (route đặt lại mật khẩu chỉ nhận người dùng doanh nghiệp).",
+   "description": "Hệ thống phải cho nhân viên được mời tự đặt mật khẩu ở `POST /api/v1/auth/invitations/accept` bằng token lời mời (7 ngày). Một phần: chưa có kênh gửi thư, SUPER_ADMIN chuyển token tay; chưa có đường đặt lại mật khẩu cho chính nhân viên Kaori (route đặt lại mật khẩu chỉ nhận người dùng doanh nghiệp). Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
@@ -271,7 +271,7 @@
   {
    "code": "FR-PLATFORM-023",
    "title": "Ghi kiểm toán hành động của nhân viên",
-   "description": "Hệ thống phải ghi nhật ký kiểm toán (K-6) trong cùng giao dịch cho mọi thao tác của nhân viên: `platform.bootstrap`, `platform.workspace_create`, `platform.enterprise_create`, `platform.enterprise_list`, `platform.branch_create`, `platform.department_create`, `platform.admin_invite`, `platform.admin_assign`, `platform.admin_unassign`, `platform.invitation_resend`, `platform.admin_invitation_resend`, `platform.password_reset`, `policy.publish`, giao lại và bỏ việc lỗi của hàng đợi. Thao tác lên một người dùng ghi một dòng cho mỗi pháp nhân người đó có quyền.",
+   "description": "Hệ thống phải ghi nhật ký kiểm toán (K-6) trong cùng giao dịch cho mọi thao tác ghi của nhân viên: `platform.bootstrap`, `platform.workspace_create`, `platform.enterprise_create`, `platform.branch_create`, `platform.department_create`, `platform.admin_invite`, `platform.admin_assign`, `platform.admin_unassign`, `org.user_invite` (khi nhân viên mời), `platform.invitation_resend`, `platform.admin_invitation_resend`, `platform.password_reset`, `policy.publish`, giao lại và bỏ việc lỗi của hàng đợi; và việc đọc danh sách pháp nhân của khách (`platform.enterprise_list`). Thao tác lên một người dùng ghi một dòng cho mỗi pháp nhân người đó có quyền. Chưa ghi: đọc danh sách workspace, đọc tổng quan hàng đợi; ghi mọi việc đọc dữ liệu khách theo D20 là phần của T-01, T-09 (BASE 12.6 D).",
    "priority": "Must",
    "status": "Đã có",
    "source": "backend/crates/kaori-admin/src/platform.rs"
@@ -295,15 +295,15 @@
   {
    "code": "FR-PLATFORM-026",
    "title": "Phát hành phiên bản chính sách",
-   "description": "Hệ thống phải cho SUPER_ADMIN phát hành một hoặc nhiều phiên bản văn bản bắt buộc trong một giao dịch ở `POST /api/v1/platform/policies/versions`: mã văn bản, số phiên bản, ngôn ngữ, nội dung Markdown, ngày hiệu lực (bỏ trống là ngay), tóm tắt thay đổi, `requires_reconsent` (mặc định đúng). Hệ thống tính băm `content_sha256`, ghi nhật ký `policy.publish`. Văn bản không có trả 404 `POLICY.DOCUMENT_NOT_FOUND`; danh sách rỗng trả 422 `POLICY.NOTHING_TO_PUBLISH`.",
+   "description": "Hệ thống phải cho SUPER_ADMIN phát hành một hoặc nhiều phiên bản văn bản bắt buộc trong một giao dịch ở `POST /api/v1/platform/policies/versions`: mã văn bản, số phiên bản, ngôn ngữ, nội dung Markdown, ngày hiệu lực (bỏ trống là ngay), tóm tắt thay đổi, `requires_reconsent` (mặc định đúng). Hệ thống tính băm `content_sha256`, ghi nhật ký `policy.publish`. Văn bản không có trả 404 `POLICY.DOCUMENT_NOT_FOUND`; danh sách rỗng trả 422 `POLICY.NOTHING_TO_PUBLISH`. API có (`POST /api/v1/platform/policies/versions`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
    "code": "FR-PLATFORM-027",
    "title": "Xuất bằng chứng đồng ý",
-   "description": "Hệ thống phải cho nhân viên Kaori xuất bằng chứng đồng ý của một người dùng khi có yêu cầu hợp lệ (SRS-CONSENT CS-10), ghi kiểm toán. Chưa làm: T-17 (BASE 12.2, nhóm P2).",
+   "description": "Hệ thống phải cho nhân viên Kaori xuất bằng chứng đồng ý của một người dùng khi có yêu cầu hợp lệ (SRS-CONSENT CS-10), giữ D9, ghi kiểm toán. Chưa làm: T-17 (BASE 12.2, nhóm P2). T-17 hiện chỉ dự kiến route phía doanh nghiệp (`GET /api/v1/org/users/{user}/policy-consents`, FR-ORG-029); route cho nhân viên Kaori cần được thêm vào BASE 12.2.",
    "priority": "Should",
    "status": "Chưa có",
    "source": "docs/source/pages/architecture/BASE.md"
@@ -319,25 +319,25 @@
   {
    "code": "FR-PLATFORM-029",
    "title": "Gán nhân viên vào workspace",
-   "description": "Hệ thống phải cho SUPER_ADMIN gán nhân viên vào workspace (`POST /api/v1/platform/admins/{admin}/workspaces`) và bỏ gán (`DELETE /api/v1/platform/admins/{admin}/workspaces/{ws}`) (BASE D9). Nhân viên không có trả 404 `PLATFORM.ADMIN_NOT_FOUND`; gán cho SUPER_ADMIN trả 422 `PLATFORM.ASSIGNMENT_INVALID`; bỏ gán không có trả 404 `PLATFORM.ASSIGNMENT_NOT_FOUND`.",
+   "description": "Hệ thống phải cho SUPER_ADMIN gán nhân viên vào workspace (`POST /api/v1/platform/admins/{admin}/workspaces`) và bỏ gán (`DELETE /api/v1/platform/admins/{admin}/workspaces/{ws}`) (BASE D9). Nhân viên không có trả 404 `PLATFORM.ADMIN_NOT_FOUND`; workspace không có trả 404 `WORKSPACE.NOT_FOUND`; bỏ gán không có trả 404 `PLATFORM.ASSIGNMENT_NOT_FOUND`. Khi mời, SUPER_ADMIN không nhận danh sách workspace (422 `PLATFORM.ASSIGNMENT_INVALID`); route gán hiện chưa chặn gán cho SUPER_ADMIN (vô hại vì vai này đã thấy mọi workspace). API có (hai route trên), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
    "code": "FR-PLATFORM-030",
    "title": "Tạo và liệt kê pháp nhân",
-   "description": "Hệ thống phải cho SUPER_ADMIN, ADMIN tạo pháp nhân ở `POST /api/v1/platform/workspaces/{ws}/enterprises`: tên pháp lý, tên ngắn, mã số thuế, mã quốc gia, đồng tiền gốc, ngôn ngữ (mặc định `vi-VN`), múi giờ (mặc định `Asia/Ho_Chi_Minh`), pháp nhân mẹ tuỳ chọn (công ty con ở nước khác), và tự tạo trụ sở (mặc định mã `HQ`, tên \"Trụ sở chính\"). `GET /api/v1/platform/workspaces/{ws}/enterprises` liệt kê pháp nhân, phân trang, và ghi dấu vết `platform.enterprise_list`.",
+   "description": "Hệ thống phải cho SUPER_ADMIN, ADMIN tạo pháp nhân ở `POST /api/v1/platform/workspaces/{ws}/enterprises`: tên pháp lý, tên ngắn, mã số thuế, mã quốc gia, đồng tiền gốc, ngôn ngữ (mặc định `vi-VN`), múi giờ (mặc định `Asia/Ho_Chi_Minh`), pháp nhân mẹ tuỳ chọn (công ty con ở nước khác), và tự tạo trụ sở (mặc định mã `HQ`, tên \"Trụ sở chính\"). `GET /api/v1/platform/workspaces/{ws}/enterprises` liệt kê pháp nhân, phân trang, và ghi dấu vết `platform.enterprise_list`. Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
    "code": "FR-PLATFORM-031",
    "title": "Thêm chi nhánh, phòng ban",
-   "description": "Hệ thống phải cho SUPER_ADMIN, ADMIN thêm chi nhánh (`POST /api/v1/platform/enterprises/{ent}/branches`: mã, tên, quốc gia, múi giờ, ngôn ngữ; bỏ trống thì theo pháp nhân) và phòng ban (`POST /api/v1/platform/enterprises/{ent}/departments`: mã, tên, chi nhánh và phòng ban cha tuỳ chọn, phải cùng pháp nhân). Thiếu mã hoặc tên trả 422 `ORG.BRANCH_INVALID`, `ORG.DEPARTMENT_INVALID`.",
+   "description": "Hệ thống phải cho SUPER_ADMIN, ADMIN thêm chi nhánh (`POST /api/v1/platform/enterprises/{ent}/branches`: mã, tên, quốc gia, múi giờ, ngôn ngữ; bỏ trống thì theo pháp nhân) và phòng ban (`POST /api/v1/platform/enterprises/{ent}/departments`: mã, tên, chi nhánh và phòng ban cha tuỳ chọn). Chi nhánh thiếu mã hoặc tên trả 422 `ORG.BRANCH_INVALID`; chi nhánh hay phòng ban cha của phòng ban không thuộc pháp nhân trả 422 `ORG.DEPARTMENT_INVALID`; mã sai khuôn hay tên rỗng mà qua được bước trên trả 422 `DB.CONSTRAINT`; mã trùng trong pháp nhân trả 409 `DB.DUPLICATE`. API có (hai route trên), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
@@ -359,23 +359,23 @@
   {
    "code": "FR-PLATFORM-034",
    "title": "Đặt lại mật khẩu người dùng",
-   "description": "Hệ thống phải cho SUPER_ADMIN, ADMIN, SUPPORT phát token đặt lại mật khẩu (1 giờ) cho người dùng doanh nghiệp ở `POST /api/v1/platform/users/{user}/password-reset`, chỉ khi tài khoản đang hoạt động và đã bật MFA (BASE D10). Chưa bật MFA trả 409 `USER.MFA_REQUIRED_FOR_RESET`; chưa kích hoạt trả 409 `USER.NOT_ACTIVE`; không có hoặc ngoài workspace được gán trả 404 `USER.NOT_FOUND`.",
+   "description": "Hệ thống phải cho SUPER_ADMIN, ADMIN, SUPPORT phát token đặt lại mật khẩu (1 giờ) cho người dùng doanh nghiệp ở `POST /api/v1/platform/users/{user}/password-reset`, chỉ khi tài khoản đang hoạt động và đã bật MFA (BASE D10). Chưa bật MFA trả 409 `USER.MFA_REQUIRED_FOR_RESET`; chưa kích hoạt trả 409 `USER.NOT_ACTIVE`; không có hoặc ngoài workspace được gán trả 404 `USER.NOT_FOUND`. Khi có quy trình khôi phục (12.6 C), hệ thống sẽ không phát token đặt lại mật khẩu lúc còn yêu cầu khôi phục đang mở (409 `PLATFORM.RECOVERY_CONFLICT`). API có (`POST /api/v1/platform/users/{user}/password-reset`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
    "code": "FR-PLATFORM-035",
    "title": "Phát lại lời mời",
-   "description": "Hệ thống phải cho phát lại lời mời cho người chưa nhận: người dùng doanh nghiệp ở `POST /api/v1/platform/users/{user}/invitation` (SUPER_ADMIN, ADMIN, CSM), nhân viên ở `POST /api/v1/platform/admins/{admin}/invitation` (SUPER_ADMIN). Token cũ hết hiệu lực. Tài khoản đã nhận lời mời trả 409 `USER.ALREADY_ACTIVE`.",
+   "description": "Hệ thống phải cho phát lại lời mời cho người chưa nhận: người dùng doanh nghiệp ở `POST /api/v1/platform/users/{user}/invitation` (SUPER_ADMIN, ADMIN, CSM), nhân viên ở `POST /api/v1/platform/admins/{admin}/invitation` (SUPER_ADMIN). Token cũ hết hiệu lực. Tài khoản không ở trạng thái chờ (đã kích hoạt, bị vô hiệu hoá hay đã rút đồng ý) trả 409 `USER.ALREADY_ACTIVE`. Một phần: với người dùng doanh nghiệp, D21 chỉ cho phát lại lời mời của người quản lý đầu tiên; mã hiện phát lại cho mọi tài khoản đang chờ ở workspace được gán, bất kể vai (T-22, lỗ hổng hiện tại). Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
    "code": "FR-PLATFORM-036",
    "title": "Đặt lại MFA khi mất điện thoại",
-   "description": "Hệ thống phải cho nhân viên đặt lại MFA của một tài khoản sau khi xác minh danh tính ngoài hệ thống (`POST /api/v1/platform/users/{user}/mfa-reset`), cần hai nhân viên duyệt, và cấm một nhân viên vừa đặt lại MFA vừa đặt lại mật khẩu của cùng tài khoản trong 24 giờ (BASE D14). Chưa làm: T-14 (BASE 12.2, nhóm P0).",
+   "description": "Hệ thống phải cho nhân viên đặt lại MFA của một tài khoản mất điện thoại (`POST /api/v1/platform/users/{user}/mfa-reset`, BASE D14, 12.6 C): bảng `account_recovery` là máy trạng thái (`requested`, `approved`, `rejected`, `expired`), loại `mfa_reset`; người tạo (SUPER_ADMIN, ADMIN, SUPPORT) chọn cách xác minh danh tính từ danh sách cố định kèm mã tham chiếu; người duyệt (chỉ SUPER_ADMIN, ADMIN) khác người tạo, tài khoản đã có ít nhất 7 ngày, không do người tạo mời trong 30 ngày, được gán workspace đó; cả hai bước đòi nhập mã TOTP mới; yêu cầu hết hạn sau 24 giờ. Không tạo hay duyệt được khi mật khẩu do nhân viên đặt mà người dùng chưa tự đổi (`users.password_origin`); tạo yêu cầu thì thu hồi mọi token đặt lại mật khẩu đang mở; mọi bước khoá dòng `users`. Kiểm toán ghi theo từng pháp nhân của người dùng (D20). Chưa làm: T-14 (BASE 12.2, nhóm P0).",
    "priority": "Must",
    "status": "Chưa có",
    "source": "docs/source/pages/architecture/BASE.md"
@@ -391,15 +391,15 @@
   {
    "code": "FR-PLATFORM-038",
    "title": "Hàng đợi việc nền",
-   "description": "Hệ thống phải cho SUPER_ADMIN xem số liệu hàng đợi (việc chờ, hẹn giờ, đang chạy, lỗi, tuổi việc chờ lâu nhất) và tối đa 200 việc lỗi cũ nhất ở `GET /api/v1/platform/queue`; giao lại một việc lỗi với lượt thử mới (`POST /api/v1/platform/queue/dead/{job}/requeue`) hoặc bỏ hẳn (`DELETE /api/v1/platform/queue/dead/{job}`). Không trả nội dung việc. Việc không có trả 404 `QUEUE.DEAD_JOB_NOT_FOUND`.",
+   "description": "Hệ thống phải cho SUPER_ADMIN xem số liệu hàng đợi (việc chờ, hẹn giờ, đang chạy, lỗi, tuổi việc chờ lâu nhất) và tối đa 200 việc lỗi cũ nhất ở `GET /api/v1/platform/queue`; giao lại một việc lỗi với lượt thử mới (`POST /api/v1/platform/queue/dead/{job}/requeue`) hoặc bỏ hẳn (`DELETE /api/v1/platform/queue/dead/{job}`). Không trả nội dung việc. Việc không có trả 404 `QUEUE.DEAD_JOB_NOT_FOUND`. API có (`GET /api/v1/platform/queue`, `POST .../dead/{job}/requeue`, `DELETE .../dead/{job}`), giao diện chưa nối, làm ở B6.",
    "priority": "Must",
-   "status": "Đã có",
+   "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/queue.rs"
   },
   {
    "code": "FR-PLATFORM-039",
    "title": "Phiên nhân viên ngắn hơn",
-   "description": "Hệ thống phải cho phiên của nhân viên Kaori bỏ quên 30 phút và tối đa 12 giờ, bằng biến cấu hình riêng cho `platform_admin` (BASE D16, chờ Product Owner xác nhận). Chưa làm: T-21 (BASE 12.2, nhóm P1).",
+   "description": "Hệ thống phải cho phiên của nhân viên Kaori hết khi không có lần làm mới nào trong 30 phút và tối đa 12 giờ, bằng biến cấu hình riêng cho `platform_admin` (BASE D16, Product Owner duyệt ngày 25/11/2026); giao diện cổng nền tảng ngừng làm mới khi người dùng không thao tác 30 phút. Chưa làm: T-21 (BASE 12.2, nhóm P1). Hiện nhân viên dùng cùng mức với người dùng doanh nghiệp (3 ngày, 30 ngày).",
    "priority": "Should",
    "status": "Chưa có",
    "source": "docs/source/pages/architecture/BASE.md"
@@ -407,7 +407,7 @@
   {
    "code": "FR-PLATFORM-040",
    "title": "Đình chỉ pháp nhân",
-   "description": "Hệ thống phải cho nhân viên đình chỉ một pháp nhân (`PATCH /api/v1/platform/enterprises/{ent}`), phiên bị cắt ngay. Chưa làm: T-20 (BASE 12.2, nhóm P2). Cơ chế cắt phiên đã sẵn: đổi trạng thái pháp nhân làm tăng phiên bản quyền.",
+   "description": "Hệ thống phải cho SUPER_ADMIN, ADMIN đình chỉ một pháp nhân (`PATCH /api/v1/platform/enterprises/{ent}`). Chưa làm: T-20 (BASE 12.2, nhóm P2). Cơ chế đã sẵn: đổi trạng thái pháp nhân làm tăng phiên bản quyền, token cấp trước đó nhận `AUTH.TOKEN_STALE`; người còn quyền ở pháp nhân khác làm mới vẫn được (phản hồi có `enterprise_changed`), người hết quyền nhận 403 `AUTH.NO_ENTERPRISE_ACCESS` và mất phiên.",
    "priority": "Could",
    "status": "Chưa có",
    "source": "docs/source/pages/architecture/BASE.md"
@@ -419,12 +419,20 @@
    "priority": "Could",
    "status": "Đã có",
    "source": "backend/crates/kaori-server/src/routes.rs"
+  },
+  {
+   "code": "FR-PLATFORM-042",
+   "title": "Khôi phục khi mất cả hai yếu tố",
+   "description": "Hệ thống phải có quy trình ngoại lệ cho người dùng mất cả điện thoại lẫn mật khẩu khi chưa có kênh thư (BASE D19, 12.6 C): yêu cầu loại `full_reset` trong bảng `account_recovery`, chỉ SUPER_ADMIN mở, kèm mã tham chiếu xác nhận của người quản lý bên khách; một nhân viên khác (SUPER_ADMIN, ADMIN) duyệt, cùng điều kiện và cùng bước nhập lại TOTP như FR-PLATFORM-036; đặt lại cả mật khẩu lẫn MFA; `users.password_origin='staff_reset'` buộc người dùng tự đổi mật khẩu ngay ở lần đăng nhập đầu; ghi chú tự do để ở bảng riêng chỉ SUPER_ADMIN đọc, không vào kiểm toán (K-5). Chưa làm: cùng nhóm với T-14 (BASE 12.2, nhóm P0), làm ở B6.3.",
+   "priority": "Must",
+   "status": "Chưa có",
+   "source": "docs/source/pages/architecture/BASE.md"
   }
  ],
  "rules": [
   {
    "code": "RULE-PLATFORM-01",
-   "rule": "Mọi route `/api/v1/platform/*` dùng bộ trích `PlatformAuth`: token phải là của nhân viên Kaori (khác thì 403 `AUTH.WRONG_PORTAL`), phiên đã qua MFA (khác thì 403 `AUTH.MFA_REQUIRED`), rồi handler kiểm vai (khác thì 403 `AUTH.PERMISSION_DENIED`).",
+   "rule": "Mọi route `/api/v1/platform/*` dùng bộ trích `PlatformAuth`, kiểm theo thứ tự: token và phiên hợp lệ; đã đồng ý bản chính sách hiện hành (khác thì 403 `POLICY.CONSENT_REQUIRED`); token là của nhân viên Kaori (khác thì 403 `AUTH.WRONG_PORTAL`); phiên đã qua MFA (khác thì 403 `AUTH.MFA_REQUIRED`); rồi handler kiểm vai (khác thì 403 `AUTH.PERMISSION_DENIED`).",
    "source": "backend/crates/kaori-auth/src/extract.rs"
   },
   {
@@ -434,7 +442,7 @@
   },
   {
    "code": "RULE-PLATFORM-04",
-   "rule": "Workspace và pháp nhân có ba trạng thái `active`, `suspended`, `closed`. Đổi trạng thái pháp nhân làm tăng phiên bản quyền của người dùng nên phiên bị cắt ngay. Đóng không xoá dữ liệu (route đổi trạng thái chưa có, T-02, T-20).",
+   "rule": "Workspace và pháp nhân có ba trạng thái `active`, `suspended`, `closed`; đóng không xoá dữ liệu (route đổi trạng thái chưa có, T-02, T-20). Workspace không còn `active` thì phiên của mọi người dùng trong đó bị cắt ở request kế tiếp (cổng phiên). Pháp nhân đổi trạng thái thì phiên bản quyền tăng: token cũ nhận `AUTH.TOKEN_STALE`; người còn quyền ở pháp nhân khác làm mới vẫn được, người hết quyền mới mất phiên (403 `AUTH.NO_ENTERPRISE_ACCESS`).",
    "source": "backend/migrations/0153_core_org_identity.sql"
   },
   {
@@ -459,7 +467,7 @@
   },
   {
    "code": "RULE-PLATFORM-12",
-   "rule": "D9: chỉ SUPER_ADMIN thấy mọi workspace. Vai khác chạm workspace không được gán nhận 404 `WORKSPACE.NOT_FOUND`, như thể không tồn tại. ADMIN tạo workspace thì tự được gán. SUPER_ADMIN không gán workspace được. D9 giữ bằng quy ước mỗi handler gọi `ensure_workspace` cộng kiểm thử `d9_*`, chưa bằng RLS.",
+   "rule": "D9: chỉ SUPER_ADMIN thấy mọi workspace. Vai khác chạm workspace không được gán nhận 404 `WORKSPACE.NOT_FOUND`, như thể không tồn tại. ADMIN tạo workspace thì tự được gán. Khi mời, SUPER_ADMIN không nhận danh sách workspace (422 `PLATFORM.ASSIGNMENT_INVALID`); route gán hiện chưa chặn gán cho SUPER_ADMIN. D9 giữ bằng quy ước mỗi handler gọi `ensure_workspace` cộng kiểm thử `d9_*`, chưa bằng RLS.",
    "source": "backend/crates/kaori-admin/src/platform.rs"
   },
   {
@@ -496,7 +504,7 @@
    "goal": "Vào cổng quản trị với một phiên đã qua MFA",
    "trigger": "Nhân viên mở trang đăng nhập của cổng nền tảng",
    "preconditions": "Tài khoản nhân viên active, đã bật MFA",
-   "postconditions": "Có phiên mới đã qua MFA; nhật ký có auth.login và auth.mfa_verify",
+   "postconditions": "Có phiên mới đã qua MFA; nhật ký có dòng auth.login thành công kèm mfa true",
    "main": [
     "Nhân viên nhập email và mật khẩu",
     "Giao diện gọi POST /api/v1/auth/platform/login, nhận status mfa_required và phiếu MFA",
@@ -604,15 +612,16 @@
    "code": "UC-PLATFORM-05",
    "name": "Mời người quản lý đầu tiên",
    "actor": "SUPER_ADMIN, ADMIN, CSM",
-   "goal": "Doanh nghiệp có người quản lý để tự mời đội của mình",
+   "goal": "Pháp nhân có người quản lý đầu tiên để tự mời đội của mình (D21)",
    "trigger": "Cơ cấu doanh nghiệp đã dựng xong",
-   "preconditions": "Nhân viên được gán workspace (D9); pháp nhân đang hoạt động",
-   "postconditions": "Người quản lý có tài khoản chờ, quyền MANAGER ở pháp nhân và một token lời mời sống 7 ngày",
+   "preconditions": "Nhân viên được gán workspace (D9); pháp nhân đang hoạt động và chưa có MANAGER đang hoạt động",
+   "postconditions": "Người quản lý có tài khoản chờ, quyền MANAGER ở pháp nhân và một token lời mời sống 7 ngày; nhật ký có org.user_invite",
    "main": [
     "Nhân viên nhập email, tên, chọn vai MANAGER và pháp nhân",
     "Giao diện gọi POST /api/v1/platform/workspaces/{ws}/invitations",
     "Hệ thống tạo tài khoản chờ, cấp quyền, trả token một lần",
-    "Nhân viên chuyển token cho người quản lý (chưa có kênh thư)"
+    "Nhân viên chuyển token cho người quản lý (chưa có kênh thư)",
+    "Từ đây mọi lời mời do người quản lý bên khách làm (UC-ORG-04)"
    ],
    "alt": [
     "AF-01: Token hết hạn hoặc thất lạc → POST /api/v1/platform/users/{user}/invitation phát token mới, token cũ hết hiệu lực"
@@ -620,7 +629,9 @@
    "exceptions": [
     "EX-01: Email thuộc workspace khác → 409 USER.EMAIL_UNAVAILABLE",
     "EX-02: Người đó đã có quyền ở pháp nhân → 409 ORG.ALREADY_GRANTED",
-    "EX-03: Phát lại cho người đã nhận lời mời → 409 USER.ALREADY_ACTIVE"
+    "EX-03: Phát lại cho tài khoản không còn ở trạng thái chờ → 409 USER.ALREADY_ACTIVE",
+    "EX-04: Vai SUPPORT → 403 AUTH.PERMISSION_DENIED",
+    "EX-05: Pháp nhân đã có MANAGER đang hoạt động, hoặc vai khác MANAGER → phải từ chối theo D21; mã CHƯA chặn (T-22, lỗ hổng hiện tại): lời mời vẫn được tạo và token vẫn trả cho nhân viên"
    ],
    "requirements": [
     "FR-PLATFORM-011",
@@ -647,9 +658,10 @@
     "AF-01: Nhân viên chưa nhận lời mời → POST /api/v1/platform/admins/{admin}/invitation phát lại"
    ],
    "exceptions": [
-    "EX-01: Gán workspace cho SUPER_ADMIN → 422 PLATFORM.ASSIGNMENT_INVALID",
+    "EX-01: Mời SUPER_ADMIN kèm danh sách workspace → 422 PLATFORM.ASSIGNMENT_INVALID",
     "EX-02: Nhân viên không có → 404 PLATFORM.ADMIN_NOT_FOUND",
-    "EX-03: Bỏ gán một gán không có → 404 PLATFORM.ASSIGNMENT_NOT_FOUND"
+    "EX-03: Bỏ gán một gán không có → 404 PLATFORM.ASSIGNMENT_NOT_FOUND",
+    "EX-04: Gán vào workspace không tồn tại → 404 WORKSPACE.NOT_FOUND"
    ],
    "requirements": [
     "FR-PLATFORM-015",
@@ -754,11 +766,13 @@
     "EX-01: Chưa bật MFA → 409 USER.MFA_REQUIRED_FOR_RESET",
     "EX-02: Chưa nhận lời mời → 409 USER.NOT_ACTIVE",
     "EX-03: Ngoài workspace được gán → 404 USER.NOT_FOUND",
-    "EX-04: Vai CSM → 403 AUTH.PERMISSION_DENIED"
+    "EX-04: Vai CSM → 403 AUTH.PERMISSION_DENIED",
+    "EX-05: Người dùng mất cả điện thoại lẫn mật khẩu → không đặt lại mật khẩu được; dùng quy trình full_reset (D19, FR-PLATFORM-042, chưa có)"
    ],
    "requirements": [
     "FR-PLATFORM-034",
-    "FR-PLATFORM-033"
+    "FR-PLATFORM-033",
+    "FR-PLATFORM-042"
    ],
    "screens": []
   },
@@ -791,10 +805,8 @@
  "api_tags": [],
  "tables": [],
  "open_questions": [
-  "D16 (đề xuất): phiên nhân viên bỏ quên 30 phút, tối đa 12 giờ. Product Owner xác nhận hai con số này?",
-  "D17 (đề xuất): gói cước, ngành, thương hiệu nằm ngoài nền và ẩn ở B6. Product Owner xác nhận?",
-  "Ma trận vai nhân viên ở BASE 12.4 là đề xuất khớp mã hiện có (ví dụ CSM không đặt lại mật khẩu, không tra cứu kiểm toán). Product Owner xác nhận?",
-  "T-14 đặt lại MFA cần hai nhân viên duyệt: người duyệt thứ hai phải có vai nào, và có được là SUPPORT không?",
-  "Nhân viên Kaori quên mật khẩu: route đặt lại mật khẩu hiện chỉ nhận người dùng doanh nghiệp. SUPER_ADMIN phát lại lời mời không được (tài khoản đã active). Làm theo cách nào?"
+  "Nhân viên Kaori quên mật khẩu (còn điện thoại): route đặt lại mật khẩu chỉ nhận người dùng doanh nghiệp, còn phát lại lời mời không dùng được vì tài khoản đã active. Làm theo cách nào?",
+  "Đóng workspace thì email người dùng bị giữ mãi và chưa có đường xoá dữ liệu theo Nghị định 13 (BASE 12.6 E). Cần quyết định riêng trước khách production: giữ bao lâu, ai yêu cầu xoá?",
+  "T-17: thêm route xuất bằng chứng đồng ý cho nhân viên Kaori (`/api/v1/platform/users/{user}/policy-consents`) vào BASE 12.2, hay nhân viên dùng chung route phía doanh nghiệp?"
  ]
 }

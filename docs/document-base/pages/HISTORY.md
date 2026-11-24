@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0034 | 2026-11-24 08:37 | Kaori | BASE B5b lệnh tools/new-module: sinh module từ chính module mẫu, đăng ký vào kaori-server, khung tài liệu; CI sinh thử một module; khuôn trang frontend chuyển sang B6 | BASE 0.17.0→0.18.0 |
 | CHG-0033 | 2026-11-24 08:35 | Kaori | BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được (gộp sau hai PR vá bảo mật) | ARCH 0.6.0→0.7.0, BASE 0.16.0→0.17.0, ERR-LOG 0.13.0→0.14.0, REBUILD-RUST 0.11.0→0.12.0, VERSIONS 0.7.0→0.8.0 |
 | CHG-0032 | 2026-11-24 08:30 | Kaori | Vá bảo mật Python: OTel 1.45.2/0.66b2 cả bộ, cryptography 50.0.0, pyarrow 23.0.1, pypdf 6.21.4, scikit-learn 1.5.0, aiosmtplib 5.1.2, pydantic-settings 2.14.2, python-dotenv 1.2.2, python-multipart 0.0.31, requests 2.34.2 (gộp sau vá npm) | VERSIONS 0.6.0→0.7.0 |
 | CHG-0031 | 2026-11-24 08:24 | Kaori | Vá bảo mật frontend: ghim chính xác Next.js 16.4.6, React 19.3.1 | VERSIONS 0.5.0→0.6.0 |

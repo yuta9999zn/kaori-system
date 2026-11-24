@@ -36,8 +36,8 @@ Hướng mới:
 | B2 | `kaori-auth`: băm mật khẩu argon2id, đăng nhập, refresh xoay vòng, đăng xuất, MFA TOTP, chặn token chưa đồng ý chính sách ([[page:SRS-CONSENT]]). Bộ trích `Auth` trong handler dựng `TenantContext` từ token đã kiểm, không có cách nào khác (GAP-039 mục 1). Quyền kiểm bằng `require(Permission::…)` | Kiểm thử luồng đăng nhập, refresh, token bị thu hồi, token chưa đồng ý. **Xong 23/11/2026**: crate `kaori-auth`, migration 0154 (cổng phiên kiểm ở mỗi request), crate `kaori-http` tách lớp HTTP cho module dùng chung; 17 kiểm thử luồng trên Postgres (thử đột biến 13 chốt, đều đỏ) và 22 kiểm thử đơn vị; đã qua hai lượt rà soát độc lập (kiến trúc Rust, bất biến bảo mật). Chi tiết ở mục 7 |
 | B3 | Quản trị nền tảng tối thiểu: lệnh tạo admin đầu tiên, tạo workspace và pháp nhân, mời người quản lý đầu tiên, phát hành phiên bản chính sách | Kịch bản N1 chạy bằng API. **Xong 23/11/2026**: crate `kaori-admin` (`/platform`, `/org`), lời mời và đặt lại mật khẩu, D9, migration 0156; kiểm thử N1 trọn luồng từ cơ sở dữ liệu trống (phần API khoảng 1,5 giây). Chi tiết ở mục 8 |
 | B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/api/v1/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết. **B4a xong 23/11/2026**: phong bì, phân trang theo con trỏ, chống gửi trùng (migration 0157), tiện ích nhật ký; chi tiết ở mục 9. **B4b xong 23/11/2026**: đặc tả OpenAPI, kiểu TypeScript, kiểm hợp đồng trong kiểm thử; mục 9.1. **B4c xong 23/11/2026**: route nghiệp vụ dưới `/api/v1`, đặc tả công khai không có vùng quản trị, giới hạn tần suất theo IP, header bảo mật, CORS theo cấu hình; mục 9.2. **B4d xong 24/11/2026**: hàng đợi sự kiện trong Postgres thay Kafka và ZooKeeper (migration 0158), sự kiện có kiểu, phát cùng giao dịch, trang quản trị hàng đợi; mục 9.3 |
-| B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3. **B5a xong 24/11/2026**: crate `kaori-module` (trait `Module`, sổ đăng ký kiểm quy ước lúc khởi động, ghép migration, `testkit` kiểm bất biến N3 trên Postgres), danh mục quyền `GET /api/v1/org/permissions`, module mẫu `sample` chạy trọn từ API tới bảng; mục 10. Còn B5b: lệnh `tools/new-module`, khung tài liệu và trang frontend |
-| B6 | Frontend nối với nền Rust: đăng nhập, màn hình đồng ý, giữ phiên, menu theo quyền, trang của module mẫu | Kịch bản N1 chạy trên giao diện |
+| B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3. **B5a xong 24/11/2026**: crate `kaori-module` (trait `Module`, sổ đăng ký kiểm quy ước lúc khởi động, ghép migration, `testkit` kiểm bất biến N3 trên Postgres), danh mục quyền `GET /api/v1/org/permissions`, module mẫu `sample` chạy trọn từ API tới bảng; mục 10. **B5b xong 24/11/2026**: lệnh `tools/new-module` sinh module từ chính module mẫu, đăng ký vào `kaori-server`, sinh khung tài liệu; CI sinh thử một module và chạy kiểm thử của nó; mục 10.1. Khuôn trang frontend chuyển sang B6 |
+| B6 | Frontend nối với nền Rust: đăng nhập, màn hình đồng ý, giữ phiên, menu theo quyền (`GET /api/v1/org/permissions`), trang danh sách và chi tiết của module mẫu; thêm khuôn trang đó vào `tools/new-module` | Kịch bản N1 chạy trên giao diện; module sinh mới có sẵn trang |
 | B7 | Môi trường: `docker compose` cho Postgres, Redis, `kaori-server` hai vai, frontend; dữ liệu khởi tạo chỉ gồm chính sách và admin đầu tiên, không có doanh nghiệp ảo. Stack không có thành phần Java (D11) | Tiêu chí N4; `kaori-server` thay cổng 8080 mà hệ cũ mất khi gỡ Java |
 
 Ngoài nền, chưa làm: thanh toán và gói cước, SSO, khoá kích hoạt, các module nghiệp vụ. Mỗi thứ là một module khi có khách cần.
@@ -308,7 +308,6 @@ Chưa làm, để B5b và khi có module đầu tiên cần:
 
 | Việc | Ghi chú |
 |---|---|
-| Lệnh `tools/new-module <tên>` | Chép module mẫu, đổi tên, đăng ký vào `kaori-server`, sinh khung tài liệu `docs/source/data/modules/<MÃ>.json` và trang frontend |
 | Việc nền của module (`JobQueue`, sự kiện) | Cần hàm dựng `TenantContext` cho worker từ cột `tenant_id` của việc (tra workspace của pháp nhân); thêm vào trait khi module đầu tiên có việc nền |
 | Giới hạn tần suất theo tenant cho route module | Hiện chỉ route đăng nhập có (VC-10) |
 | Kiểm câu SQL lúc biên dịch (`query_as!`, chế độ offline) | Khuôn hiện dùng `query_as` có tham số hoá, chưa kiểm cột và kiểu lúc biên dịch |
@@ -316,3 +315,36 @@ Chưa làm, để B5b và khi có module đầu tiên cần:
 | Module gọi module | Qua trait công khai của module kia; chưa có trường hợp nào |
 
 `OrgState` (route `/org/*` của nền) vẫn cầm `AuthService` và `Db` có kho quản trị: đó là mã của nền, không phải khuôn cho module. `switch_enterprise` nay kiểm phiên thuộc đúng chủ thể, không tin cặp (người, phiên) mà người gọi đưa.
+
+### 10.1 Lệnh sinh module (B5b)
+
+```text
+python tools/new_module.py <tên> [--entity <số ít>] [--plural <số nhiều>] [--title "<tên tiếng Việt>"] [--code <MÃ>] [--dry-run]
+```
+
+Trên Linux, macOS có lối tắt `tools/new-module`. Ví dụ `python tools/new_module.py crm --entity contact --title "Quản lý khách hàng"` sinh:
+
+| Tệp | Nội dung |
+|---|---|
+| `backend/modules/crm/` | Crate `kaori-mod-crm`: bảng `crm_contacts`, route `/crm/contacts` và `/crm/contacts/{id}`, quyền `crm.read`, `crm.write`, lược đồ `CrmContact`, `CrmStatus`, mã lỗi `CRM.CONTACT_NOT_FOUND`, migration `<thời điểm UTC>_crm_contacts.sql`, kiểm thử `tests/crm.rs` |
+| `backend/crates/kaori-server/` | Thêm `kaori-mod-crm` vào `Cargo.toml` và `Box::new(kaori_mod_crm::Crm)` vào sổ đăng ký |
+| `docs/source/data/modules/CRM.json` | Khung tài liệu nghiệp vụ: hai yêu cầu, một quy tắc, vai; đúng khuôn mã mà kdocs kiểm |
+
+Lệnh CHÉP chính module mẫu rồi đổi tên, không dùng khuôn riêng. Vì vậy module mới có đúng những gì module mẫu có và đã qua kiểm thử (mục 10), và khuôn không lệch khỏi mẫu được. Lệnh từ chối, không ghi gì, khi: tên sai quy ước của sổ đăng ký; tên dành cho nền (đọc thẳng từ `RESERVED` của `kaori-module`); module hay tài liệu đã có. Phần đầu `src/lib.rs` và mô tả `Cargo.toml` của module mẫu được thay nguyên văn; module mẫu đổi những câu đó thì kiểm thử của lệnh đỏ, nhắc sửa cả hai.
+
+Sau khi sinh, lệnh in các bước tiếp theo:
+
+1. chạy kiểm thử của module;
+2. sinh lại đặc tả OpenAPI và kiểu TypeScript;
+3. `kdocs sync`.
+
+Rồi viết phần nghiệp vụ vào `routes.rs`, `repo.rs` và migration.
+
+Kiểm thử:
+
+- `tools/tests/test_new_module.py`: từ chối tên sai; không còn chữ nào của module mẫu; đăng ký đúng chỗ; khung tài liệu đúng khuôn mã; số hiệu migration trùng thì lùi một giây.
+- Job `backend` của CI sinh thử module `gentest` rồi chạy tám kiểm thử sinh sẵn của nó trên Postgres, ở mỗi lần đổi backend hay lệnh sinh. Đó là phép đo tiêu chí N2 phần "dựng khung trong vài phút"; phần nghiệp vụ trong một ngày đo khi dựng module thật đầu tiên.
+- Thử tay ngày 24/11/2026: sinh `crm` (entity `contact`), cả tám kiểm thử sinh sẵn qua, `kaori-server` nhận hai module, kdocs không báo lỗi dữ liệu nào ở khung tài liệu.
+
+Khuôn trang frontend chưa có: giao diện hiện vẫn gọi hệ cũ. B6 nối giao diện với `kaori-server`, dựng trang của module mẫu rồi thêm trang đó vào lệnh sinh.
+

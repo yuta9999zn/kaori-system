@@ -276,4 +276,64 @@ mod tests {
             base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(format!(r#"{{"alg":"none","kid":"{}"}}"#, k.kid()));
         assert!(k.verify::<Claims>(&format!("{header}.{body}."), AUD_ACCESS).is_err());
     }
+
+    #[test]
+    fn a_signed_token_whose_time_claims_have_the_wrong_type_is_refused() {
+        // GHSA-h395-gr6q-cpjc: jsonwebtoken < 10.3 bỏ qua kiểm hạn khi `exp` sai
+        // kiểu. Token ở đây còn được ký bằng chính khoá của hệ thống mà vẫn phải bị
+        // từ chối. (`nbf` không dùng và không bật kiểm, nên không thuộc phạm vi.)
+        let k = keys();
+        let mut c = serde_json::to_value(claims(AUD_ACCESS, -3600)).unwrap_or_default();
+        c["exp"] = serde_json::json!("99999999999");
+        let token = k.sign(&c).unwrap_or_else(|e| panic!("{e:?}"));
+        assert!(k.verify::<Claims>(&token, AUD_ACCESS).is_err(), "exp dạng chuỗi");
+        // Đọc vào kiểu tự do (không có struct che chắn): chỉ còn bản vá của thư viện.
+        assert!(
+            k.verify::<serde_json::Value>(&token, AUD_ACCESS).is_err(),
+            "exp dạng chuỗi, đọc vào kiểu tự do"
+        );
+    }
+
+    /// Ký thẳng bằng khoá của hệ thống với header và claim tuỳ ý (giả kẻ đã có
+    /// token hợp lệ rồi sửa các trường khác ngoài chữ ký).
+    fn sign_raw(k: &JwtKeys, kid: &str, claims: &serde_json::Value) -> String {
+        let mut header = Header::new(Algorithm::EdDSA);
+        header.kid = Some(kid.to_string());
+        jsonwebtoken::encode(&header, claims, &k.encoding).unwrap_or_else(|e| panic!("{e:?}"))
+    }
+
+    #[test]
+    fn a_token_signed_by_our_key_is_still_refused_when_kid_iss_or_exp_is_wrong() {
+        let k = keys();
+        let good = serde_json::to_value(claims(AUD_ACCESS, 600)).unwrap_or_default();
+        assert!(
+            k.verify::<serde_json::Value>(&sign_raw(&k, k.kid(), &good), AUD_ACCESS)
+                .is_ok(),
+            "mẫu đúng"
+        );
+        // kid khác: khoá đã thay hay token của khoá khác, không nhận dù chữ ký khớp.
+        assert!(
+            k.verify::<serde_json::Value>(&sign_raw(&k, "khoa-khac", &good), AUD_ACCESS)
+                .is_err(),
+            "kid"
+        );
+        // Nơi phát hành khác.
+        let mut c = good.clone();
+        c["iss"] = serde_json::json!("ke-khac");
+        assert!(
+            k.verify::<serde_json::Value>(&sign_raw(&k, k.kid(), &c), AUD_ACCESS)
+                .is_err(),
+            "iss"
+        );
+        // Không có exp: token không bao giờ hết hạn, phải bị từ chối kể cả khi đọc vào kiểu tự do.
+        let mut c = good;
+        if let Some(o) = c.as_object_mut() {
+            o.remove("exp");
+        }
+        assert!(
+            k.verify::<serde_json::Value>(&sign_raw(&k, k.kid(), &c), AUD_ACCESS)
+                .is_err(),
+            "thiếu exp"
+        );
+    }
 }

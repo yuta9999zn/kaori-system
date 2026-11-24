@@ -3856,12 +3856,28 @@
     "by": "Kaori",
     "note": "VERSIONS: bỏ mục Java và Maven sau khi gỡ Java",
     "change": "CHG-0026"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "Vá bảo mật frontend: Next.js 16.4.6, React 19.3.1, axios 1.20+, sửa phụ thuộc gián tiếp; gỡ xlsx (không có bản vá) cùng mã chết lib/parse-spreadsheet.ts",
+    "change": "CHG-0030"
+   },
+   {
+    "version": "0.6.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "Vá bảo mật frontend: ghim chính xác Next.js 16.4.6, React 19.3.1",
+    "change": "CHG-0031"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.6.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "b09049ca64dbca6cedebce1eb9f7cb6dfe75f3f24983ac3c8e25efa133fe243b"
+  "updated": "2026-11-24",
+  "hash": "b2cce123f9ea3466865fcb3af0a739a960fb9d485b5e7026d22a2f56460e120f"
  },
  "VR": {
   "history": [

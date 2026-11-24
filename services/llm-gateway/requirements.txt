@@ -20,4 +20,4 @@ jsonschema==4.23.0
 
 # L1 BYOK (spec 2026-09-03) — giải mã tenant_llm_api_keys.api_key_enc
 # (AES-256-GCM). Cùng pin với ai-orchestrator để wire format khớp.
-cryptography==50.0.0
+cryptography==50.0.2

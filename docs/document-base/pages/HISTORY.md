@@ -15,7 +15,9 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
-| CHG-0036 | 2026-11-24 11:47 | Kaori | BASE mục 12 (B6: đối chiếu yêu cầu và kế hoạch): quyết định D12–D15 của Product Owner (khoá kích hoạt ngoài nền, Kaori dựng cơ cấu, MFA bắt buộc, refresh token trong cookie), D16–D17 đề xuất; 21 tính năng nền còn thiếu; màn ẩn và màn thiếu của khuôn; ma trận vai nhân viên; thứ tự B6.0–B6.9. SRS-CONSENT sửa ba chỗ lệch | BASE 0.18.0→0.19.0, SRS-CONSENT 0.3.0→0.4.0 |
+| CHG-0038 | 2026-11-24 11:50 | Kaori | BASE mục 12 (B6: đối chiếu yêu cầu và kế hoạch), quyết định D12–D17; SRS-CONSENT sửa ba chỗ lệch (gộp sau #517) | BASE 0.18.0→0.19.0, SRS-CONSENT 0.3.0→0.4.0 |
+| CHG-0037 | 2026-11-24 10:48 | Kaori | Vá bảo mật Rust: jsonwebtoken 12.0.0 (GHSA-h395-gr6q-cpjc, không kéo crypto-bigint 0.5), MSRV workspace 1.85 → 1.88 | REBUILD-RUST 0.12.0→0.13.0, VERSIONS 0.10.0→0.11.0 |
+| CHG-0036 | 2026-11-24 10:25 | Kaori | Vá bảo mật Rust: jsonwebtoken 10.4.0 (GHSA-h395-gr6q-cpjc), rust_crypto (gộp sau B7) | VERSIONS 0.9.0→0.10.0 |
 | CHG-0035 | 2026-11-24 10:24 | Kaori | BASE B7 môi trường máy lập trình: docker-compose.kaori.yml, CI compose-smoke (gộp sau B5b) | ARCH 0.7.0→0.8.0, VERSIONS 0.8.0→0.9.0 |
 | CHG-0034 | 2026-11-24 08:37 | Kaori | BASE B5b lệnh tools/new-module: sinh module từ chính module mẫu, đăng ký vào kaori-server, khung tài liệu; CI sinh thử một module; khuôn trang frontend chuyển sang B6 | BASE 0.17.0→0.18.0 |
 | CHG-0033 | 2026-11-24 08:35 | Kaori | BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được (gộp sau hai PR vá bảo mật) | ARCH 0.6.0→0.7.0, BASE 0.16.0→0.17.0, ERR-LOG 0.13.0→0.14.0, REBUILD-RUST 0.11.0→0.12.0, VERSIONS 0.7.0→0.8.0 |

@@ -2,11 +2,11 @@
 code: REBUILD-RUST
 title: "Kế hoạch xây lại: backend Rust, frontend Next.js"
 doc_type: plan
-version: 0.12.0
+version: 0.13.0
 status: in_review
 updated: 2026-11-24
 source: docs/source/pages/architecture/REBUILD-RUST.md
-hash: sha256:5cff8d64e350cce329b57522ff0a93e6df3f7fc51a50015e0dd595863413a5a4
+hash: sha256:1ee5a9ca798947c2ca66d0deb2a1fddea7a360df1c936b46761dc1bed1175c26
 ---
 
 # Kế hoạch xây lại: backend Rust, frontend Next.js
@@ -112,7 +112,7 @@ Mỗi bất biến còn có một kiểm thử mang đúng mã của nó trong `
 |---|---|---|
 | Web | axum, tower, tower-http | Chạy trên tokio |
 | Cơ sở dữ liệu | sqlx | Kiểm câu SQL lúc biên dịch |
-| OpenAPI | utoipa 5, utoipa-axum | Sinh đặc tả từ mã; frontend sinh kiểu TypeScript như hiện nay. Đã dựng ở [BASE](BASE.md) B4b. Bản 6 đòi Rust 1.88, workspace đang ở 1.85. `kaori-core` phụ thuộc `utoipa` (chỉ macro, không có web) để lược đồ `Problem` sinh thẳng từ `ProblemBody` |
+| OpenAPI | utoipa 5, utoipa-axum | Sinh đặc tả từ mã; frontend sinh kiểu TypeScript như hiện nay. Đã dựng ở [BASE](BASE.md) B4b. Bản 6 đòi Rust 1.88; workspace đã nâng lên 1.88 ngày 25/11/2026 (cùng jsonwebtoken 12), nên nâng utoipa 6 nay chỉ còn là việc sửa mã. `kaori-core` phụ thuộc `utoipa` (chỉ macro, không có web) để lược đồ `Problem` sinh thẳng từ `ProblemBody` |
 | JWT, mật khẩu, TOTP | jsonwebtoken (EdDSA), argon2, ring | Băm argon2id; TOTP ghép trên `ring` để chỉ có một thư viện mật mã. Đọc băm bcrypt cũ chỉ cần nếu chuyển tài khoản cũ sang; [BASE](BASE.md) D2 đề xuất không chuyển |
 | Gọi LLM và vendor | reqwest | Có circuit breaker |
 | Dữ liệu bảng | polars, calamine, csv | Thay pandas ở khâu làm sạch |

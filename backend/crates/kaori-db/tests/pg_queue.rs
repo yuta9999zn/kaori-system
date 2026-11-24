@@ -86,13 +86,9 @@ async fn fixture() -> Fixture {
 }
 
 impl Fixture {
-    async fn db(&mut self, max_connections: u32) -> Db {
-        let cfg = DbConfig::new(self.app_url.clone(), max_connections).with_admin(admin_url_for(Some(&self.schema)));
-        let (db, _grant) = Db::connect(&cfg)
-            .await
-            .unwrap_or_else(|e| panic!("mở kho kết nối: {e:?}"));
-        self.dbs.push(db.clone());
-        db
+    async fn queue(&mut self, max_connections: u32, max_attempts: u32) -> PgQueue {
+        let (db, grant) = self.db_with_grant(max_connections).await;
+        PgQueue::new(db, &grant, max_attempts)
     }
 
     async fn db_with_grant(&mut self, max_connections: u32) -> (Db, kaori_db::AdminGrant) {
@@ -126,8 +122,8 @@ fn job(tenant: &str, kind: &str) -> NewJob {
 #[ignore = "cần Postgres"]
 async fn pg_queue_meets_the_job_queue_contract() {
     let mut f = fixture().await;
-    let db = f.db(2).await;
-    job_queue_contract(&PgQueue::new(db, 2).with_backoff(Duration::ZERO)).await;
+    let (db, grant) = f.db_with_grant(2).await;
+    job_queue_contract(&PgQueue::new(db, &grant, 2).with_backoff(Duration::ZERO)).await;
     f.drop_schema().await;
 }
 
@@ -136,8 +132,8 @@ async fn pg_queue_meets_the_job_queue_contract() {
 async fn pg_queue_meets_the_lease_contract() {
     // Mã thuê cũ thật (UUID của lần giao trước) chạm tới câu lệnh ack/nack.
     let mut f = fixture().await;
-    let db = f.db(2).await;
-    job_queue_lease_contract(&PgQueue::new(db, 2), Duration::from_millis(600)).await;
+    let (db, grant) = f.db_with_grant(2).await;
+    job_queue_lease_contract(&PgQueue::new(db, &grant, 2), Duration::from_millis(600)).await;
     f.drop_schema().await;
 }
 
@@ -146,7 +142,7 @@ async fn pg_queue_meets_the_lease_contract() {
 async fn k1_a_tenant_transaction_cannot_queue_for_another_tenant_or_queue_platform_jobs() {
     use kaori_db::queue::enqueue_in;
     let mut f = fixture().await;
-    let db = f.db(2).await;
+    let (db, grant) = f.db_with_grant(2).await;
     let ent = Uuid::now_v7();
     let other = Uuid::now_v7().to_string();
     let ctx = TenantContext::single(Uuid::now_v7(), ent).unwrap_or_else(|e| panic!("{e:?}"));
@@ -186,7 +182,7 @@ async fn k1_a_tenant_transaction_cannot_queue_for_another_tenant_or_queue_platfo
     ));
     let _ = tx.rollback().await;
     // Giao dịch quản trị thì được.
-    let q = PgQueue::new(db.clone(), 3);
+    let q = PgQueue::new(db.clone(), &grant, 3);
     assert!(q.enqueue(job(&ent.to_string(), "platform.tenant_purge")).await.is_ok());
     f.drop_schema().await;
 }
@@ -223,7 +219,7 @@ async fn the_enqueue_function_refuses_oversized_jobs_and_caps_attempts_even_when
         "hẹn quá 7 ngày"
     );
     assert!(call(serde_json::json!({}), 0.0, 1_000_000).await.is_ok());
-    let q = PgQueue::new(db.clone(), 3);
+    let q = PgQueue::new(db.clone(), &grant, 3);
     let Ok(Some(j)) = q.receive(Duration::from_secs(30)).await else {
         panic!("phải nhận được việc")
     };
@@ -239,7 +235,7 @@ async fn the_enqueue_function_refuses_oversized_jobs_and_caps_attempts_even_when
 #[ignore = "cần Postgres"]
 async fn a_job_whose_worker_died_is_redelivered_after_the_visibility_timeout() {
     let mut f = fixture().await;
-    let q = PgQueue::new(f.db(2).await, 3);
+    let q = f.queue(2, 3).await;
     let Ok(id) = q.enqueue(job("t-a", "pipeline.clean")).await else {
         panic!("không xếp được việc")
     };
@@ -265,7 +261,7 @@ async fn a_job_whose_worker_died_is_redelivered_after_the_visibility_timeout() {
 #[ignore = "cần Postgres"]
 async fn a_job_whose_worker_died_on_the_last_attempt_goes_to_the_dead_letter_queue() {
     let mut f = fixture().await;
-    let q = PgQueue::new(f.db(2).await, 1);
+    let q = f.queue(2, 1).await;
     let Ok(id) = q.enqueue(job("t-a", "llm.summarize")).await else {
         panic!("không xếp được việc")
     };
@@ -288,8 +284,8 @@ async fn a_job_whose_worker_died_on_the_last_attempt_goes_to_the_dead_letter_que
 async fn many_workers_receiving_at_once_never_get_the_same_job() {
     let mut f = fixture().await;
     // Hai tiến trình worker, mỗi tiến trình một kho kết nối riêng.
-    let q1 = Arc::new(PgQueue::new(f.db(4).await, 3));
-    let q2 = Arc::new(PgQueue::new(f.db(4).await, 3));
+    let q1 = Arc::new(f.queue(4, 3).await);
+    let q2 = Arc::new(f.queue(4, 3).await);
     let mut expected = HashSet::new();
     for i in 0..40 {
         let Ok(id) = q1.enqueue(job("t-a", &format!("x.n{i}"))).await else {
@@ -322,8 +318,8 @@ async fn many_workers_receiving_at_once_never_get_the_same_job() {
 #[ignore = "cần Postgres"]
 async fn jobs_survive_a_restart_of_the_process() {
     let mut f = fixture().await;
-    let first = f.db(1).await;
-    let Ok(id) = PgQueue::new(first.clone(), 3)
+    let (first, grant) = f.db_with_grant(1).await;
+    let Ok(id) = PgQueue::new(first.clone(), &grant, 3)
         .enqueue(job("t-a", "report.render"))
         .await
     else {
@@ -331,7 +327,7 @@ async fn jobs_survive_a_restart_of_the_process() {
     };
     first.close().await;
     // Tiến trình mới, kho kết nối mới.
-    let q = PgQueue::new(f.db(1).await, 3);
+    let q = f.queue(1, 3).await;
     let Ok(Some(got)) = q.receive(Duration::from_secs(30)).await else {
         panic!("việc đã xếp phải còn sau khi khởi động lại")
     };
@@ -343,8 +339,8 @@ async fn jobs_survive_a_restart_of_the_process() {
 #[ignore = "cần Postgres"]
 async fn a_tenant_transaction_can_neither_read_nor_write_the_queue() {
     let mut f = fixture().await;
-    let db = f.db(1).await;
-    let q = PgQueue::new(db.clone(), 3);
+    let (db, grant) = f.db_with_grant(1).await;
+    let q = PgQueue::new(db.clone(), &grant, 3);
     assert!(q.enqueue(job("t-a", "x.y")).await.is_ok());
 
     let ctx = TenantContext::single(Uuid::now_v7(), Uuid::now_v7()).unwrap_or_else(|e| panic!("{e:?}"));
@@ -374,7 +370,7 @@ async fn a_tenant_transaction_can_neither_read_nor_write_the_queue() {
 #[ignore = "cần Postgres"]
 async fn a_failed_job_waits_before_its_retry() {
     let mut f = fixture().await;
-    let q = PgQueue::new(f.db(2).await, 3).with_backoff(Duration::from_millis(700));
+    let q = f.queue(2, 3).await.with_backoff(Duration::from_millis(700));
     assert!(q.enqueue(job("t-a", "llm.summarize")).await.is_ok());
     let vis = Duration::from_secs(30);
     let Ok(Some(first)) = q.receive(vis).await else {
@@ -407,8 +403,8 @@ async fn a_tenant_transaction_publishes_only_for_its_own_enterprise_and_only_if_
     }
 
     let mut f = fixture().await;
-    let db = f.db(2).await;
-    let q = PgQueue::new(db.clone(), 3);
+    let (db, grant) = f.db_with_grant(2).await;
+    let q = PgQueue::new(db.clone(), &grant, 3);
     let subs = Subscriptions::new()
         .on::<CleanDone>("analysis.run_queued")
         .on::<CleanDone>("gold.aggregate");

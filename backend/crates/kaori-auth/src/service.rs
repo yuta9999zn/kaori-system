@@ -953,9 +953,13 @@ impl AuthService {
         let mut locked: Vec<Uuid> = Vec::new();
         for _ in 0..2 {
             locked = sqlx::query_scalar(
-                "SELECT id FROM auth_sessions WHERE family_id = $1 AND revoked_at IS NULL AND expires_at > now() FOR UPDATE",
+                "SELECT id FROM auth_sessions WHERE family_id = $1 AND subject_kind = $2 AND subject_id = $3                    AND revoked_at IS NULL AND expires_at > now() FOR UPDATE",
             )
             .bind(id.session_id)
+            // Phiên phải là của chính chủ thể: `Identity` dựng được từ mọi crate,
+            // nên không tin cặp (người, phiên) mà người gọi đưa.
+            .bind(id.kind.as_str())
+            .bind(id.subject_id)
             .fetch_all(tx.conn())
             .await
             .map_err(map_error)?;

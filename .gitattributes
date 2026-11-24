@@ -1,3 +1,7 @@
 # Tệp sinh ra so từng byte với bản sinh lại (CI chạy Linux): giữ LF ở mọi máy.
 docs/api-specs/*.json text eol=lf
 frontend/lib/api/types/*.d.ts text eol=lf
+
+# Checksum migration của sqlx tính trên byte thô: ép LF để bản build Windows và Linux trùng nhau.
+backend/**/migrations/*.sql text eol=lf
+backend/crates/*/tests/fixtures/**/*.sql text eol=lf

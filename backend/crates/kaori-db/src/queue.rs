@@ -49,7 +49,8 @@ pub struct PgQueue {
 impl PgQueue {
     /// Giãn cách thử lại mặc định 1 giây (`kaori_infra::retry_delay`).
     /// `max_attempts` trong 1..=`MAX_ATTEMPTS_CAP`.
-    pub fn new(db: Db, max_attempts: u32) -> Self {
+    /// Đòi `AdminGrant`: hàng đợi đọc và ghi việc của mọi tenant.
+    pub fn new(db: Db, _grant: &crate::AdminGrant, max_attempts: u32) -> Self {
         PgQueue {
             db,
             max_attempts: max_attempts.clamp(1, MAX_ATTEMPTS_CAP),

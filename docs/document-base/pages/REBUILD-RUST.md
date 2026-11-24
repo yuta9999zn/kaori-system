@@ -2,11 +2,11 @@
 code: REBUILD-RUST
 title: "Kế hoạch xây lại: backend Rust, frontend Next.js"
 doc_type: plan
-version: 0.11.0
+version: 0.12.0
 status: in_review
 updated: 2026-11-24
 source: docs/source/pages/architecture/REBUILD-RUST.md
-hash: sha256:86138851e3e640cc0b6e91b0dc58f4d365c29b4b95899ba13f2900ad916ec056
+hash: sha256:5cff8d64e350cce329b57522ff0a93e6df3f7fc51a50015e0dd595863413a5a4
 ---
 
 # Kế hoạch xây lại: backend Rust, frontend Next.js
@@ -76,6 +76,7 @@ flowchart TB
 | `kaori-core` | `shared/` ở mỗi service | Cấu hình, lỗi RFC 7807, UUIDv7 và ULID, ngữ cảnh tenant, đo đạc |
 | `kaori-db` | `shared/db.py`, `RlsBypassHelper` | Connection pool; **cách duy nhất** để lấy kết nối là `TenantTx` hoặc `AdminTx`. Chưa có |
 | `kaori-infra` | MinIO, Kafka, Vault ở hệ thống cũ | Cổng hạ tầng (hàng đợi việc, kho tệp, kho bí mật) và bộ nối; vòng chạy của vai `worker`. Đã viết ở PR #461 |
+| `kaori-module` | — | Bộ dựng module: trait `Module`, sổ đăng ký, `testkit` ([BASE](BASE.md) mục 10). Module nghiệp vụ nằm ở `backend/modules/<tên>` |
 | `kaori-auth` | auth-service, phần JWT của api-gateway | Đăng nhập, refresh, MFA, SSO, phiên, RBAC |
 | `kaori-platform` | phần admin của auth-service | Workspace, admin nền tảng, khoá kích hoạt, billing |
 | `kaori-enterprise` | phần doanh nghiệp của auth-service và ai-orchestrator | Người dùng, cài đặt, gói cước, phòng ban, khách hàng, nhà cung cấp |

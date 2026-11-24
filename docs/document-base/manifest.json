@@ -331,11 +331,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.6.0",
+   "version": "0.7.0",
    "status": "in_review",
    "path": "pages/ARCH.md",
    "source": "docs/source/pages/architecture/ARCH.md",
-   "hash": "7024d63b8703f6c30930287b7e6b8faaa8f5ec7e6640793e492d04cb3fb05d8b"
+   "hash": "d9f34dda9f6fb0b17c2a871004446fb8bed9ee423c95d1693a01bf6cd22cf718"
   },
   {
    "code": "REBUILD-RUST",
@@ -343,11 +343,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.11.0",
+   "version": "0.12.0",
    "status": "in_review",
    "path": "pages/REBUILD-RUST.md",
    "source": "docs/source/pages/architecture/REBUILD-RUST.md",
-   "hash": "86138851e3e640cc0b6e91b0dc58f4d365c29b4b95899ba13f2900ad916ec056"
+   "hash": "5cff8d64e350cce329b57522ff0a93e6df3f7fc51a50015e0dd595863413a5a4"
   },
   {
    "code": "BASE",
@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.16.0",
+   "version": "0.17.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "9eb422675575dd387357ad8d1c7a410430fea4e479c1d58524017595fa0058c4"
+   "hash": "a8af35db47951e48cad5333cb8fc449be2a1eb5e02e975774120563911dfbb89"
   },
   {
    "code": "DEPLOY-AWS",
@@ -379,11 +379,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.13.0",
+   "version": "0.14.0",
    "status": "in_review",
    "path": "pages/ERR-LOG.md",
    "source": "docs/source/pages/architecture/ERR-LOG.md",
-   "hash": "e9275d12c0dbc3b9ae0dd7c7d91b57c6b671f73c8d8d2e97a5c73e1e531005b3"
+   "hash": "8ffa30770defd564efd4380f3f77f6c06c997db7e30c43511668f873c7dac356"
   },
   {
    "code": "INV",
@@ -1879,11 +1879,11 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.7.0",
+   "version": "0.8.0",
    "status": "in_review",
    "path": "pages/VERSIONS.md",
    "source": "docs/source/pages/ops/VERSIONS.md",
-   "hash": "50a101641f80209de844f89f04147a89cb023e8b020629fb5451aba5eb0c93d1"
+   "hash": "b788bee322b8b94514ecbe16c7eb966c1a76a7a2a6f3971a784564b5b63a197a"
   },
   {
    "code": "VULN",

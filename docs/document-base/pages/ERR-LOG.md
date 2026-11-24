@@ -2,11 +2,11 @@
 code: ERR-LOG
 title: "Xử lý exception và ghi log"
 doc_type: architecture
-version: 0.13.0
+version: 0.14.0
 status: in_review
 updated: 2026-11-24
 source: docs/source/pages/architecture/ERR-LOG.md
-hash: sha256:e9275d12c0dbc3b9ae0dd7c7d91b57c6b671f73c8d8d2e97a5c73e1e531005b3
+hash: sha256:8ffa30770defd564efd4380f3f77f6c06c997db7e30c43511668f873c7dac356
 ---
 
 # Xử lý exception và ghi log
@@ -237,6 +237,9 @@ Giao diện dịch thông báo theo các mã dưới đây ([BASE](BASE.md) mụ
 | `QUEUE.INVALID_JOB` | `internal` | Việc do mã Kaori dựng bị sai: thiếu tenant hay loại việc, khoá chống trùng ngoài 1–300 ký tự, hẹn quá 7 ngày, nội dung quá 256 KiB |
 | `QUEUE.TENANT_MISMATCH` | `internal` | Giao dịch tenant xếp việc cho pháp nhân khác pháp nhân đang làm việc (lỗi lập trình hoặc dấu hiệu bị khai thác) |
 | `QUEUE.KIND_NOT_ALLOWED` | `internal` | Giao dịch tenant xếp việc của nền tảng (`platform.*`) |
+| `DB.INVALID_TEXT` | `validation` (422) | Dữ liệu có ký tự Postgres không lưu được (byte NUL, mã hoá sai): lỗi của người gọi, không phải 500 |
+| `VALIDATION.EMPTY_CHANGE` | `validation` (422) | Yêu cầu sửa (PATCH) không có trường nào |
+| `SAMPLE.ITEM_NOT_FOUND` | `not_found` | Module mẫu: không có mục này ở pháp nhân đang làm việc (mục của khách khác cũng trả mã này) |
 | `QUEUE.DEAD_JOB_NOT_FOUND` | `not_found` | Giao lại hoặc bỏ một việc không có trong hàng đợi lỗi |
 | `EVENT.INVALID_ID` | `internal` | Mã sự kiện rỗng hoặc dài quá 200 ký tự |
 | `EVENT.INVALID_PAYLOAD`, `EVENT.KIND_MISMATCH` | `validation` | Worker đọc nội dung việc không đúng hình dạng sự kiện người nhận đã đăng ký; việc đi theo đường thử lại rồi hàng đợi lỗi |

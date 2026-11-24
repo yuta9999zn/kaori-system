@@ -1,0 +1,58 @@
+//! Sổ đăng ký module nghiệp vụ (BASE B5). `tools/new-module` thêm dòng vào
+//! [`all`]. Gỡ một module: xem [`RETIRED_MODULE_MIGRATIONS`].
+
+use std::sync::LazyLock;
+
+use kaori_core::Problem;
+use kaori_module::{Module, Registry};
+
+/// Các module được biên dịch vào tiến trình.
+fn all() -> Vec<Box<dyn Module>> {
+    vec![
+        // new-module: thêm module ở đây
+        Box::new(kaori_mod_sample::Sample),
+    ]
+}
+
+/// Số hiệu migration của các module đã gỡ có chủ ý (đã chạy ở cơ sở dữ liệu
+/// nào đó). Gỡ module: xoá dòng của nó ở [`all`] và thêm số hiệu migration của
+/// nó vào đây; thiếu thì `kaori-server migrate` dừng với lỗi nêu số hiệu.
+pub const RETIRED_MODULE_MIGRATIONS: &[i64] = &[];
+
+static REGISTRY: LazyLock<Result<Registry, Problem>> = LazyLock::new(|| Registry::new(all()));
+
+/// Sổ đăng ký đã kiểm quy ước. `main` dừng tiến trình khi sổ sai; kiểm thử
+/// `the_module_registry_is_valid` canh điều đó ở CI.
+pub fn registry() -> Result<&'static Registry, &'static Problem> {
+    REGISTRY.as_ref()
+}
+
+/// Bộ chạy migration của nền cộng các module (`kaori-server migrate`, kiểm thử).
+pub async fn migrator() -> Result<kaori_db::Migrator, Problem> {
+    let reg = registry().map_err(|p| Problem::internal_msg(p.source_chain().unwrap_or_default()))?;
+    kaori_db::migrator(&reg.migrations()).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_module_registry_is_valid() {
+        let reg = registry().unwrap_or_else(|p| panic!("{:?}", p.source_chain()));
+        assert!(reg.modules().any(|m| m.name() == "sample"));
+    }
+
+    #[tokio::test]
+    async fn the_merged_migrator_runs_core_then_module_migrations() {
+        let m = migrator().await.unwrap_or_else(|p| panic!("{:?}", p.source_chain()));
+        let versions: Vec<i64> = m.iter().map(|x| x.version).collect();
+        assert!(versions.windows(2).all(|w| w[0] < w[1]), "tăng dần, không trùng");
+        let first_module = versions
+            .iter()
+            .position(|v| *v >= kaori_db::MODULE_MIGRATION_MIN)
+            .unwrap_or(versions.len());
+        assert_eq!(first_module, kaori_db::MIGRATOR.iter().count(), "nền chạy trước module");
+        assert!(versions.len() > first_module, "có migration của module mẫu");
+    }
+}

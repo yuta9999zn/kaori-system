@@ -7,7 +7,10 @@ members = [
     "crates/kaori-http",
     "crates/kaori-auth",
     "crates/kaori-admin",
+    "crates/kaori-module",
     "crates/kaori-server",
+    # Module nghiệp vụ (BASE B5): mỗi thư mục một crate, sinh bằng `tools/new-module`.
+    "modules/*",
 ]
 
 [workspace.package]

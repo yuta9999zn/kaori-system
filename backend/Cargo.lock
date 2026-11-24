@@ -909,6 +909,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "kaori-mod-sample"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "kaori-auth",
+ "kaori-core",
+ "kaori-db",
+ "kaori-http",
+ "kaori-module",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
+]
+
+[[package]]
+name = "kaori-module"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "kaori-auth",
+ "kaori-core",
+ "kaori-db",
+ "kaori-http",
+ "kaori-infra",
+ "regex",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "tower",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
+]
+
+[[package]]
 name = "kaori-server"
 version = "0.1.0"
 dependencies = [
@@ -921,6 +963,8 @@ dependencies = [
  "kaori-db",
  "kaori-http",
  "kaori-infra",
+ "kaori-mod-sample",
+ "kaori-module",
  "serde",
  "serde_json",
  "sqlx",

@@ -54,7 +54,7 @@ Kaori là SaaS B2B dùng AI biến dữ liệu kinh doanh thành quyết định
 | Migration | 148 |
 | Endpoint API | 322 |
 | Knob cấu hình | 69 |
-| Mục trong sổ phiên bản | 217 |
+| Mục trong sổ phiên bản | 216 |
 ## Hiện trạng theo phân hệ
 
 | Phân hệ | Tên | Yêu cầu: Đã có | Yêu cầu: Một phần | Yêu cầu: Chưa có | Yêu cầu: Hoãn | Màn hình: đã nối API | Nối một phần | Bản dựng tĩnh |
@@ -144,7 +144,7 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
 | [SEC](SEC.md) | An ninh | An ninh | 0.5.0 | Đang duyệt |
-| [VERSIONS](VERSIONS.md) | Phiên bản ngôn ngữ, công cụ và thư viện | An ninh | 0.5.0 | Đang duyệt |
+| [VERSIONS](VERSIONS.md) | Phiên bản ngôn ngữ, công cụ và thư viện | An ninh | 0.7.0 | Đang duyệt |
 | [VULN](VULN.md) | Danh mục lỗ hổng theo lớp tấn công | An ninh | 0.2.0 | Đang duyệt |
 | [ROLLOUT](ROLLOUT.md) | Kế hoạch triển khai theo vòng | Hướng dẫn vận hành | 0.1.0 | Đang duyệt |
 | [AGENT-OPS](AGENT-OPS.md) | Quy tắc làm việc cho agent AI viết mã | Hướng dẫn | 0.2.0 | Đang duyệt |

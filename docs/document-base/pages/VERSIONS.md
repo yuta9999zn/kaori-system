@@ -2,11 +2,11 @@
 code: VERSIONS
 title: "Phiên bản ngôn ngữ, công cụ và thư viện"
 doc_type: security
-version: 0.5.0
+version: 0.7.0
 status: in_review
 updated: 2026-11-24
 source: docs/source/pages/ops/VERSIONS.md
-hash: sha256:4a8c6ae9b3adb2c73fa661ad22b196c04b0e9a5ae394b5b0e2852f42164f4ea9
+hash: sha256:50a101641f80209de844f89f04147a89cb023e8b020629fb5451aba5eb0c93d1
 ---
 
 # Phiên bản ngôn ngữ, công cụ và thư viện
@@ -32,11 +32,11 @@ Mức ghim của mỗi mục:
 | Hệ | Mục khai trực tiếp | Gói trong tệp khoá (cả gián tiếp) | Ghim đúng bản | Tệp khoá giữ | Ghim một phần | Không ghim |
 |---|---|---|---|---|---|---|
 | Rust (Cargo) | ngôn ngữ, nền chạy 1, thư viện 20 | 238 | 1 | 20 | 0 | 0 |
-| JavaScript/TypeScript (npm) | thư viện 35 | 372 | 3 | 32 | 0 | 0 |
+| JavaScript/TypeScript (npm) | thư viện 34 | 364 | 3 | 31 | 0 | 0 |
 | Python (pip) | thư viện 117 | — | 117 | 0 | 0 | 0 |
 | Docker | ảnh container 23 | — | 5 | 0 | 15 | 3 |
 | GitHub Actions | github actions 15, ngôn ngữ, nền chạy 6 | — | 0 | 0 | 20 | 1 |
-| **Tổng** | 217 mục | 610 | **126** | **52** | **35** | **4** |
+| **Tổng** | 216 mục | 602 | **126** | **51** | **35** | **4** |
 
 
 ## 2. Ngôn ngữ
@@ -185,7 +185,7 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 
 ### 6.2 Frontend và kiểm thử đầu cuối (npm)
 
-#### `frontend/package.json` (34)
+#### `frontend/package.json` (33)
 
 | Thư viện | Khai báo | Bản đang dùng | Ghim | Dùng khi | Ghi chú |
 |---|---|---|---|---|---|
@@ -198,27 +198,26 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 | `@radix-ui/react-tabs` | `^1.1.13` | `1.1.13` | Tệp khoá giữ | chạy |  |
 | `@tanstack/react-query` | `^5.100.14` | `5.100.14` | Tệp khoá giữ | chạy |  |
 | `@types/qrcode` | `^1.5.6` | `1.5.6` | Tệp khoá giữ | chạy |  |
-| `axios` | `^1.16.1` | `1.16.1` | Tệp khoá giữ | chạy |  |
+| `axios` | `^1.21.1` | `1.21.1` | Tệp khoá giữ | chạy |  |
 | `axios-retry` | `^4.5.0` | `4.5.0` | Tệp khoá giữ | chạy |  |
 | `bpmn-auto-layout` | `^1.3.0` | `1.3.0` | Tệp khoá giữ | chạy |  |
 | `bpmn-js` | `^18.16.1` | `18.16.1` | Tệp khoá giữ | chạy |  |
 | `clsx` | `^2.1.1` | `2.1.1` | Tệp khoá giữ | chạy |  |
 | `lucide-react` | `^1.17.0` | `1.17.0` | Tệp khoá giữ | chạy |  |
-| `next` | `16.2.6` | `16.2.6` | Ghim đúng bản | chạy |  |
+| `next` | `16.4.6` | `16.4.6` | Ghim đúng bản | chạy |  |
 | `next-themes` | `^0.4.6` | `0.4.6` | Tệp khoá giữ | chạy |  |
 | `qrcode` | `^1.5.4` | `1.5.4` | Tệp khoá giữ | chạy |  |
-| `react` | `19.2.6` | `19.2.6` | Ghim đúng bản | chạy |  |
-| `react-dom` | `19.2.6` | `19.2.6` | Ghim đúng bản | chạy |  |
+| `react` | `19.3.1` | `19.3.1` | Ghim đúng bản | chạy |  |
+| `react-dom` | `19.3.1` | `19.3.1` | Ghim đúng bản | chạy |  |
 | `react-dropzone` | `^15.0.0` | `15.0.0` | Tệp khoá giữ | chạy |  |
 | `react-is` | `^19.2.6` | `19.2.6` | Tệp khoá giữ | chạy |  |
 | `recharts` | `^3.8.1` | `3.8.1` | Tệp khoá giữ | chạy |  |
 | `tailwind-merge` | `^3.6.0` | `3.6.0` | Tệp khoá giữ | chạy |  |
-| `xlsx` | `^0.18.5` | `0.18.5` | Tệp khoá giữ | chạy |  |
 | `zustand` | `^5.0.14` | `5.0.14` | Tệp khoá giữ | chạy |  |
 | `@tailwindcss/postcss` | `^4` | `4.3.0` | Tệp khoá giữ | phát triển |  |
 | `@types/node` | `^25` | `25.9.1` | Tệp khoá giữ | phát triển |  |
-| `@types/react` | `^19` | `19.2.15` | Tệp khoá giữ | phát triển |  |
-| `@types/react-dom` | `^19` | `19.2.3` | Tệp khoá giữ | phát triển |  |
+| `@types/react` | `^19.3.0` | `19.3.0` | Tệp khoá giữ | phát triển |  |
+| `@types/react-dom` | `^19.3.0` | `19.3.0` | Tệp khoá giữ | phát triển |  |
 | `msw` | `^2.14.6` | `2.14.6` | Tệp khoá giữ | phát triển |  |
 | `openapi-typescript` | `^7.13.0` | `7.13.0` | Tệp khoá giữ | phát triển |  |
 | `tailwindcss` | `^4` | `4.3.0` | Tệp khoá giữ | phát triển |  |
@@ -459,7 +458,8 @@ Mỗi dòng là một lần `kdocs sync` có phiên bản đổi. "Bản ghi tà
 
 | Lúc | Người thực hiện | Lý do | Bản ghi tài liệu | Thay đổi |
 |---|---|---|---|---|
-| 2026-11-24 08:22 | Kaori | Vá bảo mật Python: OTel 1.45.2/0.66b2 cả bộ, cryptography 50.0.0, pyarrow 23.0.1, pypdf 6.21.4, scikit-learn 1.5.0, aiosmtplib 5.1.2, pydantic-settings 2.14.2, python-dotenv 1.2.2, python-multipart 0.0.31, requests 2.34.2 | CHG-0030 | python-dotenv (requirements.txt): 1.0.1 → 1.2.2<br>requests (requirements.txt): 2.31.0 → 2.34.2<br>cryptography (services/ai-orchestrator/requirements.txt): 48.0.0 → 50.0.0<br>opentelemetry-api (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-exporter-otlp-proto-http (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-instrumentation-aiokafka (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-asyncpg (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-fastapi (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-httpx (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-sdk (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-api (services/data-pipeline/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-exporter-otlp-proto-http (services/data-pipeline/requirements.txt): 1.28.2 → 1.45.2<br>… và 26 mục nữa |
+| 2026-11-24 08:30 | Kaori | Vá bảo mật Python: OTel 1.45.2/0.66b2 cả bộ, cryptography 50.0.0, pyarrow 23.0.1, pypdf 6.21.4, scikit-learn 1.5.0, aiosmtplib 5.1.2, pydantic-settings 2.14.2, python-dotenv 1.2.2, python-multipart 0.0.31, requests 2.34.2 (gộp sau vá npm) | CHG-0032 | python-dotenv (requirements.txt): 1.0.1 → 1.2.2<br>requests (requirements.txt): 2.31.0 → 2.34.2<br>cryptography (services/ai-orchestrator/requirements.txt): 48.0.0 → 50.0.0<br>opentelemetry-api (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-exporter-otlp-proto-http (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-instrumentation-aiokafka (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-asyncpg (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-fastapi (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-httpx (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-sdk (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-api (services/data-pipeline/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-exporter-otlp-proto-http (services/data-pipeline/requirements.txt): 1.28.2 → 1.45.2<br>… và 26 mục nữa |
+| 2026-11-24 08:23 | Kaori | Vá bảo mật frontend: Next.js 16.4.6, React 19.3.1, axios 1.20+, sửa phụ thuộc gián tiếp; gỡ xlsx (không có bản vá) cùng mã chết lib/parse-spreadsheet.ts | CHG-0030 | @types/react (frontend/package.json): 19.2.15 → 19.3.0<br>@types/react-dom (frontend/package.json): 19.2.3 → 19.3.0<br>axios (frontend/package.json): 1.16.1 → 1.21.1<br>next (frontend/package.json): 16.2.6 → 16.4.6<br>react (frontend/package.json): 19.2.6 → 19.3.1<br>react-dom (frontend/package.json): 19.2.6 → 19.3.1<br>xlsx (frontend/package.json): gỡ |
 | 2026-11-23 23:07 | Kaori | Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git | CHG-0025 | confluentinc/cp-kafka (docker-compose.yml): gỡ<br>confluentinc/cp-zookeeper (docker-compose.yml): gỡ<br>danielqsj/kafka-exporter (docker-compose.yml): gỡ<br>provectuslabs/kafka-ui (docker-compose.yml): gỡ<br>swaggerapi/swagger-ui (docker-compose.yml): gỡ<br>eclipse-temurin (services/api-gateway/Dockerfile): gỡ<br>maven (services/api-gateway/Dockerfile): gỡ<br>eclipse-temurin (services/auth-service/Dockerfile): gỡ<br>Java (CI) (.github/workflows/ci.yml): gỡ<br>actions/setup-java (.github/workflows/ci.yml): gỡ<br>actions/upload-artifact (.github/workflows/ci.yml): gỡ<br>Java (CI) (.github/workflows/docker-smoke.yml): gỡ<br>… và 44 mục nữa |
 | 2026-11-23 23:02 | Kaori | VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án | CHG-0023 | mốc đầu tiên: 273 mục |
 

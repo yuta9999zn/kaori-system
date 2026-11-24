@@ -240,4 +240,17 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `JOB.TIMEOUT` | `timeout` | Người xử lý chạy quá thời hạn của worker |
 | `JOB.LEASE_EXPIRED` | (chỉ trong lý do của hàng đợi lỗi) | Worker giữ việc ở lần thử cuối rồi không báo kết quả (tiến trình chết) |
 | `AUTH.RATE_LIMITED` | `rate_limited` (429) | Một địa chỉ IP gửi quá nhiều request tới đăng nhập, MFA, làm mới token hoặc nhận lời mời; có `Retry-After` |
+| `HTTP.INVALID_BODY` | `validation` (400) | Thân request không phải JSON đúng dạng (sai kiểu trường, thiếu trường bắt buộc, trường lạ) |
+| `HTTP.ROUTE_NOT_FOUND` | `not_found` (404) | Không có route này |
+| `HTTP.METHOD_NOT_ALLOWED` | `validation` (405) | Route không nhận phương thức đã dùng |
+| `HTTP.TIMEOUT` | `timeout` | Request chạy quá `KAORI_REQUEST_TIMEOUT_S` |
+| `VALIDATION.INVALID_FIELD` | `validation` (422) | Một hay nhiều trường sai; danh sách trường nằm trong `errors` |
+| `DB.DUPLICATE` | `conflict` (409) | Trùng khoá duy nhất (Postgres 23505) |
+| `DB.REFERENCE` | `conflict` (409) | Vi phạm khoá ngoại (23503) |
+| `DB.CONSTRAINT` | `validation` (422) | Vi phạm ràng buộc kiểm tra (23514) |
+| `DB.NOT_FOUND` | `not_found` (404) | Câu lệnh đòi một dòng mà không có |
+| `DB.RETRY` | `unavailable` (503, `Retry-After: 1`) | Xung đột tuần tự hoá hoặc khoá chết; thử lại |
+| `DB.TIMEOUT` | `timeout` | Câu lệnh quá thời hạn (57014) |
+| `DB.UNAVAILABLE` | `unavailable` (503, `Retry-After: 2`) | Cơ sở dữ liệu tắt, đang khởi động, hết kết nối, mất kết nối |
+| `INTERNAL.UNEXPECTED` | `internal` (500) | Lỗi không lường trước; chi tiết chỉ có trong log, tra bằng `error_id` |
 | `HTTP.INVALID_PATH`, `HTTP.INVALID_QUERY` | `validation` (400) | Tham số trên đường dẫn hoặc truy vấn sai kiểu; dùng `ApiPath`, `ApiQuery` của `kaori-http` |

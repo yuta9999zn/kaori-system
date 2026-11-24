@@ -1,0 +1,30 @@
+[package]
+name = "kaori-mod-sample"
+description = "Module mẫu của bộ dựng module (BASE B5): danh sách mục có tên, ghi chú, trạng thái. Là khuôn cho `tools/new-module`."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum.workspace = true
+chrono = { workspace = true, features = ["serde"] }
+kaori-auth = { path = "../../crates/kaori-auth" }
+kaori-core = { path = "../../crates/kaori-core" }
+kaori-db = { path = "../../crates/kaori-db" }
+kaori-http = { path = "../../crates/kaori-http" }
+kaori-module = { path = "../../crates/kaori-module" }
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+utoipa.workspace = true
+utoipa-axum.workspace = true
+uuid = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+kaori-module = { path = "../../crates/kaori-module", features = ["testkit"] }
+tokio.workspace = true
+
+[lints]
+workspace = true

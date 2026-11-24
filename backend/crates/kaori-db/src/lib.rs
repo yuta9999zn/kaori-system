@@ -55,18 +55,108 @@ use uuid::Uuid;
 pub const NIL_TENANT: Uuid = Uuid::nil();
 
 pub use queue::PgQueue;
+/// Bộ chạy migration; module khai `sqlx::migrate!`, tiến trình ghép bằng [`migrator`].
+pub use sqlx::migrate::Migrator;
 
 /// Mọi migration của hệ thống mới (`backend/migrations/`), nhúng vào chương trình
 /// lúc biên dịch. Chạy bằng tài khoản chủ (có quyền DDL), không bằng tài khoản ứng dụng.
 pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
 
-/// Chạy các migration còn thiếu. Gọi từ lệnh `kaori-server migrate`, trước khi
-/// bản mới nhận request; chạy lại nhiều lần không sao.
-pub async fn migrate(owner_url: &str) -> Result<(), Problem> {
+/// Số hiệu nhỏ nhất của migration module: dạng thời điểm `YYYYMMDDhhmmss`
+/// (14 chữ số), luôn chạy sau migration của nền (`0152`, `0153`…).
+pub const MODULE_MIGRATION_MIN: i64 = 10_000_000_000_000;
+
+/// Bộ chạy gồm migration của nền ([`MIGRATOR`]) và của các module, xếp theo
+/// số hiệu. Số hiệu trùng nhau, hay migration module có số hiệu dạng của nền,
+/// là lỗi lắp ráp: trả lỗi `internal`, tiến trình không khởi động.
+pub async fn migrator(modules: &[&'static sqlx::migrate::Migrator]) -> Result<sqlx::migrate::Migrator, Problem> {
+    let mut all: Vec<sqlx::migrate::Migration> = MIGRATOR.iter().cloned().collect();
+    for m in modules {
+        if let Some(bad) = m.iter().find(|x| x.version < MODULE_MIGRATION_MIN) {
+            return Err(Problem::internal_msg(format!(
+                "migration module {} `{}` phải đánh số dạng YYYYMMDDhhmmss",
+                bad.version, bad.description
+            )));
+        }
+        all.extend(m.iter().cloned());
+    }
+    all.sort_by_key(|m| m.version);
+    if let Some(w) = all.windows(2).find(|w| w[0].version == w[1].version) {
+        return Err(Problem::internal_msg(format!(
+            "hai migration cùng số hiệu {}: `{}` và `{}`",
+            w[0].version, w[0].description, w[1].description
+        )));
+    }
+    sqlx::migrate::Migrator::new(Source(all))
+        .await
+        .map_err(|e| Problem::internal_msg(format!("dựng bộ chạy migration: {e}")))
+}
+
+/// Nguồn migration đã nạp sẵn trong bộ nhớ (nhúng lúc biên dịch).
+#[derive(Debug)]
+struct Source(Vec<sqlx::migrate::Migration>);
+
+impl<'s> sqlx::migrate::MigrationSource<'s> for Source {
+    fn resolve(
+        self,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<Output = Result<Vec<sqlx::migrate::Migration>, sqlx::error::BoxDynError>>
+                + Send
+                + 's,
+        >,
+    > {
+        Box::pin(async move { Ok(self.0) })
+    }
+}
+
+/// Chạy các migration còn thiếu của `migrator` (dựng bằng [`migrator`]). Gọi từ
+/// lệnh `kaori-server migrate`, trước khi bản mới nhận request; chạy lại nhiều
+/// lần không sao.
+///
+/// Migration đã chạy mà không còn trong `migrator`:
+/// - của nền (số hiệu dưới [`MODULE_MIGRATION_MIN`]): lỗi, mã nền không được xoá migration;
+/// - của module: lỗi, trừ khi số hiệu nằm trong `retired`, danh sách module đã
+///   gỡ có chủ ý (`kaori-server`: `RETIRED_MODULE_MIGRATIONS`). Bảng của module
+///   đã gỡ vẫn còn; dọn bằng migration của nền nếu cần.
+///
+/// Trên cơ sở dữ liệu đang chạy, migration nền thêm sau sẽ chạy SAU migration
+/// module đã có (sqlx không xếp lại thứ tự): migration nền không được xoá hay
+/// đổi chữ ký hàm, bảng mà migration module dựa vào.
+pub async fn migrate(owner_url: &str, mut migrator: sqlx::migrate::Migrator, retired: &[i64]) -> Result<(), Problem> {
+    let known: std::collections::HashSet<i64> = migrator.iter().map(|m| m.version).collect();
+    if let Some(v) = retired.iter().find(|v| known.contains(v)) {
+        return Err(Problem::internal_msg(format!(
+            "migration {v} vừa nằm trong danh sách module đã gỡ vừa còn trong bộ chạy"
+        )));
+    }
     let mut conn = <sqlx::PgConnection as sqlx::Connection>::connect(owner_url)
         .await
         .map_err(map_error)?;
-    MIGRATOR
+    let exists: bool = sqlx::query_scalar("SELECT to_regclass('_sqlx_migrations') IS NOT NULL")
+        .fetch_one(&mut conn)
+        .await
+        .map_err(map_error)?;
+    if exists {
+        let applied: Vec<i64> = sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE success")
+            .fetch_all(&mut conn)
+            .await
+            .map_err(map_error)?;
+        for v in applied.into_iter().filter(|v| !known.contains(v)) {
+            if v < MODULE_MIGRATION_MIN {
+                return Err(Problem::internal_msg(format!(
+                    "migration nền {v} đã chạy nhưng không còn trong mã"
+                )));
+            }
+            if !retired.contains(&v) {
+                return Err(Problem::internal_msg(format!(
+                    "migration module {v} đã chạy nhưng không module nào đăng ký nó; nếu đã gỡ module có chủ ý,                      khai số hiệu này trong RETIRED_MODULE_MIGRATIONS (kaori-server/src/modules.rs)"
+                )));
+            }
+        }
+    }
+    migrator.set_ignore_missing(true);
+    migrator
         .run(&mut conn)
         .await
         .map_err(|e| Problem::internal_msg(format!("migration thất bại: {e}")))?;
@@ -297,6 +387,16 @@ impl Db {
     /// Mở giao dịch đọc được nhiều tenant. `reason` là hằng số mô tả việc,
     /// ví dụ `"watchdog.sweep"`, ghi vào log để truy được ai đọc xuyên tenant
     /// và vì sao; không đưa dữ liệu của request vào đây.
+    /// Bản sao chỉ mở được `TenantTx`: không có kho quản trị, nên mọi đường
+    /// xuyên tenant bên trong crate (`admin_tx`, `PgQueue`) đều trả lỗi. Trao
+    /// cho code không được phép đọc xuyên tenant, ví dụ module nghiệp vụ (B5).
+    pub fn tenant_only(&self) -> Db {
+        Db {
+            pool: self.pool.clone(),
+            admin_pool: None,
+        }
+    }
+
     pub async fn admin(&self, _grant: &AdminGrant, reason: &'static str) -> Result<AdminTx, Problem> {
         self.admin_tx(reason, true).await
     }
@@ -425,6 +525,7 @@ impl AdminTx {
 /// | 23505 trùng khoá duy nhất | conflict | `DB.DUPLICATE` |
 /// | 23503 vi phạm khoá ngoại | conflict | `DB.REFERENCE` |
 /// | 23514 vi phạm ràng buộc kiểm tra | validation | `DB.CONSTRAINT` |
+/// | 22021 chuỗi có byte không hợp lệ (ví dụ NUL), 22P05 ký tự không chuyển mã được | validation | `DB.INVALID_TEXT` |
 /// | 40001 xung đột tuần tự hoá, 40P01 khoá chết | unavailable, thử lại sau 1 giây | `DB.RETRY` |
 /// | 57P01–57P03 máy chủ tắt hoặc đang khởi động, 53300 hết kết nối, 08xxx mất kết nối | unavailable, thử lại sau 2 giây | `DB.UNAVAILABLE` |
 /// | 57014 câu lệnh quá thời hạn | timeout | `DB.TIMEOUT` |
@@ -450,6 +551,9 @@ pub fn map_error(err: sqlx::Error) -> Problem {
                     "Dữ liệu đang được tham chiếu hoặc tham chiếu tới dữ liệu không tồn tại.",
                 ),
                 "23514" => Problem::validation("DB.CONSTRAINT", "Dữ liệu không thoả ràng buộc."),
+                // Dữ liệu người dùng gửi có ký tự Postgres không lưu được (NUL...):
+                // lỗi của người gọi, không phải 500.
+                "22021" | "22P05" => Problem::validation("DB.INVALID_TEXT", "Dữ liệu có ký tự không hợp lệ."),
                 "40001" | "40P01" => {
                     Problem::unavailable("DB.RETRY", "Thao tác bị xung đột với thao tác khác. Vui lòng thử lại.")
                         .with_retry_after(1)

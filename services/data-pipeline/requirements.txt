@@ -1,8 +1,8 @@
 fastapi==0.111.0
 uvicorn[standard]==0.48.0
-python-multipart==0.0.30
+python-multipart==0.0.31
 pydantic==2.13.4
-pydantic-settings==2.14.0
+pydantic-settings==2.14.2
 
 # Database
 asyncpg==0.31.0
@@ -17,8 +17,8 @@ redis[hiredis]==5.0.4
 # File parsing (reuse existing deps)
 pandas==2.2.2
 # W3 — tải Silver/Gold ra Parquet (data_plane/export.py). pandas 2.2.2
-# KHÔNG kéo pyarrow theo; 17.0.0 là bản ổn định cùng numpy 1.26.4.
-pyarrow==17.0.0
+# KHÔNG kéo pyarrow theo. 23.0.1: vá lỗ hổng mức high của 17.x; chạy được cùng numpy 1.26.4.
+pyarrow==23.0.1
 openpyxl==3.1.5
 xlrd==2.0.1
 odfpy==1.4.1
@@ -26,7 +26,7 @@ python-magic==0.4.27
 
 # Data processing
 numpy==1.26.4
-scikit-learn==1.4.2
+scikit-learn==1.5.0
 scipy==1.13.0
 
 # Text processing (multilang)
@@ -38,19 +38,19 @@ unicodedata2==15.1.0
 httpx==0.28.1
 
 # Utilities
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 structlog==24.1.0
 prometheus-fastapi-instrumentator==7.1.0
 
 # Phase 2 #2/#5 — distributed tracing (mirrored across all 4 Python
 # services so trace context propagates through the Kafka outbox hop).
-opentelemetry-api==1.28.2
-opentelemetry-sdk==1.28.2
-opentelemetry-exporter-otlp-proto-http==1.28.2
-opentelemetry-instrumentation-fastapi==0.49b2
-opentelemetry-instrumentation-asyncpg==0.49b2
-opentelemetry-instrumentation-aiokafka==0.49b2
-opentelemetry-instrumentation-httpx==0.49b2
+opentelemetry-api==1.45.2
+opentelemetry-sdk==1.45.2
+opentelemetry-exporter-otlp-proto-http==1.45.2
+opentelemetry-instrumentation-fastapi==0.66b2
+opentelemetry-instrumentation-asyncpg==0.66b2
+opentelemetry-instrumentation-aiokafka==0.66b2
+opentelemetry-instrumentation-httpx==0.66b2
 
 # Phase 2 #7 (B3 PR #6) — circuit breaker, mirrored from ai-orchestrator
 # so the shared/circuit_breaker.py helper is available to data-pipeline
@@ -65,7 +65,7 @@ jsonschema==4.26.0
 # Python, MIT/BSD; OCR (scanned PDFs / images) deferred to Phase 2 when
 # the Qwen2-VL llm-gateway adapter lands. Both libs are read-only on
 # the source bytes — no network calls.
-pypdf==6.12.2
+pypdf==6.21.4
 python-docx==1.2.0
 # 2026-05-18 Pattern 3 (MinerU borrow) — pdfplumber adds table
 # extraction. pypdf alone returns plain text per page with no layout

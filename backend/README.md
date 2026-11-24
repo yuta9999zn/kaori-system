@@ -12,7 +12,9 @@ Hiện có lát S0 và nền dựng module tới bước B2 (trang `BASE`):
 | `kaori-http` | Lớp HTTP dùng chung cho mọi module: lớp cửa vào (request_id, trace_id, log truy cập, bắt panic, quá hạn), `ApiResult`, `ApiJson` |
 | `kaori-auth` | Đăng nhập (argon2id), JWT EdDSA, refresh xoay vòng có phát hiện dùng lại, đăng xuất, MFA TOTP, đổi pháp nhân, đồng ý chính sách (SRS-CONSENT); bộ trích `Auth`, `PlatformAuth`, `ActiveSession`, `AnySession`; quyền khai báo bằng hằng `Permission` |
 | `kaori-admin` | Quản trị nền tảng `/platform/*` (workspace, pháp nhân, chi nhánh, phòng ban, mời người dùng và nhân viên, gán nhân viên vào workspace, đặt lại mật khẩu, phát hành chính sách) và quản trị tổ chức `/org/*` (mời, danh sách, thu hồi quyền) |
-| `kaori-server` | Tiến trình: chọn bộ nối, ghép router, `GET /health`, `GET /ready`; dưới `/api/v1`: `GET /openapi.json` (công khai), `GET /platform/openapi.json` (nhân viên Kaori), route `/auth/*`, `/platform/*`, `/org/*`; lệnh `migrate`, `gen-secrets`, `bootstrap-admin`, `openapi` |
+| `kaori-module` | Bộ dựng module (BASE mục 10): trait `Module`, sổ đăng ký `Registry` (kiểm quy ước, ghép route, đặc tả, quyền, migration), `ModuleState` không có `AdminGrant`; feature `testkit` cho kiểm thử của module |
+| `modules/sample` | Module mẫu `kaori-mod-sample`: `/sample/items` CRUD, khuôn cho `tools/new-module` |
+| `kaori-server` | Tiến trình: chọn bộ nối, ghép router, sổ đăng ký module (`src/modules.rs`), `GET /api/v1/org/permissions`, `GET /health`, `GET /ready`; dưới `/api/v1`: `GET /openapi.json` (công khai), `GET /platform/openapi.json` (nhân viên Kaori), route `/auth/*`, `/platform/*`, `/org/*`; lệnh `migrate`, `gen-secrets`, `bootstrap-admin`, `openapi` |
 
 ```text
 cargo test --workspace

@@ -122,6 +122,21 @@ impl Permission {
     }
 }
 
+/// Một quyền kèm tên hiển thị, cho danh mục quyền (`GET /api/v1/org/permissions`)
+/// và trang phân quyền. Module khai trong `Module::permissions()`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PermissionDoc {
+    pub permission: Permission,
+    /// Tên tiếng Việt người quản lý đọc được, ví dụ "Xem danh sách hoá đơn".
+    pub title: &'static str,
+}
+
+impl PermissionDoc {
+    pub const fn new(permission: Permission, title: &'static str) -> Self {
+        PermissionDoc { permission, title }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

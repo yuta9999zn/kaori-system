@@ -260,6 +260,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/org/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh mục quyền của nền và của các module, kèm quyền nào vai của người gọi
+         *     đang có (trang phân quyền, menu theo quyền).
+         */
+        get: operations["org_list_permissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/org/users": {
         parameters: {
             query?: never;
@@ -551,6 +571,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sample/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách mục của pháp nhân đang làm việc, mới nhất trước (`sample.read`). */
+        get: operations["sample_list_items"];
+        put?: never;
+        /** Tạo mục (`sample.write`). */
+        post: operations["sample_create_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sample/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một mục (`sample.read`). */
+        get: operations["sample_get_item"];
+        put?: never;
+        post?: never;
+        /** Xoá một mục (`sample.write`). */
+        delete: operations["sample_delete_item"];
+        options?: never;
+        head?: never;
+        /** Sửa một mục (`sample.write`). */
+        patch: operations["sample_update_item"];
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -816,6 +873,24 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_SampleItem: {
+            /** @description Một mục. */
+            data: {
+                /** Format: date-time */
+                created_at: string;
+                /** Format: uuid */
+                created_by: string;
+                /** Format: uuid */
+                id: string;
+                name: string;
+                note?: string | null;
+                status: components["schemas"]["SampleStatus"];
+                /** Format: date-time */
+                updated_at: string;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
         Envelope_SessionTokens: {
             /** @description Kết quả đăng nhập thành công hoặc làm mới token. */
             data: {
@@ -837,6 +912,19 @@ export interface components {
                 refresh_token: string;
                 token_type: string;
             };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_Vec_PermissionView: {
+            data: {
+                code: string;
+                /** @description Vai của người gọi ở pháp nhân đang làm việc có quyền này. */
+                granted: boolean;
+                /** @description `org` cho quyền của nền, tên module cho quyền của module. */
+                module: string;
+                roles: components["schemas"]["Role"][];
+                title: string;
+            }[];
             meta: components["schemas"]["Meta"];
         };
         /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
@@ -1110,6 +1198,23 @@ export interface components {
             meta: components["schemas"]["PageMeta"];
         };
         /** @description Một trang danh sách: các dòng ở `data`, con trỏ trang sau ở `meta.next_cursor`. */
+        Paged_SampleItem: {
+            data: {
+                /** Format: date-time */
+                created_at: string;
+                /** Format: uuid */
+                created_by: string;
+                /** Format: uuid */
+                id: string;
+                name: string;
+                note?: string | null;
+                status: components["schemas"]["SampleStatus"];
+                /** Format: date-time */
+                updated_at: string;
+            }[];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** @description Một trang danh sách: các dòng ở `data`, con trỏ trang sau ở `meta.next_cursor`. */
         Paged_Workspace: {
             data: {
                 /** Format: date-time */
@@ -1125,6 +1230,16 @@ export interface components {
         PendingPolicies: {
             pending_policies: components["schemas"]["PolicyVersion"][];
             policy_consent_required: boolean;
+        };
+        /** @description Một quyền trong danh mục. */
+        PermissionView: {
+            code: string;
+            /** @description Vai của người gọi ở pháp nhân đang làm việc có quyền này. */
+            granted: boolean;
+            /** @description `org` cho quyền của nền, tên module cho quyền của module. */
+            module: string;
+            roles: components["schemas"]["Role"][];
+            title: string;
         };
         PlatformLoginBody: {
             email: string;
@@ -1215,6 +1330,42 @@ export interface components {
          * @enum {string}
          */
         Role: "MANAGER" | "OPERATOR" | "ANALYST" | "VIEWER";
+        /** @description Một mục. */
+        SampleItem: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            note?: string | null;
+            status: components["schemas"]["SampleStatus"];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * @description Thay đổi một mục: chỉ gửi trường cần đổi (ít nhất một); `note: null` để xoá
+         *     ghi chú. `name` và `status` không nhận `null`.
+         */
+        SampleItemChange: {
+            name?: string;
+            note?: string | null;
+            status?: components["schemas"]["SampleStatus"];
+        };
+        /** @description Mục mới. */
+        SampleNewItem: {
+            /** @description 1–200 ký tự. */
+            name: string;
+            /** @description Tối đa 2000 ký tự. */
+            note?: string | null;
+            status?: null | components["schemas"]["SampleStatus"];
+        };
+        /**
+         * @description Trạng thái của một mục.
+         * @enum {string}
+         */
+        SampleStatus: "open" | "done";
         /** @description Kết quả đăng nhập thành công hoặc làm mới token. */
         SessionTokens: {
             access_token: string;
@@ -1732,6 +1883,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_Invited"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    org_list_permissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Vec_PermissionView"];
                 };
             };
             /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
@@ -2408,6 +2588,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_Invited"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sample_list_items: {
+        parameters: {
+            query?: {
+                /** @description `meta.next_cursor` của trang trước; bỏ trống để lấy trang đầu. */
+                cursor?: string;
+                /** @description Số dòng một trang, mặc định 50. Giá trị ngoài 1–500 được kẹp về giới hạn gần nhất. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paged_SampleItem"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sample_create_item: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SampleNewItem"];
+            };
+        };
+        responses: {
+            /** @description Đã tạo */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SampleItem"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sample_get_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Mã mục */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SampleItem"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sample_delete_item: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Mã mục */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xoá */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sample_update_item: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Mã mục */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SampleItemChange"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SampleItem"];
                 };
             };
             /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */

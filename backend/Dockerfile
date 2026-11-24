@@ -7,6 +7,9 @@ ENV KAORI_GIT_SHA=$KAORI_GIT_SHA
 WORKDIR /src
 COPY Cargo.toml Cargo.lock rustfmt.toml ./
 COPY crates ./crates
+# Migration được nhúng lúc biên dịch (`sqlx::migrate!`): nền và từng module.
+COPY migrations ./migrations
+COPY modules ./modules
 RUN cargo build --release --locked -p kaori-server
 
 FROM debian:bookworm-slim

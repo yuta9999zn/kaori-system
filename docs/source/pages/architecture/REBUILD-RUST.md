@@ -70,6 +70,7 @@ flowchart TB
 | `kaori-core` | `shared/` ở mỗi service | Cấu hình, lỗi RFC 7807, UUIDv7 và ULID, ngữ cảnh tenant, đo đạc |
 | `kaori-db` | `shared/db.py`, `RlsBypassHelper` | Connection pool; **cách duy nhất** để lấy kết nối là `TenantTx` hoặc `AdminTx`. Chưa có |
 | `kaori-infra` | MinIO, Kafka, Vault ở hệ thống cũ | Cổng hạ tầng (hàng đợi việc, kho tệp, kho bí mật) và bộ nối; vòng chạy của vai `worker`. Đã viết ở PR #461 |
+| `kaori-module` | — | Bộ dựng module: trait `Module`, sổ đăng ký, `testkit` ([[page:BASE]] mục 10). Module nghiệp vụ nằm ở `backend/modules/<tên>` |
 | `kaori-auth` | auth-service, phần JWT của api-gateway | Đăng nhập, refresh, MFA, SSO, phiên, RBAC |
 | `kaori-platform` | phần admin của auth-service | Workspace, admin nền tảng, khoá kích hoạt, billing |
 | `kaori-enterprise` | phần doanh nghiệp của auth-service và ai-orchestrator | Người dùng, cài đặt, gói cước, phòng ban, khách hàng, nhà cung cấp |

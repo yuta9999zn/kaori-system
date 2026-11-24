@@ -117,7 +117,8 @@ fn business_writes_need_an_idempotency_key_and_auth_routes_do_not() {
     let spec = spec();
     for (m, p, op) in operations(&spec) {
         let key = params(&op, "header").into_iter().find(|(n, _)| n == "Idempotency-Key");
-        let business = p.starts_with("/api/v1/platform/") || p.starts_with("/api/v1/org/");
+        // Mọi route dưới /api/v1 trừ /auth: nền (/platform, /org) và module (B5).
+        let business = p.starts_with("/api/v1/") && !p.starts_with("/api/v1/auth/");
         match (m.as_str(), business) {
             ("POST", true) => assert_eq!(key, Some(("Idempotency-Key".into(), true)), "{m} {p}: POST nghiệp vụ"),
             ("PUT" | "PATCH" | "DELETE", true) => assert!(key.is_some(), "{m} {p}"),

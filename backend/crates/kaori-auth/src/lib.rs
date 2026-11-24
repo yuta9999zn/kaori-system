@@ -27,7 +27,7 @@ pub mod totp;
 
 pub use extract::{ActiveSession, AnySession, Auth, AuthVerifier, Identity, PlatformAuth};
 pub use idempotency::Idempotency;
-pub use permission::{Permission, PlatformRole, Role};
+pub use permission::{Permission, PermissionDoc, PlatformRole, Role};
 pub use routes::Client;
 pub use routes::{openapi, router};
 pub use service::{AcceptOutcome, AuthConfig, AuthService, ClientInfo};

@@ -1,0 +1,161 @@
+# Stack Rust ở máy lập trình (BASE B7, tiêu chí N4): một lệnh dựng cả hệ.
+#
+#   docker compose -f docker-compose.kaori.yml up -d --build
+#   docker compose -f docker-compose.kaori.yml run --rm kaori-cli bootstrap-admin <email> "<tên>"
+#
+# Không có thành phần Java (BASE D11). Không gắn thư mục nào của repo vào
+# container: mọi thứ chép vào image lúc dựng (Docker Desktop trên một số máy
+# không gắn được ổ chứa repo). Bí mật ở đây CHỈ dùng cho máy lập trình
+# (`KAORI_ENV=local`); production đọc kho bí mật (K-18) và tiến trình từ chối
+# biến môi trường.
+#
+# Dữ liệu khởi tạo chỉ gồm văn bản chính sách (migration 0156) và SUPER_ADMIN
+# đầu tiên (lệnh bootstrap-admin ở trên); không có doanh nghiệp ảo.
+
+name: kaori-base
+
+x-kaori-image: &kaori-image
+  image: kaori-server:local
+  build:
+    context: ./backend
+    args:
+      KAORI_GIT_SHA: ${KAORI_GIT_SHA:-local}
+
+# Nạp khoá JWT và MFA do `kaori-secrets` sinh, rồi chạy `kaori-server <tham số>`.
+x-with-secrets: &with-secrets
+  entrypoint:
+    - /bin/sh
+    - -c
+    - set -a; . /run/kaori/secrets.env; set +a; exec /usr/local/bin/kaori-server "$$@"
+    - kaori-server
+
+x-db-secrets: &db-secrets
+  KAORI_ENV: local
+  KAORI_QUEUE: postgres
+  KAORI_SECRETS: env
+  KAORI_SECRET_DB_URL: postgresql://kaori_app:${KAORI_APP_DB_PASSWORD:-kaori-app-local}@kaori-db:5432/kaori
+  KAORI_SECRET_DB_ADMIN_URL: postgresql://kaori_admin_app:${KAORI_ADMIN_DB_PASSWORD:-kaori-admin-local}@kaori-db:5432/kaori
+
+services:
+  kaori-db:
+    build: ./backend/deploy/postgres
+    image: kaori-db:local
+    environment:
+      POSTGRES_USER: kaori_owner
+      POSTGRES_PASSWORD: ${KAORI_OWNER_DB_PASSWORD:-kaori-owner-local}
+      POSTGRES_DB: kaori
+      KAORI_APP_DB_PASSWORD: ${KAORI_APP_DB_PASSWORD:-kaori-app-local}
+      KAORI_ADMIN_DB_PASSWORD: ${KAORI_ADMIN_DB_PASSWORD:-kaori-admin-local}
+    volumes:
+      - kaori_pg:/var/lib/postgresql/data
+    ports:
+      # Cổng 5433 để không đụng Postgres của hệ cũ (docker-compose.yml, 5432).
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kaori_owner -d kaori"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Sinh khoá ký JWT và khoá MFA một lần, giữ trong volume để phiên đăng nhập
+  # sống qua lần khởi động lại. Xoá volume `kaori_secrets` thì mọi phiên hết hạn.
+  kaori-secrets:
+    <<: *kaori-image
+    user: "0:0"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        set -e; f=/run/kaori/secrets.env;
+        if [ ! -s "$$f" ]; then umask 077; /usr/local/bin/kaori-server gen-secrets > "$$f"; fi;
+        chown 10001 "$$f"
+    volumes:
+      - kaori_secrets:/run/kaori
+    restart: "no"
+
+  # Chạy migration (nền và module) bằng tài khoản chủ, một lần mỗi lần dựng.
+  kaori-migrate:
+    <<: *kaori-image
+    command: ["migrate"]
+    environment:
+      KAORI_ENV: local
+      KAORI_SECRETS: env
+      KAORI_SECRET_DB_MIGRATE_URL: postgresql://kaori_owner:${KAORI_OWNER_DB_PASSWORD:-kaori-owner-local}@kaori-db:5432/kaori
+    depends_on:
+      kaori-db:
+        condition: service_healthy
+    restart: "no"
+
+  kaori-api:
+    <<: [*kaori-image, *with-secrets]
+    environment:
+      <<: *db-secrets
+      KAORI_ROLE: api
+      # Giao diện chạy ở cổng 3000, gọi API ở cổng 8090: khác origin nên cần CORS.
+      KAORI_CORS_ORIGINS: ${KAORI_CORS_ORIGINS:-http://localhost:3000}
+    volumes:
+      - kaori_secrets:/run/kaori:ro
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      kaori-secrets:
+        condition: service_completed_successfully
+      kaori-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8090 && printf 'GET /ready HTTP/1.0\r\n\r\n' >&3 && grep -q ' 200 ' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  kaori-worker:
+    <<: [*kaori-image, *with-secrets]
+    environment:
+      <<: *db-secrets
+      KAORI_ROLE: worker
+    volumes:
+      - kaori_secrets:/run/kaori:ro
+    depends_on:
+      kaori-secrets:
+        condition: service_completed_successfully
+      kaori-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Lệnh quản trị một lần, ví dụ tạo SUPER_ADMIN đầu tiên:
+  #   docker compose -f docker-compose.kaori.yml run --rm kaori-cli bootstrap-admin <email> "<tên>"
+  # Token lời mời in ra terminal (không vào log); nhận ở POST /api/v1/auth/invitations/accept.
+  kaori-cli:
+    <<: [*kaori-image, *with-secrets]
+    profiles: ["tools"]
+    environment:
+      <<: *db-secrets
+    volumes:
+      - kaori_secrets:/run/kaori:ro
+    depends_on:
+      kaori-migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8090}
+    image: kaori-frontend:local
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8090}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      kaori-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  kaori_pg:
+  kaori_secrets:

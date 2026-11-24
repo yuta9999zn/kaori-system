@@ -2,11 +2,11 @@
 code: VERSIONS
 title: "Phiên bản ngôn ngữ, công cụ và thư viện"
 doc_type: security
-version: 0.4.0
+version: 0.5.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-11-24
 source: docs/source/pages/ops/VERSIONS.md
-hash: sha256:b09049ca64dbca6cedebce1eb9f7cb6dfe75f3f24983ac3c8e25efa133fe243b
+hash: sha256:4a8c6ae9b3adb2c73fa661ad22b196c04b0e9a5ae394b5b0e2852f42164f4ea9
 ---
 
 # Phiên bản ngôn ngữ, công cụ và thư viện
@@ -240,8 +240,8 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 | `openpyxl` | `==3.1.2` | `3.1.2` | Ghim đúng bản | chạy |  |
 | `pandas` | `==2.2.2` | `2.2.2` | Ghim đúng bản | chạy |  |
 | `psycopg2-binary` | `==2.9.9` | `2.9.9` | Ghim đúng bản | chạy |  |
-| `python-dotenv` | `==1.0.1` | `1.0.1` | Ghim đúng bản | chạy |  |
-| `requests` | `==2.31.0` | `2.31.0` | Ghim đúng bản | chạy |  |
+| `python-dotenv` | `==1.2.2` | `1.2.2` | Ghim đúng bản | chạy |  |
+| `requests` | `==2.34.2` | `2.34.2` | Ghim đúng bản | chạy |  |
 | `schedule` | `==1.2.1` | `1.2.1` | Ghim đúng bản | chạy |  |
 | `xlrd` | `==2.0.1` | `2.0.1` | Ghim đúng bản | chạy |  |
 
@@ -259,7 +259,7 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 | `aiokafka` | `==0.14.0` | `0.14.0` | Ghim đúng bản | chạy |  |
 | `asyncpg` | `==0.31.0` | `0.31.0` | Ghim đúng bản | chạy |  |
 | `bcrypt` | `==5.0.0` | `5.0.0` | Ghim đúng bản | chạy |  |
-| `cryptography` | `==48.0.0` | `48.0.0` | Ghim đúng bản | chạy |  |
+| `cryptography` | `==50.0.0` | `50.0.0` | Ghim đúng bản | chạy |  |
 | `email-validator` | `==2.3.0` | `2.3.0` | Ghim đúng bản | chạy |  |
 | `fastapi` | `==0.136.3` | `0.136.3` | Ghim đúng bản | chạy |  |
 | `httpx` | `==0.28.1` | `0.28.1` | Ghim đúng bản | chạy |  |
@@ -267,13 +267,13 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 | `jsonschema` | `==4.26.0` | `4.26.0` | Ghim đúng bản | chạy |  |
 | `neo4j` | `==5.25.0` | `5.25.0` | Ghim đúng bản | chạy |  |
 | `numpy` | `==1.26.4` | `1.26.4` | Ghim đúng bản | chạy |  |
-| `opentelemetry-api` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-exporter-otlp-proto-http` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-aiokafka` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-asyncpg` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-fastapi` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-httpx` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-sdk` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-api` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-exporter-otlp-proto-http` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-aiokafka` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-asyncpg` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-fastapi` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-httpx` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-sdk` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
 | `pandas` | `==2.2.2` | `2.2.2` | Ghim đúng bản | chạy |  |
 | `prometheus-fastapi-instrumentator` | `==7.1.0` | `7.1.0` | Ghim đúng bản | chạy |  |
 | `pybreaker` | `==1.4.1` | `1.4.1` | Ghim đúng bản | chạy |  |
@@ -300,28 +300,28 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 | `numpy` | `==1.26.4` | `1.26.4` | Ghim đúng bản | chạy |  |
 | `odfpy` | `==1.4.1` | `1.4.1` | Ghim đúng bản | chạy |  |
 | `openpyxl` | `==3.1.5` | `3.1.5` | Ghim đúng bản | chạy |  |
-| `opentelemetry-api` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-exporter-otlp-proto-http` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-aiokafka` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-asyncpg` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-fastapi` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-httpx` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-sdk` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-api` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-exporter-otlp-proto-http` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-aiokafka` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-asyncpg` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-fastapi` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-httpx` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-sdk` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
 | `pandas` | `==2.2.2` | `2.2.2` | Ghim đúng bản | chạy |  |
 | `pdfplumber` | `==0.11.9` | `0.11.9` | Ghim đúng bản | chạy |  |
 | `prometheus-fastapi-instrumentator` | `==7.1.0` | `7.1.0` | Ghim đúng bản | chạy |  |
-| `pyarrow` | `==17.0.0` | `17.0.0` | Ghim đúng bản | chạy |  |
+| `pyarrow` | `==23.0.1` | `23.0.1` | Ghim đúng bản | chạy |  |
 | `pybreaker` | `==1.4.1` | `1.4.1` | Ghim đúng bản | chạy |  |
 | `pydantic` | `==2.13.4` | `2.13.4` | Ghim đúng bản | chạy |  |
-| `pydantic-settings` | `==2.14.0` | `2.14.0` | Ghim đúng bản | chạy |  |
-| `pypdf` | `==6.12.2` | `6.12.2` | Ghim đúng bản | chạy |  |
+| `pydantic-settings` | `==2.14.2` | `2.14.2` | Ghim đúng bản | chạy |  |
+| `pypdf` | `==6.21.4` | `6.21.4` | Ghim đúng bản | chạy |  |
 | `python-docx` | `==1.2.0` | `1.2.0` | Ghim đúng bản | chạy |  |
-| `python-dotenv` | `==1.0.1` | `1.0.1` | Ghim đúng bản | chạy |  |
+| `python-dotenv` | `==1.2.2` | `1.2.2` | Ghim đúng bản | chạy |  |
 | `python-magic` | `==0.4.27` | `0.4.27` | Ghim đúng bản | chạy |  |
-| `python-multipart` | `==0.0.30` | `0.0.30` | Ghim đúng bản | chạy |  |
+| `python-multipart` | `==0.0.31` | `0.0.31` | Ghim đúng bản | chạy |  |
 | `rapidfuzz` | `==3.14.5` | `3.14.5` | Ghim đúng bản | chạy |  |
 | `redis` | `==5.0.4` | `5.0.4` | Ghim đúng bản | chạy |  |
-| `scikit-learn` | `==1.4.2` | `1.4.2` | Ghim đúng bản | chạy |  |
+| `scikit-learn` | `==1.5.0` | `1.5.0` | Ghim đúng bản | chạy |  |
 | `scipy` | `==1.13.0` | `1.13.0` | Ghim đúng bản | chạy |  |
 | `sqlalchemy` | `==2.0.50` | `2.0.50` | Ghim đúng bản | chạy |  |
 | `structlog` | `==24.1.0` | `24.1.0` | Ghim đúng bản | chạy |  |
@@ -342,16 +342,16 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 | Thư viện | Khai báo | Bản đang dùng | Ghim | Dùng khi | Ghi chú |
 |---|---|---|---|---|---|
 | `asyncpg` | `==0.30.0` | `0.30.0` | Ghim đúng bản | chạy |  |
-| `cryptography` | `==48.0.0` | `48.0.0` | Ghim đúng bản | chạy |  |
+| `cryptography` | `==50.0.0` | `50.0.0` | Ghim đúng bản | chạy |  |
 | `fastapi` | `==0.115.5` | `0.115.5` | Ghim đúng bản | chạy |  |
 | `httpx` | `==0.27.2` | `0.27.2` | Ghim đúng bản | chạy |  |
 | `jsonschema` | `==4.23.0` | `4.23.0` | Ghim đúng bản | chạy |  |
-| `opentelemetry-api` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-exporter-otlp-proto-http` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-asyncpg` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-fastapi` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-httpx` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-sdk` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-api` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-exporter-otlp-proto-http` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-asyncpg` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-fastapi` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-httpx` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-sdk` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
 | `prometheus-fastapi-instrumentator` | `==7.0.0` | `7.0.0` | Ghim đúng bản | chạy |  |
 | `pydantic` | `==2.10.3` | `2.10.3` | Ghim đúng bản | chạy |  |
 | `pydantic-settings` | `==2.6.1` | `2.6.1` | Ghim đúng bản | chạy |  |
@@ -362,21 +362,21 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 
 | Thư viện | Khai báo | Bản đang dùng | Ghim | Dùng khi | Ghi chú |
 |---|---|---|---|---|---|
-| `aiosmtplib` | `==3.0.1` | `3.0.1` | Ghim đúng bản | chạy |  |
+| `aiosmtplib` | `==5.1.2` | `5.1.2` | Ghim đúng bản | chạy |  |
 | `asyncpg` | `==0.31.0` | `0.31.0` | Ghim đúng bản | chạy |  |
 | `email-validator` | `==2.3.0` | `2.3.0` | Ghim đúng bản | chạy |  |
 | `fastapi` | `==0.136.3` | `0.136.3` | Ghim đúng bản | chạy |  |
 | `httpx` | `==0.28.1` | `0.28.1` | Ghim đúng bản | chạy |  |
 | `jinja2` | `==3.1.6` | `3.1.6` | Ghim đúng bản | chạy |  |
-| `opentelemetry-api` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-exporter-otlp-proto-http` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-asyncpg` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-fastapi` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-instrumentation-httpx` | `==0.49b2` | `0.49b2` | Ghim đúng bản | chạy |  |
-| `opentelemetry-sdk` | `==1.28.2` | `1.28.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-api` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-exporter-otlp-proto-http` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-asyncpg` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-fastapi` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-instrumentation-httpx` | `==0.66b2` | `0.66b2` | Ghim đúng bản | chạy |  |
+| `opentelemetry-sdk` | `==1.45.2` | `1.45.2` | Ghim đúng bản | chạy |  |
 | `prometheus-fastapi-instrumentator` | `==7.1.0` | `7.1.0` | Ghim đúng bản | chạy |  |
 | `pydantic` | `==2.13.4` | `2.13.4` | Ghim đúng bản | chạy |  |
-| `pydantic-settings` | `==2.14.1` | `2.14.1` | Ghim đúng bản | chạy |  |
+| `pydantic-settings` | `==2.14.2` | `2.14.2` | Ghim đúng bản | chạy |  |
 | `structlog` | `==25.5.0` | `25.5.0` | Ghim đúng bản | chạy |  |
 | `tenacity` | `==9.1.4` | `9.1.4` | Ghim đúng bản | chạy |  |
 | `uvicorn` | `==0.48.0` | `0.48.0` | Ghim đúng bản | chạy |  |
@@ -459,6 +459,7 @@ Mỗi dòng là một lần `kdocs sync` có phiên bản đổi. "Bản ghi tà
 
 | Lúc | Người thực hiện | Lý do | Bản ghi tài liệu | Thay đổi |
 |---|---|---|---|---|
+| 2026-11-24 08:22 | Kaori | Vá bảo mật Python: OTel 1.45.2/0.66b2 cả bộ, cryptography 50.0.0, pyarrow 23.0.1, pypdf 6.21.4, scikit-learn 1.5.0, aiosmtplib 5.1.2, pydantic-settings 2.14.2, python-dotenv 1.2.2, python-multipart 0.0.31, requests 2.34.2 | CHG-0030 | python-dotenv (requirements.txt): 1.0.1 → 1.2.2<br>requests (requirements.txt): 2.31.0 → 2.34.2<br>cryptography (services/ai-orchestrator/requirements.txt): 48.0.0 → 50.0.0<br>opentelemetry-api (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-exporter-otlp-proto-http (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-instrumentation-aiokafka (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-asyncpg (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-fastapi (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-httpx (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-sdk (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-api (services/data-pipeline/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-exporter-otlp-proto-http (services/data-pipeline/requirements.txt): 1.28.2 → 1.45.2<br>… và 26 mục nữa |
 | 2026-11-23 23:07 | Kaori | Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git | CHG-0025 | confluentinc/cp-kafka (docker-compose.yml): gỡ<br>confluentinc/cp-zookeeper (docker-compose.yml): gỡ<br>danielqsj/kafka-exporter (docker-compose.yml): gỡ<br>provectuslabs/kafka-ui (docker-compose.yml): gỡ<br>swaggerapi/swagger-ui (docker-compose.yml): gỡ<br>eclipse-temurin (services/api-gateway/Dockerfile): gỡ<br>maven (services/api-gateway/Dockerfile): gỡ<br>eclipse-temurin (services/auth-service/Dockerfile): gỡ<br>Java (CI) (.github/workflows/ci.yml): gỡ<br>actions/setup-java (.github/workflows/ci.yml): gỡ<br>actions/upload-artifact (.github/workflows/ci.yml): gỡ<br>Java (CI) (.github/workflows/docker-smoke.yml): gỡ<br>… và 44 mục nữa |
 | 2026-11-23 23:02 | Kaori | VERSIONS: sổ phiên bản ngôn ngữ, công cụ, thư viện, ảnh container, GitHub Actions; quét lỗ hổng định kỳ; mốc đầu tiên. BASE D11: gỡ Java khỏi dự án | CHG-0023 | mốc đầu tiên: 273 mục |
 

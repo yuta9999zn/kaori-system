@@ -144,7 +144,7 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
 | [SEC](SEC.md) | An ninh | An ninh | 0.5.0 | Đang duyệt |
-| [VERSIONS](VERSIONS.md) | Phiên bản ngôn ngữ, công cụ và thư viện | An ninh | 0.4.0 | Đang duyệt |
+| [VERSIONS](VERSIONS.md) | Phiên bản ngôn ngữ, công cụ và thư viện | An ninh | 0.5.0 | Đang duyệt |
 | [VULN](VULN.md) | Danh mục lỗ hổng theo lớp tấn công | An ninh | 0.2.0 | Đang duyệt |
 | [ROLLOUT](ROLLOUT.md) | Kế hoạch triển khai theo vòng | Hướng dẫn vận hành | 0.1.0 | Đang duyệt |
 | [AGENT-OPS](AGENT-OPS.md) | Quy tắc làm việc cho agent AI viết mã | Hướng dẫn | 0.2.0 | Đang duyệt |

@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0030 | 2026-11-24 08:22 | Kaori | Vá bảo mật Python: OTel 1.45.2/0.66b2 cả bộ, cryptography 50.0.0, pyarrow 23.0.1, pypdf 6.21.4, scikit-learn 1.5.0, aiosmtplib 5.1.2, pydantic-settings 2.14.2, python-dotenv 1.2.2, python-multipart 0.0.31, requests 2.34.2 | VERSIONS 0.4.0→0.5.0 |
 | CHG-0029 | 2026-11-24 05:47 | Kaori | BASE B4d sửa theo hai lượt rà soát: chống trùng chỉ khi việc còn sống (việc lỗi bị thay), giới hạn kích thước việc, lỗi lệch tenant lớp internal, chặn việc platform.* từ giao dịch tenant, lý do lỗi không mang dữ liệu khách, việc còn nợ (hạn mức theo tenant, hạn lưu việc lỗi) | BASE 0.15.0→0.16.0, ERR-LOG 0.12.0→0.13.0 |
 | CHG-0028 | 2026-11-24 05:18 | Kaori | BASE B4d: hàng đợi sự kiện trong Postgres thay Kafka và ZooKeeper (sự kiện có kiểu, phát cùng giao dịch, chống trùng, mã thuê, trang quản trị hàng đợi); ADR-0017 bị thay bởi R3 | ADR-0017 0.1.0→0.2.0, ARCH 0.5.0→0.6.0, BASE 0.14.0→0.15.0, ERR-LOG 0.11.0→0.12.0, REBUILD-RUST 0.10.0→0.11.0 |
 | CHG-0027 | 2026-11-24 05:09 | Kaori | BASE B4c lớp biên API: /api/v1, đặc tả công khai không có vùng quản trị, giới hạn tần suất theo IP (ba nhóm, IPv6 /64, trần bảng, X-Forwarded-For nhiều dòng, số proxy bắt buộc ở production), header bảo mật, CORS; còn nợ khoá tạm tài khoản | ARCH 0.4.0→0.5.0, BASE 0.13.0→0.14.0, ERR-LOG 0.10.0→0.11.0, SEC 0.4.0→0.5.0, VULN 0.1.0→0.2.0 |

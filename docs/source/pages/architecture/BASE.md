@@ -37,7 +37,7 @@ Hướng mới:
 | B3 | Quản trị nền tảng tối thiểu: lệnh tạo admin đầu tiên, tạo workspace và pháp nhân, mời người quản lý đầu tiên, phát hành phiên bản chính sách | Kịch bản N1 chạy bằng API. **Xong 23/11/2026**: crate `kaori-admin` (`/platform`, `/org`), lời mời và đặt lại mật khẩu, D9, migration 0156; kiểm thử N1 trọn luồng từ cơ sở dữ liệu trống (phần API khoảng 1,5 giây). Chi tiết ở mục 8 |
 | B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/api/v1/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết. **B4a xong 23/11/2026**: phong bì, phân trang theo con trỏ, chống gửi trùng (migration 0157), tiện ích nhật ký; chi tiết ở mục 9. **B4b xong 23/11/2026**: đặc tả OpenAPI, kiểu TypeScript, kiểm hợp đồng trong kiểm thử; mục 9.1. **B4c xong 23/11/2026**: route nghiệp vụ dưới `/api/v1`, đặc tả công khai không có vùng quản trị, giới hạn tần suất theo IP, header bảo mật, CORS theo cấu hình; mục 9.2. **B4d xong 24/11/2026**: hàng đợi sự kiện trong Postgres thay Kafka và ZooKeeper (migration 0158), sự kiện có kiểu, phát cùng giao dịch, trang quản trị hàng đợi; mục 9.3 |
 | B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3. **B5a xong 24/11/2026**: crate `kaori-module` (trait `Module`, sổ đăng ký kiểm quy ước lúc khởi động, ghép migration, `testkit` kiểm bất biến N3 trên Postgres), danh mục quyền `GET /api/v1/org/permissions`, module mẫu `sample` chạy trọn từ API tới bảng; mục 10. **B5b xong 24/11/2026**: lệnh `tools/new-module` sinh module từ chính module mẫu, đăng ký vào `kaori-server`, sinh khung tài liệu; CI sinh thử một module và chạy kiểm thử của nó; mục 10.1. Khuôn trang frontend chuyển sang B6 |
-| B6 | Frontend nối với nền Rust: đăng nhập, màn hình đồng ý, giữ phiên, menu theo quyền (`GET /api/v1/org/permissions`), trang danh sách và chi tiết của module mẫu; thêm khuôn trang đó vào `tools/new-module` | Kịch bản N1 chạy trên giao diện; module sinh mới có sẵn trang |
+| B6 | Frontend nối với nền Rust theo khuôn giao diện mới: đăng nhập, màn hình đồng ý, giữ phiên, menu theo quyền, các màn nền của hai cổng, trang của module mẫu; thêm khuôn trang vào `tools/new-module`. **Đối chiếu yêu cầu và kế hoạch: mục 12** (làm trước khi code, theo yêu cầu của Product Owner) | Kịch bản N1 chạy trên giao diện; module sinh mới có sẵn trang |
 | B7 | Môi trường: `docker compose` cho Postgres, Redis, `kaori-server` hai vai, frontend; dữ liệu khởi tạo chỉ gồm chính sách và admin đầu tiên, không có doanh nghiệp ảo. Stack không có thành phần Java (D11) | Tiêu chí N4; `kaori-server` thay cổng 8080 mà hệ cũ mất khi gỡ Java |
 
 Ngoài nền, chưa làm: thanh toán và gói cước, SSO, khoá kích hoạt, các module nghiệp vụ. Mỗi thứ là một module khi có khách cần.
@@ -92,6 +92,16 @@ Quy tắc của module: chỉ chạm cơ sở dữ liệu qua `TenantTx`; không
 | D10 | Khi chưa có kênh gửi thư, nhân viên Kaori chỉ đặt lại mật khẩu được cho tài khoản **đã bật MFA**: người cầm token vẫn cần mã trên điện thoại của chủ tài khoản. Tài khoản chưa bật MFA chờ kênh gửi thư | Nhân viên đặt lại mật khẩu cho mọi tài khoản đang hoạt động | Product Owner chọn ngày 23/11/2026 |
 | D11 | **Gỡ Java khỏi dự án** vì lý do bảo mật. Ngày 23/11/2026 đã xoá `auth-service`, `api-gateway` và các thành phần chạy trên JVM (Kafka, ZooKeeper, kafka-ui), cùng job Java trong CI, mục `docker-compose` và mục Maven/Docker trong Dependabot. Hệ cũ (giao diện Next.js, service Python) không còn đăng nhập và cổng 8080 cho tới khi giao diện chạy với `kaori-server` (B6, B7). Bản xây lại không dùng Java. Không gỡ JDK trên máy lập trình: đó là việc của từng người | Giữ Spring Boot tới giai đoạn 3 ([[page:ADR-0027]]); thay dần sau khi bản Rust xong | Product Owner ngày 23/11/2026 |
 | D9 | **Mọi vai nhân viên Kaori** phải qua MFA mới dùng cổng quản trị (Product Owner yêu cầu cho `ADMIN`; `SUPPORT`, `CSM` cũng xem dữ liệu khách nên áp chung). Nhân viên được **gán vào một số workspace**; chỉ `SUPER_ADMIN` thấy mọi workspace | Chỉ `SUPER_ADMIN` bắt MFA; mọi nhân viên thấy mọi tenant | Product Owner ngày 23/11/2026; làm ở B3 |
+| D12 | **Khoá kích hoạt nằm ngoài nền.** Doanh nghiệp vào hệ thống bằng lời mời: lời mời đã là một khoá dùng một lần, gắn với một email. Ba màn Platform Key và nhánh khoá của màn `02-auth-active-token` ẩn ở B6; FR-IDENTITY-010, FR-PLATFORM-012 chuyển "Hoãn". Tự đăng ký bằng khoá là một module, khi có nhu cầu | REBUILD-RUST lát S2; SRS-CONSENT mục 1 dòng "tự đăng ký bằng khoá kích hoạt" | Product Owner ngày 25/11/2026 |
+| D13 | **Nhân viên Kaori dựng cơ cấu doanh nghiệp** (workspace, pháp nhân, chi nhánh, phòng ban) ở cổng nền tảng (mục 8). Onboarding phía khách rút còn: đồng ý chính sách, xem cơ cấu đã có, mời thành viên. Thương hiệu và bước chọn "wedge" là module sau | Wizard của khuôn để khách tự khai công ty, thương hiệu, phòng ban | Product Owner ngày 25/11/2026 |
+| D14 | **Mọi tài khoản phải bật MFA ở lần đăng nhập đầu**, cả người dùng doanh nghiệp (đóng GAP-007). Nhờ vậy D10 (nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA) luôn áp được khi chưa có kênh gửi thư. Mất điện thoại: nhân viên Kaori đặt lại MFA sau khi xác minh danh tính ngoài hệ thống, cần hai nhân viên duyệt, và một nhân viên không được vừa đặt lại MFA vừa đặt lại mật khẩu của cùng tài khoản trong 24 giờ | MFA tuỳ chọn với người dùng doanh nghiệp; tài khoản chưa bật MFA không có đường khôi phục | Product Owner ngày 25/11/2026 |
+| D15 | **Refresh token nằm trong cookie** `HttpOnly; Secure; SameSite=Strict`, đường dẫn riêng cho mỗi cổng, kèm chống CSRF. JavaScript không đọc được refresh token; access token chỉ ở bộ nhớ trang; cấm `localStorage` (mục 7) | Trả refresh token trong thân phản hồi để giao diện tự giữ | Product Owner ngày 25/11/2026 |
+| D16 | Phiên của nhân viên Kaori ngắn hơn người dùng doanh nghiệp: bỏ quên **30 phút**, tối đa **12 giờ** (biến cấu hình riêng). Ma trận vai nhân viên × route ghi ở mục 12.4 | Cùng mức người dùng (3 ngày, 30 ngày) | Đề xuất; chờ Product Owner xác nhận khi duyệt tài liệu B6 |
+| D17 | Gói cước, ngành của workspace, thương hiệu nằm ngoài nền; bộ lọc và trường tương ứng của khuôn ẩn ở B6 | Khuôn có bộ lọc gói, ngành; Branding Editor | Đề xuất; chờ Product Owner xác nhận khi duyệt tài liệu B6 |
+| D18 | **Cổng nền tảng chạy ở origin riêng** (ví dụ `admin.<tên miền>`), tách khỏi cổng doanh nghiệp (`app.<tên miền>`). Mỗi cổng một danh sách origin; route xác thực của cổng nào chỉ nhận `Origin` của cổng đó | Hai cổng chung một origin, tách theo đường dẫn: XSS ở một trang gọi được route của cổng kia khi nhân viên dùng chung trình duyệt | Product Owner ngày 25/11/2026, theo kết quả rà bảo mật thiết kế |
+| D19 | Người dùng **mất cả điện thoại lẫn mật khẩu** khi chưa có kênh gửi thư: quy trình ngoại lệ có ghi chép. SUPER_ADMIN mở hồ sơ khôi phục, xác minh danh tính ngoài hệ thống kèm xác nhận của người quản lý bên khách; một nhân viên khác duyệt; tài khoản được đặt lại cả mật khẩu lẫn MFA, người dùng phải tự đổi mật khẩu ngay ở lần đăng nhập đầu | Không khôi phục được cho tới khi có kênh thư | Product Owner ngày 25/11/2026 |
+| D20 | Nhật ký kiểm toán phía khách (`/org/audit`) hiện việc nhân viên Kaori đã làm trên dữ liệu của khách, kèm **vai** và mã tham chiếu để hỏi Kaori; không hiện tên hay email nhân viên | Khách không thấy việc nhân viên đọc dữ liệu của mình | Product Owner ngày 25/11/2026 |
+| D21 | **Nhân viên Kaori chỉ mời được người quản lý đầu tiên**, tức khi pháp nhân chưa có MANAGER đang hoạt động. Sau đó mọi lời mời do người quản lý bên khách làm | SUPER_ADMIN, ADMIN, CSM mời được người dùng với mọi vai và tự nhận token, nên có thể tự tạo tài khoản quản lý cho mình trong doanh nghiệp của khách | Product Owner ngày 25/11/2026 |
 
 D2 và D3 hợp lý vì lý do của R4 và CR-009 là không làm gián đoạn khách đang dùng hệ thống cũ; lý do đó không còn. Product Owner đã xác nhận cả hai.
 
@@ -348,3 +358,175 @@ Kiểm thử:
 
 Khuôn trang frontend chưa có: giao diện hiện vẫn gọi hệ cũ. B6 nối giao diện với `kaori-server`, dựng trang của module mẫu rồi thêm trang đó vào lệnh sinh.
 
+## 12. B6: đối chiếu yêu cầu và kế hoạch
+
+Product Owner yêu cầu ngày 25/11/2026: trước khi làm giao diện, đối chiếu BRD và danh sách tính năng để phần nền và khuôn giao diện mới đủ chức năng. Chỗ nào chưa có tài liệu hay chưa giải được bài toán thì phân tích, lên kế hoạch, viết tài liệu, rà bảo mật xong mới code. Mục này là kết quả đối chiếu.
+
+Nguồn đã đối chiếu: [[page:BRD]] và yêu cầu BR, NFR; [[page:SRS]], [[page:SRS-CONSENT]], [[page:WEB]]; ba phân hệ IDENTITY, ORG, PLATFORM; [[page:GAPS]]; đặc tả OpenAPI của `kaori-server`; khuôn giao diện (31 màn cổng nền tảng, 80 màn cổng doanh nghiệp) và ghi chú màn hình của Product Owner.
+
+### 12.1 Kết luận
+
+1. Kịch bản N1 chạy được bằng API nhưng **chưa chạy được trên giao diện**. Nền Rust chưa có route đọc cho:
+   - chi tiết workspace;
+   - danh sách người dùng ở cổng nền tảng;
+   - thư mục admin;
+   - chi nhánh, phòng ban;
+   - phiên;
+   - nhật ký kiểm toán.
+
+   Riêng route đặt lại mật khẩu và phát lại lời mời của nhân viên cần mã người dùng mà chưa có cách nào tra ra.
+2. Ba phân hệ IDENTITY, ORG, PLATFORM vẫn mô tả hệ Java cũ (RS256, khoá tạm trả 423, bảng `workspace_keys`, `admin_sessions`) trong khi trường nguồn đã trỏ tệp Rust; trạng thái yêu cầu sai cả hai chiều. Sửa ở bước B6.1b.
+3. Giao diện hiện có không dùng làm khung được:
+   - token nằm trong `localStorage`;
+   - gọi route không tồn tại;
+   - kiểu vai thiếu `CSM`.
+
+   B6 dựng khung mới theo khuôn.
+
+### 12.2 Tính năng nền còn thiếu ở Rust
+
+| Mã | Tính năng | Mức | API dự kiến | Bảo mật cần giữ |
+|---|---|---|---|---|
+| T-01 | Danh sách, chi tiết người dùng ở cổng nền tảng | P0 | `GET /platform/workspaces/{ws}/users`, `GET /platform/users/{user}` | D9 (`ensure_workspace`, kiểm thử `d9_*`); ghi kiểm toán việc nhân viên đọc dữ liệu khách (K-6); không ghi chuỗi tìm (email) vào log (K-5); không trả bí mật MFA |
+| T-02 | Chi tiết, sửa, đình chỉ, đóng workspace | P0 | `GET`, `PATCH /platform/workspaces/{ws}` | Chỉ SUPER_ADMIN, ADMIN đổi trạng thái; phiên bị cắt ở request kế tiếp; đóng không xoá dữ liệu (K-2) |
+| T-03 | Liệt kê chi nhánh, phòng ban | P0 | `GET /platform/enterprises/{ent}/branches`, `.../departments`; `GET /org/branches`, `/org/departments` | RLS phạm vi đã có; kiểm thử chéo tenant trả 404 (VC-01) |
+| T-04 | Thư mục admin: danh sách, chi tiết, đổi vai, vô hiệu hoá | P0 | `GET /platform/admins`, `GET`, `PATCH /platform/admins/{admin}` | Chỉ SUPER_ADMIN; chặn tự hạ vai, chặn mất SUPER_ADMIN cuối cùng; thu hồi phiên ngay (VC-03) |
+| T-05 | Xem, thu hồi phiên của mình; nhân viên thu hồi phiên người khác | P1 | `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /auth/sessions/revoke-others`, `DELETE /platform/{admins,users}/{id}/sessions` | Lọc theo cả chủ thể lẫn phiên; mã phiên không đổi được thành token; chỉ qua dịch vụ xác thực (D8) |
+| T-06 | Đổi vai người dùng | P0 | `PATCH /org/users/{user}/grants/{enterprise}`; `PATCH /platform/users/{user}/grants/{enterprise}` | Chặn hạ vai người quản lý cuối cùng; không tự nâng vai; token cũ thành `TOKEN_STALE`; kiểm toán ghi vai cũ, vai mới |
+| T-07 | Vô hiệu hoá, kích hoạt lại tài khoản | P1 | `POST /org/users/{user}/disable`, `.../enable`; tương tự ở `/platform` | Người dùng nhiều pháp nhân: quản lý chỉ vô hiệu hoá khi có quyền ở mọi pháp nhân của người đó; thu hồi mọi phiên |
+| T-08 | Chi tiết người dùng phía doanh nghiệp | P1 | `GET /org/users/{user}` | Chỉ hiện quyền trong phạm vi người gọi |
+| T-09 | Tra cứu nhật ký kiểm toán | P1 | `GET /org/audit`, `GET /platform/audit`, `GET .../audit/{id}` | Tra cứu xuyên tenant tự ghi kiểm toán; che dữ liệu cá nhân trong `details` theo vai; bắt buộc khoảng thời gian có giới hạn (VC-10) |
+| T-10 | Ghi kiểm toán lần bị từ chối quyền | P1 | Không thêm route | Gộp hay lấy mẫu để không bị lạm dụng làm đầy bảng (VC-10) |
+| T-11 | Đổi mật khẩu khi đang đăng nhập | P1 | `POST /auth/password` | Nhóm giới hạn đăng nhập; kiểm mật khẩu cũ; thu hồi các phiên khác |
+| T-12 | Hồ sơ của mình (tên, ngôn ngữ) | P2 | `PATCH /auth/me` | Không đổi email |
+| T-13 | Quên mật khẩu tự phục vụ | P2 | `POST /auth/password/forgot` | Chỉ làm khi có kênh gửi thư; trước đó màn chỉ hướng dẫn liên hệ (D14) |
+| T-14 | Bắt buộc bật MFA lần đầu; đặt lại MFA khi mất điện thoại | P0 | Cổng phiên chặn mọi route trừ bật MFA khi chưa bật; `POST /platform/users/{user}/mfa-reset` cần hai người duyệt | D14; đặt lại MFA rồi mật khẩu là chiếm trọn tài khoản: cấm cùng nhân viên làm cả hai trong 24 giờ; kiểm toán (VC-03) |
+| T-15 | Menu theo quyền đủ dữ liệu | P0 | Thêm tên hiển thị và đường dẫn trang của module vào danh mục, hoặc `GET /org/modules` | Menu chỉ là tiện ích; backend vẫn kiểm quyền ở mọi route |
+| T-16 | Lịch sử phiên bản chính sách | P1 | `GET /platform/policies` | Chỉ SUPER_ADMIN; phát hành cả hai văn bản trong một request |
+| T-17 | Rút đồng ý, xuất bằng chứng đồng ý | P2 | `POST /auth/policies/withdraw`, `GET /org/users/{user}/policy-consents` | [[page:SRS-CONSENT]] mục 5; xuất bằng chứng là dữ liệu cá nhân, ghi kiểm toán |
+| T-18 | Hiện token lời mời một lần trên giao diện | P0 | Không thêm route | Token đặt trong fragment (`/accept#token=…`), không trong query; trang nhận lời mời `Referrer-Policy: no-referrer`; không lưu vào bộ đệm |
+| T-19 | Refresh token trong cookie, làm mới một luồng giữa các tab | P0 | `POST /auth/refresh` đọc cookie; `logout` xoá cookie | D15; chống CSRF; cookie mỗi cổng một đường dẫn |
+| T-20 | Đình chỉ pháp nhân | P2 | `PATCH /platform/enterprises/{ent}` | Kiểm thử phiên bị cắt ngay |
+| T-21 | Phiên nhân viên ngắn hơn | P1 | Cấu hình bỏ quên, tối đa riêng cho `platform_admin` | D16 |
+
+### 12.3 Màn của khuôn ở B6
+
+Ẩn hoặc gắn nhãn "chưa có":
+- Platform Key (D12);
+- Billing (5 màn, kể cả tab Billing của workspace);
+- Subscription (`33`, `34`);
+- Branding Editor, bước thương hiệu và bước chọn wedge của onboarding (D13, D17);
+- bộ lọc gói, ngành (D17);
+- Platform Health: chỉ giữ ô hàng đợi và `/ready`;
+- dashboard doanh nghiệp: để trạng thái rỗng kèm hướng dẫn;
+- `03-forgot-password`: chỉ để lời hướng dẫn liên hệ, cho tới khi có kênh thư.
+
+Màn nền mà khuôn còn thiếu, phải bổ sung:
+- đồng ý chính sách lần đầu và đồng ý lại;
+- trang đọc chính sách công khai;
+- phát hành chính sách (cổng nền tảng);
+- hồ sơ cá nhân kèm bật MFA, đổi mật khẩu;
+- bắt buộc bật MFA lần đầu (D14);
+- màn hiện token lời mời một lần (cả hai cổng);
+- trang hàng đợi việc lỗi.
+
+### 12.4 Ma trận vai của nhân viên Kaori
+
+| Việc | SUPER_ADMIN | ADMIN | SUPPORT | CSM |
+|---|---|---|---|---|
+| Xem workspace, pháp nhân, người dùng (T-01) | mọi workspace | workspace được gán | workspace được gán | workspace được gán |
+| Tạo workspace, pháp nhân, chi nhánh, phòng ban | ✓ | ✓ | – | – |
+| Đình chỉ workspace, pháp nhân (đảo ngược được; T-02, T-20) | ✓ | ✓ | – | – |
+| Đóng hẳn workspace (xác nhận lại) | ✓ | – | – | – |
+| Mời người quản lý đầu tiên, phát lại lời mời đó (D21) | ✓ | ✓ | – | ✓ |
+| Đổi vai, vô hiệu hoá người dùng của khách (T-06, T-07) | ✓ | ✓ | – | – |
+| Thu hồi phiên người dùng của khách (T-05) | ✓ | ✓ | ✓ | – |
+| Đặt lại mật khẩu (D10, D14) | ✓ | ✓ | ✓ | – |
+| Tạo yêu cầu khôi phục (đặt lại MFA; D19 thì chỉ SUPER_ADMIN mở) | ✓ | ✓ | ✓ | – |
+| Duyệt yêu cầu khôi phục (người thứ hai) | ✓ | ✓ | – | – |
+| Mời, đổi vai, vô hiệu hoá nhân viên; gán workspace (T-04: không tự hạ, không tự nâng vai) | ✓ | – | – | – |
+| Phát hành chính sách, xem lịch sử (T-16) | ✓ | – | – | – |
+| Hàng đợi việc nền | ✓ | – | – | – |
+| Tra cứu kiểm toán (T-09) | mọi workspace | workspace được gán | workspace được gán | – |
+
+Bảng là đề xuất khớp với mã hiện có và các quyết định D9, D10, D14, D19, D21; Product Owner xác nhận khi duyệt tài liệu B6. Menu cổng nền tảng dựng theo bảng này; backend vẫn kiểm vai ở mọi route.
+
+### 12.5 Thứ tự làm
+
+| Bước | Việc | Xong khi |
+|---|---|---|
+| B6.0 | Product Owner quyết khoá kích hoạt, onboarding, khôi phục, nơi giữ refresh token; sau rà bảo mật: origin riêng, mất cả hai yếu tố, hiện nhân viên cho khách, ai được mời | D12–D15, D18–D21. **Xong 25/11/2026** |
+| B6.1a | Mục này; sửa [[page:SRS-CONSENT]] | `kdocs check` đạt. **Xong 25/11/2026** |
+| B6.1b | Viết lại yêu cầu, quy tắc, màn hình của IDENTITY, ORG, PLATFORM theo Rust; bổ sung `messages.json` cho mọi mã lỗi của nền, có bản tiếng Anh | `ba-module-reviewer` không báo lệch ở ba phân hệ |
+| B6.2 | Rà bảo mật thiết kế: phiên và cookie (T-05, T-19, T-21), khôi phục (T-14), quyền đọc của nhân viên (T-01, T-09); thêm ca kiểm thử vào [[page:TEST-SEC]] | Mục 12.6 và ca B6-SEC trong [[page:TEST-SEC]], được duyệt |
+| B6.3 | API nhóm P0 ở backend: T-19, T-14, T-01, T-02, T-03, T-04, T-06, T-15 | Kiểm thử hợp đồng, D9, chéo tenant xanh; hai lượt rà soát đạt |
+| B6.4 | Khung giao diện theo khuôn: hai cổng có kho phiên riêng; client sinh kiểu từ OpenAPI, một luồng làm mới, `Idempotency-Key`, dịch lỗi theo mã; component nền đủ bốn trạng thái ([[page:WEB]]) | Build đạt; không còn token trong `localStorage` |
+| B6.5 | Màn dùng route có sẵn: đăng nhập hai cổng, MFA, nhận lời mời kèm đồng ý, đồng ý lại, đổi pháp nhân, mời và thu hồi người dùng, dựng cơ cấu ở cổng nền tảng, mời nhân viên, hàng đợi, trang module mẫu | Các bước N1 không cần route mới chạy được trên giao diện |
+| B6.6 | Màn cần API của B6.3 | Kịch bản N1 bấm giờ trên giao diện dưới 1 giờ |
+| B6.7 | Khuôn trang cho `tools/new-module` | CI sinh thử module có trang, build được |
+| B6.8 | Nhóm P1: T-05, T-07, T-08, T-09, T-10, T-11, T-16, T-21 | Trước khách production |
+| B6.9 | Nhóm P2: T-12, T-13 (khi có kênh thư), T-17, T-20 | — |
+
+### 12.6 Thiết kế bảo mật của B6
+
+Viết ngày 25/11/2026, đã qua một lượt rà bảo mật độc lập (agent rà bất biến đối chiếu với mã xác thực). Lượt rà tìm ra bốn lỗi mức cao trong bản đầu; bản dưới đây đã sửa. Mỗi dòng có ca kiểm thử `B6-SEC-xx` trong [[page:TEST-SEC]].
+
+**A. Origin, cookie và CSRF (D15, D18, T-19)**
+
+| Việc | Thiết kế | Vì sao |
+|---|---|---|
+| Origin | Mỗi cổng một origin (D18) và một danh sách: `KAORI_WEB_ORIGINS_ENTERPRISE`, `KAORI_WEB_ORIGINS_PLATFORM`. Đăng nhập, xác nhận MFA, nhận lời mời, làm mới, đăng xuất của cổng nào chỉ nhận `Origin` của cổng đó. Thiếu `Origin` hoặc `Origin: null` thì từ chối. Không tự so `Origin` với `Host` (sau reverse proxy `Host` là nội bộ, còn `X-Forwarded-Host` thì giả được) | `Path` của cookie không phải ranh giới bảo mật: trình duyệt gắn cookie theo URL đích, không theo trang gửi |
+| Route làm mới | `/api/v1/auth/refresh` cho người dùng doanh nghiệp, `/api/v1/auth/platform/refresh` (mới) cho nhân viên. Mỗi route kiểm `subject_kind` của phiên khớp với route, dù token đến từ cookie hay từ thân | Hiện `refresh` nhận cả hai loại chủ thể |
+| Cookie | `__Host-kaori_rt` (doanh nghiệp), `__Host-kaori_prt` (nhân viên); `HttpOnly; Secure; SameSite=Strict; Path=/`. Máy chủ chỉ đọc cookie ở route làm mới và đăng xuất. Thấy hai cookie trùng tên thì từ chối. `Max-Age` theo hạn của lần xoay đó (hạn bỏ quên), không đặt cố định | `__Host-` cấm thuộc tính `Domain`, nên một subdomain khác không ghi đè được cookie (cookie tossing) |
+| Thân phản hồi | Quyết định theo kênh vào, không theo header máy khách tự khai: token đến từ cookie thì phản hồi KHÔNG BAO GIỜ có refresh token trong thân; request có `Origin` thì bắt buộc chế độ cookie. Request có cả cookie lẫn `refresh_token` trong thân thì từ chối. Ở production chế độ trả token trong thân tắt hẳn (`KAORI_AUTH_BODY_TOKENS=false`); chỉ kiểm thử và công cụ bật | Header do máy khách khai thì XSS bỏ đi là nhận refresh token sống 30 ngày |
+| CSRF | Mọi route đặt hay đọc cookie (đăng nhập, xác nhận MFA, nhận lời mời, làm mới, đăng xuất) đòi `X-Kaori-CSRF: 1` cộng `Origin` đúng cổng. Cộng thêm `SameSite=Strict`, và axum bắt `Content-Type: application/json` nên request khác origin phải qua preflight | Chống cả login CSRF |
+| CORS | `allow_credentials(true)`; thêm `x-kaori-csrf` vào header được phép; `Vary: Origin` tower-http đã gửi sẵn. Lớp CORS không chặn máy chủ chạy request, chỉ chặn trình duyệt đọc phản hồi, nên kiểm `Origin` ở máy chủ là bắt buộc | |
+| Điều kiện triển khai | Giao diện và API cùng site (cùng tên miền gốc, không nằm trên Public Suffix List như `*.vercel.app`); HTTPS ở mọi nơi trừ `localhost`. Cấu hình production thiếu origin hay dùng `http://` thì tiến trình không khởi động. Không đặt subdomain không tin cậy dưới tên miền gốc | Ngoài điều kiện này trình duyệt bỏ cookie và phiên mất khi tải lại trang |
+| XSS vẫn là rủi ro | Cookie chỉ ngăn XSS lấy refresh token. Trong lúc XSS còn chạy trên trang, nó vẫn gọi được làm mới để lấy access token. Lớp chặn chính là CSP chặt và không chèn HTML thô (mục E) | Không nói quá về mức bảo vệ |
+| Nhiều tab | Làm mới dưới khoá Web Locks. Backend đã có cửa sổ ân hạn 30 giây cho token vừa bị thay (mục 7). Ở chế độ cookie, nhánh ân hạn đổi thành: chỉ cấp access token mới, không xoay, không thu hồi dòng đang sống, không đặt lại cookie; rút cửa sổ còn 10 giây | Hai phản hồi về không theo thứ tự có thể để lại cookie chứa token đã bị thu hồi, làm phiên chết kèm cảnh báo giả. Cách mới cũng thu hẹp phần kẻ cầm token cũ nhận được |
+| Đăng xuất | Thu hồi phiên và xoá đúng cookie theo loại chủ thể (`Max-Age=0`). Thu hồi phiên hiện tại qua `DELETE /auth/sessions/{id}` cũng xoá cookie | |
+
+**B. Cổng bắt buộc MFA (D14, T-14)**
+
+| Việc | Thiết kế |
+|---|---|
+| Chặn mặc định | Phiên chưa qua MFA bị chặn ở MỌI bộ trích danh tính (`Auth`, `PlatformAuth`, `ActiveSession`), trả 403 `AUTH.MFA_ENROLL_REQUIRED`. Chỉ một bộ trích riêng, gọi tên rõ (`MfaPendingSession`), mở được cho: `/auth/me`, `/auth/mfa/enroll`, `/auth/mfa/confirm`, `/auth/logout`, `/auth/policies/*`. `/auth/refresh` là route công khai và vẫn chạy: đó là cách duy nhất nhận token có `mfa=true` sau khi xác nhận |
+| Thứ tự hai cổng | Đồng ý chính sách trước, MFA sau. Thiếu cả hai thì trả `POLICY.CONSENT_REQUIRED` trước: lưu bí mật TOTP là xử lý dữ liệu, cần đồng ý trước |
+| Theo phiên | Xét cờ `mfa_verified` của từng phiên (đưa vào trạng thái phiên mà cổng phiên đọc mỗi request), không xét tài khoản đã bật MFA chưa. Khi xác nhận MFA, thu hồi các phiên khác chưa qua MFA. Lớp chống gửi trùng dùng cùng trạng thái phiên |
+| Trần phiên chưa bật MFA | Bỏ quên 1 giờ, tối đa 24 giờ |
+| Token cũ | Claim `mfa` mặc định `false` khi thiếu, và làm mới chép cờ từ dòng phiên, nên token cấp trước D14 bị chặn ngay. Không thêm claim mới nào có giá trị mặc định có lợi cho kẻ tấn công |
+
+**C. Khôi phục tài khoản (D14, D19)**
+
+| Việc | Thiết kế |
+|---|---|
+| Trạng thái ở bảng riêng | Bảng `account_recovery` là máy trạng thái (`requested`, `approved`, `rejected`, `expired`), loại `mfa_reset` hoặc `full_reset` (D19). Nhật ký kiểm toán chỉ là bằng chứng, không dùng làm trạng thái điều khiển |
+| Xét theo tài khoản | Cột `users.password_origin` (`self` hoặc `staff_reset`). Không tạo hay duyệt được yêu cầu đặt lại MFA khi mật khẩu do nhân viên đặt mà người dùng chưa tự đổi. Tạo yêu cầu khôi phục thì thu hồi mọi token đặt lại mật khẩu đang mở; khi còn yêu cầu đang mở thì không phát token đặt lại mật khẩu (409 `PLATFORM.RECOVERY_CONFLICT`). Mọi bước khoá dòng `users` (`FOR UPDATE`). Hai đường cũ đã được chặn: đặt lại MFA rồi mới đặt lại mật khẩu (D10 từ chối vì tài khoản không còn MFA); đặt lại mật khẩu rồi mới đặt lại MFA, kể cả do nhân viên thứ ba (luật mới) |
+| Hai người, xác thực lại | Người duyệt khác người tạo; tài khoản người duyệt đã có ít nhất 7 ngày và không do người tạo mời trong 30 ngày; người duyệt được gán workspace đó. Cả hai bước đòi nhập mã TOTP mới, nên một phiên nhân viên bị chiếm không tự duyệt được. Yêu cầu hết hạn sau 24 giờ |
+| D19 | Loại `full_reset` chỉ SUPER_ADMIN mở, kèm mã tham chiếu xác nhận của người quản lý bên khách; người thứ hai duyệt; đặt lại cả mật khẩu lẫn MFA; `password_origin='staff_reset'` buộc người dùng đổi mật khẩu ngay ở lần đăng nhập đầu |
+| Ghi chép | Cách xác minh danh tính chọn từ danh sách cố định cộng mã tham chiếu; ghi chú tự do (có thể chứa số giấy tờ) để ở bảng riêng, chỉ SUPER_ADMIN đọc, không vào kiểm toán (K-5). Kiểm toán ghi theo từng pháp nhân của người dùng, để người quản lý bên khách thấy (D20) |
+| Nhân viên Kaori mất MFA | SUPER_ADMIN duy nhất mất điện thoại thì không ai duyệt được trong ứng dụng: dùng quy trình khẩn cấp bằng lệnh của `kaori-server`, do người có quyền hạ tầng chạy, ghi kiểm toán. Viết cùng API ở B6.3 |
+
+**D. Nhân viên đọc dữ liệu khách, kiểm toán (T-01, T-09, T-10)**
+
+| Việc | Thiết kế |
+|---|---|
+| Ghi việc đọc | Mỗi request của nhân viên đọc dữ liệu khách ghi một dòng `platform.<đối tượng>_read` cho từng pháp nhân liên quan (khách thấy, D20). Xem chi tiết ghi `target_id`; danh sách ghi số dòng trả về |
+| Không lộ dữ liệu cá nhân | Tìm theo email dùng POST có thân, không đặt trong query (log truy cập của ALB hay proxy ghi cả URL; K-5). `details` của mỗi action chỉ nhận các khoá trong danh sách cho phép, không có dữ liệu cá nhân, kiểm ngay lúc ghi kèm kiểm thử |
+| Phạm vi đọc kiểm toán | `/org/audit` chỉ cho MANAGER có quyền ở cả pháp nhân. `/platform/audit`: ADMIN, SUPPORT chỉ thấy `workspace_id = ANY(workspace được gán)`, không bao giờ kèm dòng không có workspace. Hiện danh tính nhân viên cho khách theo D20 |
+| Chống quét nặng | Bắt buộc khoảng thời gian, tối đa 31 ngày; mỗi trang tối đa 200 dòng; thêm chỉ mục `(workspace_id, occurred_at)` và `(actor_id, occurred_at)`; tra cứu xuyên tenant tự ghi một dòng kiểm toán |
+| Lần bị từ chối | Bảng riêng `authz_denials` cho phép upsert, khoá gộp (người gọi, route mẫu `MatchedPath`, phút) kèm bộ đếm; định kỳ ghi tóm tắt vào kiểm toán (bảng kiểm toán chỉ ghi thêm, không cập nhật được). Tính cả các 404 của D9 (`WORKSPACE.NOT_FOUND`, `USER.NOT_FOUND`): đó là dấu vết dò workspace không được gán |
+| Người dùng ngoài phạm vi | `GET /org/users/{user}` nối `user_enterprise_grants` với phạm vi pháp nhân; ngoài phạm vi trả 404 giống hệt không tồn tại (RLS của `users` chỉ lọc theo workspace). Cùng cách cho xuất bằng chứng đồng ý (T-17) |
+
+**E. Các điểm khác**
+
+| Việc | Thiết kế |
+|---|---|
+| Lời mời (D21, T-18) | Nhân viên chỉ mời người quản lý đầu tiên. Token đặt trong fragment (`/accept#token=…`); trang `/accept` không có script bên thứ ba, gọi `history.replaceState` ở module chạy đầu tiên (trước Sentry, analytics), lọc `hash` khỏi báo lỗi; không bao giờ tự POST hay kiểm token khi tải trang; render động để CSP có nonce |
+| Giới hạn tần suất route đã đăng nhập | Theo chủ thể cho: đọc ở `/platform`, `/org/audit`, khôi phục tài khoản, lời mời. Route xác thực mới: làm mới của nhân viên dùng nhóm `Refresh`, đổi mật khẩu dùng nhóm `SignIn` |
+| Phiên nhân viên (D16) | Máy chủ bảo đảm "không có lần làm mới nào trong 30 phút" và trần 12 giờ. Giao diện cổng nền tảng ngừng làm mới khi người dùng không thao tác 30 phút, kể cả trang tự hỏi lại định kỳ |
+| Trang giao diện | CSP chặt (`script-src 'self'` cộng nonce, không script nội tuyến), `frame-ancestors 'none'`; không `dangerouslySetInnerHTML` |
+| Menu (T-15) | Chỉ là tiện ích; backend vẫn kiểm quyền ở mọi route |
+| Thao tác ghi | Thao tác ghi mới ở `/org` (T-06, T-07) qua lớp chống gửi trùng (K-13). Khôi phục tài khoản ở `/platform` idempotent nhờ máy trạng thái, ghi rõ ngoại lệ |
+| Rủi ro còn lại | `USER.EMAIL_UNAVAILABLE` cho người quản lý biết một email đã có tài khoản ở nơi khác (liệt kê người dùng): chấp nhận, kèm giới hạn tần suất lời mời. Đóng workspace thì email người dùng bị giữ mãi và chưa có đường xoá dữ liệu theo Nghị định 13: cần một quyết định riêng trước khách production |
+| Đổi vai, thu hồi quyền | Trigger đã tăng phiên bản quyền khi đổi quyền, vai, trạng thái; bỏ gán workspace có hiệu lực ngay. Thêm kiểm thử cho các route mới (T-04, T-06, T-07) |

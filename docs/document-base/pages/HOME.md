@@ -105,7 +105,7 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 |---|---|---|---|---|
 | [ARCH](ARCH.md) | Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud | Kiến trúc | 0.8.0 | Đang duyệt |
 | [REBUILD-RUST](REBUILD-RUST.md) | Kế hoạch xây lại: backend Rust, frontend Next.js | Kế hoạch | 0.13.0 | Đang duyệt |
-| [BASE](BASE.md) | Nền dựng module: vào doanh nghiệp là xây được ngay | Kế hoạch | 0.18.0 | Đang duyệt |
+| [BASE](BASE.md) | Nền dựng module: vào doanh nghiệp là xây được ngay | Kế hoạch | 0.20.0 | Đang duyệt |
 | [DEPLOY-AWS](DEPLOY-AWS.md) | Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân | Kiến trúc | 0.3.0 | Đang duyệt |
 | [ERR-LOG](ERR-LOG.md) | Xử lý exception và ghi log | Kiến trúc | 0.14.0 | Đang duyệt |
 | [INV](INV.md) | Bất biến hệ thống (K-1 tới K-26) | Kiến trúc | 0.1.0 | Đang duyệt |
@@ -125,7 +125,7 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 | Mã | Tài liệu | Loại | Phiên bản | Trạng thái |
 |---|---|---|---|---|
 | [SRS](SRS.md) | Đặc tả phần mềm tổng hợp (SRS) | Đặc tả phần mềm (SRS) | 0.1.1 | Đang duyệt |
-| [SRS-CONSENT](SRS-CONSENT.md) | Đặc tả: đồng ý chính sách trước khi có tài khoản | Đặc tả phần mềm (SRS) | 0.3.0 | Đang duyệt |
+| [SRS-CONSENT](SRS-CONSENT.md) | Đặc tả: đồng ý chính sách trước khi có tài khoản | Đặc tả phần mềm (SRS) | 0.4.0 | Đang duyệt |
 | [WEB](WEB.md) | Quy ước frontend | Đặc tả tính năng | 0.1.0 | Đang duyệt |
 | [PRD](PRD.md) | Yêu cầu sản phẩm theo phân hệ (PRD) (11 tài liệu con) | Yêu cầu sản phẩm (PRD) | 0.1.0 | Đang duyệt |
 | [MSG](MSG.md) | Thông báo dùng chung | Đặc tả tính năng | 0.1.0 | Đang duyệt |

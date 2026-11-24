@@ -60,4 +60,4 @@ Bài học đã trả giá: kiểm thử tự động đạt, chạy trên tệp
 | [TEST-REG](TEST-REG.md) | Kiểm thử hồi quy và nâng cấp | 0.1.0 | Đang duyệt |
 | [TEST-IMPL](TEST-IMPL.md) | Cài đặt kiểm thử | 0.1.0 | Đang duyệt |
 | [TEST-DEFECT](TEST-DEFECT.md) | Quản lý lỗi | 0.2.0 | Đang duyệt |
-| [TEST-SEC](TEST-SEC.md) | Kiểm thử an ninh | 0.1.0 | Đang duyệt |
+| [TEST-SEC](TEST-SEC.md) | Kiểm thử an ninh | 0.2.0 | Đang duyệt |

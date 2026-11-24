@@ -15,6 +15,8 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0039 | 2026-11-24 12:08 | Kaori | BASE 12.6 thiết kế bảo mật B6 (đã qua rà độc lập, sửa 4 lỗi mức cao: origin riêng mỗi cổng, cookie __Host- theo kênh vào, khôi phục tài khoản theo bảng trạng thái và password_origin, ân hạn làm mới ở chế độ cookie); quyết định D18–D21; ma trận vai 12.4 bổ sung; TEST-SEC 23 ca B6-SEC | BASE 0.19.0→0.20.0, TEST-SEC 0.1.0→0.2.0 |
+| CHG-0038 | 2026-11-24 11:50 | Kaori | BASE mục 12 (B6: đối chiếu yêu cầu và kế hoạch), quyết định D12–D17; SRS-CONSENT sửa ba chỗ lệch (gộp sau #517) | BASE 0.18.0→0.19.0, SRS-CONSENT 0.3.0→0.4.0 |
 | CHG-0037 | 2026-11-24 10:48 | Kaori | Vá bảo mật Rust: jsonwebtoken 12.0.0 (GHSA-h395-gr6q-cpjc, không kéo crypto-bigint 0.5), MSRV workspace 1.85 → 1.88 | REBUILD-RUST 0.12.0→0.13.0, VERSIONS 0.10.0→0.11.0 |
 | CHG-0036 | 2026-11-24 10:25 | Kaori | Vá bảo mật Rust: jsonwebtoken 10.4.0 (GHSA-h395-gr6q-cpjc), rust_crypto (gộp sau B7) | VERSIONS 0.9.0→0.10.0 |
 | CHG-0035 | 2026-11-24 10:24 | Kaori | BASE B7 môi trường máy lập trình: docker-compose.kaori.yml, CI compose-smoke (gộp sau B5b) | ARCH 0.7.0→0.8.0, VERSIONS 0.8.0→0.9.0 |

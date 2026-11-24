@@ -1,5 +1,6 @@
 //! Tiến trình backend Kaori.
 
+pub mod modules;
 pub mod routes;
 
 /// Lớp HTTP dùng chung, nay ở crate `kaori-http` để module dùng được mà không phụ thuộc tiến trình.
@@ -32,6 +33,15 @@ pub fn openapi() -> OpenApi {
     let mut api = routes::api().into_openapi();
     let mut business = kaori_auth::openapi();
     business.merge(kaori_admin::openapi());
+    business.merge(routes::org_api().into_openapi());
+    let module_tags = match modules::registry() {
+        Ok(reg) => {
+            business.merge(reg.openapi());
+            reg.tags()
+        }
+        // `main` không khởi động khi sổ sai; kiểm thử `the_module_registry_is_valid` canh ở CI.
+        Err(_) => Vec::new(),
+    };
     let paths = std::mem::take(&mut business.paths.paths);
     business.paths.paths = paths
         .into_iter()
@@ -55,6 +65,7 @@ pub fn openapi() -> OpenApi {
             ("org", "Quản lý người dùng của doanh nghiệp"),
         ]
         .into_iter()
+        .chain(module_tags)
         .map(|(name, d)| TagBuilder::new().name(name).description(Some(d)).build())
         .collect(),
     );

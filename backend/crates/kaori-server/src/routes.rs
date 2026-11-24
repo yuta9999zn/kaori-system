@@ -95,6 +95,49 @@ async fn platform_openapi(_staff: kaori_auth::PlatformAuth) -> ApiResult<impl In
     spec_response(&FULL_SPEC)
 }
 
+/// Một quyền trong danh mục.
+#[derive(Serialize, utoipa::ToSchema)]
+struct PermissionView {
+    /// `org` cho quyền của nền, tên module cho quyền của module.
+    module: &'static str,
+    code: &'static str,
+    title: &'static str,
+    roles: Vec<kaori_auth::Role>,
+    /// Vai của người gọi ở pháp nhân đang làm việc có quyền này.
+    granted: bool,
+}
+
+/// Danh mục quyền của nền và của các module, kèm quyền nào vai của người gọi
+/// đang có (trang phân quyền, menu theo quyền).
+#[utoipa::path(
+    get,
+    path = "/org/permissions",
+    operation_id = "org_list_permissions",
+    tag = "org",
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = kaori_http::openapi::Envelope<Vec<PermissionView>>)),
+)]
+async fn list_permissions(auth: kaori_auth::Auth) -> ApiResult<kaori_http::Data> {
+    let core = kaori_admin::org::PERMISSIONS.iter().map(|p| ("org", *p));
+    let modules = crate::modules::registry().map(|r| r.permissions()).unwrap_or_default();
+    let view: Vec<PermissionView> = core
+        .chain(modules)
+        .map(|(module, p)| PermissionView {
+            module,
+            code: p.permission.code,
+            title: p.title,
+            roles: p.permission.roles.to_vec(),
+            granted: p.permission.allows(auth.role()),
+        })
+        .collect();
+    Ok(kaori_http::data(view))
+}
+
+/// Route nghiệp vụ của chính tiến trình (danh mục quyền), chưa gắn state.
+pub fn org_api() -> OpenApiRouter<kaori_module::ModuleState> {
+    OpenApiRouter::new().routes(routes!(list_permissions))
+}
+
 /// Mọi route nghiệp vụ nằm dưới [`crate::API_PREFIX`]; `/health`, `/ready` ở gốc.
 pub fn router(state: AppState) -> Router {
     let auth = state.auth.clone();
@@ -111,7 +154,22 @@ pub fn router(state: AppState) -> Router {
                     .route("/platform/openapi.json", get(platform_openapi))
                     .with_state(a.clone()),
             )
-            .merge(kaori_admin::router(a));
+            .merge(kaori_admin::router(a.clone()));
+        // Module nghiệp vụ (BASE B5): state không có `AdminGrant`; lớp chống gửi
+        // trùng cầm quyền đó thay cho module.
+        let state = kaori_module::ModuleState {
+            db: a.db.clone(),
+            auth: a.auth.clone(),
+        };
+        let (org, _) = org_api().split_for_parts();
+        business = business.merge(
+            org.with_state(state.clone())
+                .layer(axum::middleware::map_response(kaori_http::no_store)),
+        );
+        if let Ok(reg) = crate::modules::registry() {
+            let idem = kaori_auth::Idempotency::new(a.db.clone(), a.grant.clone(), a.auth.verifier());
+            business = business.merge(reg.router(state, idem));
+        }
     }
     system.with_state(state).nest(crate::API_PREFIX, business)
 }

@@ -37,6 +37,12 @@ pub const USERS_READ: Permission = Permission::new("org.users.read", &[Role::Man
 /// Mời người dùng và thu hồi quyền.
 pub const USERS_MANAGE: Permission = Permission::new("org.users.manage", &[Role::Manager]);
 
+/// Quyền của phần quản lý tổ chức, cho danh mục quyền.
+pub static PERMISSIONS: [kaori_auth::PermissionDoc; 2] = [
+    kaori_auth::PermissionDoc::new(USERS_READ, "Xem người dùng của pháp nhân"),
+    kaori_auth::PermissionDoc::new(USERS_MANAGE, "Mời người dùng và thu hồi quyền"),
+];
+
 /// Route `/org/*` kèm đặc tả, chưa gắn state.
 pub fn api() -> OpenApiRouter<OrgState> {
     OpenApiRouter::new()

@@ -640,6 +640,42 @@
         ]
       }
     },
+    "/api/v1/org/permissions": {
+      "get": {
+        "tags": [
+          "org"
+        ],
+        "summary": "Danh mục quyền của nền và của các module, kèm quyền nào vai của người gọi\nđang có (trang phân quyền, menu theo quyền).",
+        "operationId": "org_list_permissions",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Vec_PermissionView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/org/users": {
       "get": {
         "tags": [
@@ -1789,6 +1825,289 @@
         ]
       }
     },
+    "/api/v1/sample/items": {
+      "get": {
+        "tags": [
+          "sample"
+        ],
+        "summary": "Danh sách mục của pháp nhân đang làm việc, mới nhất trước (`sample.read`).",
+        "operationId": "sample_list_items",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`meta.next_cursor` của trang trước; bỏ trống để lấy trang đầu.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Số dòng một trang, mặc định 50. Giá trị ngoài 1–500 được kẹp về giới hạn gần nhất.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paged_SampleItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "sample"
+        ],
+        "summary": "Tạo mục (`sample.write`).",
+        "operationId": "sample_create_item",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleNewItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SampleItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sample/items/{id}": {
+      "get": {
+        "tags": [
+          "sample"
+        ],
+        "summary": "Một mục (`sample.read`).",
+        "operationId": "sample_get_item",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã mục",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SampleItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "sample"
+        ],
+        "summary": "Xoá một mục (`sample.write`).",
+        "operationId": "sample_delete_item",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã mục",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xoá"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "sample"
+        ],
+        "summary": "Sửa một mục (`sample.write`).",
+        "operationId": "sample_update_item",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã mục",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleItemChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SampleItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -2661,6 +2980,61 @@
           }
         }
       },
+      "Envelope_SampleItem": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Một mục.",
+            "required": [
+              "id",
+              "name",
+              "status",
+              "created_by",
+              "created_at",
+              "updated_at"
+            ],
+            "properties": {
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "created_by": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "$ref": "#/components/schemas/Status"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
       "Envelope_SessionTokens": {
         "type": "object",
         "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
@@ -2721,6 +3095,55 @@
               },
               "token_type": {
                 "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_Vec_PermissionView": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Một quyền trong danh mục.",
+              "required": [
+                "module",
+                "code",
+                "title",
+                "roles",
+                "granted"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "granted": {
+                  "type": "boolean",
+                  "description": "Vai của người gọi ở pháp nhân đang làm việc có quyền này."
+                },
+                "module": {
+                  "type": "string",
+                  "description": "`org` cho quyền của nền, tên module cho quyền của module."
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Role"
+                  }
+                },
+                "title": {
+                  "type": "string"
+                }
               }
             }
           },
@@ -3714,6 +4137,64 @@
           }
         }
       },
+      "Paged_SampleItem": {
+        "type": "object",
+        "description": "Một trang danh sách: các dòng ở `data`, con trỏ trang sau ở `meta.next_cursor`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Một mục.",
+              "required": [
+                "id",
+                "name",
+                "status",
+                "created_by",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "created_by": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "$ref": "#/components/schemas/Status"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
       "Paged_Workspace": {
         "type": "object",
         "description": "Một trang danh sách: các dòng ở `data`, con trỏ trang sau ở `meta.next_cursor`.",
@@ -3771,6 +4252,39 @@
           },
           "policy_consent_required": {
             "type": "boolean"
+          }
+        }
+      },
+      "PermissionView": {
+        "type": "object",
+        "description": "Một quyền trong danh mục.",
+        "required": [
+          "module",
+          "code",
+          "title",
+          "roles",
+          "granted"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "granted": {
+            "type": "boolean",
+            "description": "Vai của người gọi ở pháp nhân đang làm việc có quyền này."
+          },
+          "module": {
+            "type": "string",
+            "description": "`org` cho quyền của nền, tên module cho quyền của module."
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          "title": {
+            "type": "string"
           }
         }
       },
@@ -4039,6 +4553,109 @@
           "VIEWER"
         ]
       },
+      "SampleItem": {
+        "type": "object",
+        "description": "Một mục.",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SampleItemChange": {
+        "type": "object",
+        "description": "Thay đổi một mục: chỉ gửi trường cần đổi; `note: null` để xoá ghi chú.",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Status"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SampleNewItem": {
+        "type": "object",
+        "description": "Mục mới.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1–200 ký tự."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tối đa 2000 ký tự."
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Status",
+                "description": "Mặc định `open`."
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "SessionTokens": {
         "type": "object",
         "description": "Kết quả đăng nhập thành công hoặc làm mới token.",
@@ -4093,6 +4710,14 @@
             "type": "string"
           }
         }
+      },
+      "Status": {
+        "type": "string",
+        "description": "Trạng thái của một mục.",
+        "enum": [
+          "open",
+          "done"
+        ]
       },
       "SubjectKind": {
         "type": "string",
@@ -4175,6 +4800,10 @@
     {
       "name": "org",
       "description": "Quản lý người dùng của doanh nghiệp"
+    },
+    {
+      "name": "sample",
+      "description": "Module mẫu của bộ dựng module"
     }
   ]
 }

@@ -55,18 +55,69 @@ use uuid::Uuid;
 pub const NIL_TENANT: Uuid = Uuid::nil();
 
 pub use queue::PgQueue;
+/// Bộ chạy migration; module khai `sqlx::migrate!`, tiến trình ghép bằng [`migrator`].
+pub use sqlx::migrate::Migrator;
 
 /// Mọi migration của hệ thống mới (`backend/migrations/`), nhúng vào chương trình
 /// lúc biên dịch. Chạy bằng tài khoản chủ (có quyền DDL), không bằng tài khoản ứng dụng.
 pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
 
-/// Chạy các migration còn thiếu. Gọi từ lệnh `kaori-server migrate`, trước khi
-/// bản mới nhận request; chạy lại nhiều lần không sao.
-pub async fn migrate(owner_url: &str) -> Result<(), Problem> {
+/// Số hiệu nhỏ nhất của migration module: dạng thời điểm `YYYYMMDDhhmmss`
+/// (14 chữ số), luôn chạy sau migration của nền (`0152`, `0153`…).
+pub const MODULE_MIGRATION_MIN: i64 = 10_000_000_000_000;
+
+/// Bộ chạy gồm migration của nền ([`MIGRATOR`]) và của các module, xếp theo
+/// số hiệu. Số hiệu trùng nhau, hay migration module có số hiệu dạng của nền,
+/// là lỗi lắp ráp: trả lỗi `internal`, tiến trình không khởi động.
+pub async fn migrator(modules: &[&'static sqlx::migrate::Migrator]) -> Result<sqlx::migrate::Migrator, Problem> {
+    let mut all: Vec<sqlx::migrate::Migration> = MIGRATOR.iter().cloned().collect();
+    for m in modules {
+        if let Some(bad) = m.iter().find(|x| x.version < MODULE_MIGRATION_MIN) {
+            return Err(Problem::internal_msg(format!(
+                "migration module {} `{}` phải đánh số dạng YYYYMMDDhhmmss",
+                bad.version, bad.description
+            )));
+        }
+        all.extend(m.iter().cloned());
+    }
+    all.sort_by_key(|m| m.version);
+    if let Some(w) = all.windows(2).find(|w| w[0].version == w[1].version) {
+        return Err(Problem::internal_msg(format!(
+            "hai migration cùng số hiệu {}: `{}` và `{}`",
+            w[0].version, w[0].description, w[1].description
+        )));
+    }
+    sqlx::migrate::Migrator::new(Source(all))
+        .await
+        .map_err(|e| Problem::internal_msg(format!("dựng bộ chạy migration: {e}")))
+}
+
+/// Nguồn migration đã nạp sẵn trong bộ nhớ (nhúng lúc biên dịch).
+#[derive(Debug)]
+struct Source(Vec<sqlx::migrate::Migration>);
+
+impl<'s> sqlx::migrate::MigrationSource<'s> for Source {
+    fn resolve(
+        self,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<Output = Result<Vec<sqlx::migrate::Migration>, sqlx::error::BoxDynError>>
+                + Send
+                + 's,
+        >,
+    > {
+        Box::pin(async move { Ok(self.0) })
+    }
+}
+
+/// Chạy các migration còn thiếu của `migrator` (dựng bằng [`migrator`]). Gọi từ
+/// lệnh `kaori-server migrate`, trước khi bản mới nhận request; chạy lại nhiều
+/// lần không sao.
+pub async fn migrate(owner_url: &str, migrator: &sqlx::migrate::Migrator) -> Result<(), Problem> {
     let mut conn = <sqlx::PgConnection as sqlx::Connection>::connect(owner_url)
         .await
         .map_err(map_error)?;
-    MIGRATOR
+    migrator
         .run(&mut conn)
         .await
         .map_err(|e| Problem::internal_msg(format!("migration thất bại: {e}")))?;

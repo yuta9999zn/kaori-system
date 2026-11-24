@@ -1,0 +1,34 @@
+[package]
+name = "kaori-module"
+description = "Bộ dựng module (BASE B5): trait Module, sổ đăng ký, ghép route, đặc tả, quyền và migration của các module; bộ kiểm thử dùng chung (feature testkit)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Bộ kiểm thử cho crate module: dựng schema thử, người dùng, ứng dụng, kiểm bất biến N3.
+testkit = ["dep:http-body-util", "dep:tower", "dep:tokio", "kaori-http/contract"]
+
+[dependencies]
+axum.workspace = true
+kaori-auth = { path = "../kaori-auth" }
+kaori-core = { path = "../kaori-core" }
+kaori-db = { path = "../kaori-db" }
+kaori-http = { path = "../kaori-http" }
+regex.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+utoipa.workspace = true
+utoipa-axum.workspace = true
+uuid = { workspace = true, features = ["serde"] }
+http-body-util = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+tower = { workspace = true, optional = true }
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true

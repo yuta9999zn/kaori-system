@@ -15,7 +15,7 @@ use http_body_util::BodyExt;
 use kaori_admin::AdminState;
 use kaori_auth::crypto::SecretBox;
 use kaori_auth::{AuthConfig, AuthService, JwtKeys};
-use kaori_db::{AdminGrant, Db, DbConfig, MIGRATOR};
+use kaori_db::{AdminGrant, Db, DbConfig};
 use kaori_server::http::contract::Contract;
 use kaori_server::http::HttpConfig;
 use kaori_server::AppState;
@@ -83,7 +83,7 @@ async fn fixture() -> Fixture {
             .execute(&mut owner)
             .await,
     );
-    ok(MIGRATOR.run(&mut owner).await);
+    ok(ok(kaori_server::modules::migrator().await).run(&mut owner).await);
     ok(sqlx::raw_sql(&format!("GRANT USAGE ON SCHEMA {schema} TO kaori_app"))
         .execute(&mut owner)
         .await);
@@ -1795,5 +1795,36 @@ async fn k6_concurrent_queue_actions_do_not_exhaust_the_admin_pool() {
         "không kẹt kho kết nối: {:?}",
         started.elapsed()
     );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn the_permission_catalog_lists_core_and_module_permissions_with_what_the_caller_holds() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (_, viewer_token) = o.invite(&f, "xem@me.vn", "VIEWER", &o.p).await;
+    let (viewer, _) = f.accept(&viewer_token, &o.pw, &o.policies).await;
+    let granted = |v: &Value, code: &str| {
+        v.as_array()
+            .and_then(|a| a.iter().find(|p| p["code"] == code))
+            .map(|p| (p["module"].clone(), p["granted"].clone()))
+    };
+    let (s, v) = f.get("/api/v1/org/permissions", &o.lan).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(granted(&v, "org.users.manage"), Some((json!("org"), json!(true))));
+    assert_eq!(granted(&v, "sample.write"), Some((json!("sample"), json!(true))));
+    let (s, v) = f.get("/api/v1/org/permissions", &viewer).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(granted(&v, "sample.read"), Some((json!("sample"), json!(true))));
+    assert_eq!(granted(&v, "sample.write"), Some((json!("sample"), json!(false))));
+    assert_eq!(granted(&v, "org.users.manage"), Some((json!("org"), json!(false))));
+    // Module chạy trong tiến trình thật: VIEWER đọc được, không ghi được.
+    let (s, _) = f.get("/api/v1/sample/items", &viewer).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, v) = f
+        .post("/api/v1/sample/items", Some(&viewer), json!({ "name": "Không được" }))
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "AUTH.PERMISSION_DENIED"));
     f.drop_schema().await;
 }

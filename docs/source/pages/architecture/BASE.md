@@ -36,7 +36,7 @@ Hướng mới:
 | B2 | `kaori-auth`: băm mật khẩu argon2id, đăng nhập, refresh xoay vòng, đăng xuất, MFA TOTP, chặn token chưa đồng ý chính sách ([[page:SRS-CONSENT]]). Bộ trích `Auth` trong handler dựng `TenantContext` từ token đã kiểm, không có cách nào khác (GAP-039 mục 1). Quyền kiểm bằng `require(Permission::…)` | Kiểm thử luồng đăng nhập, refresh, token bị thu hồi, token chưa đồng ý. **Xong 23/11/2026**: crate `kaori-auth`, migration 0154 (cổng phiên kiểm ở mỗi request), crate `kaori-http` tách lớp HTTP cho module dùng chung; 17 kiểm thử luồng trên Postgres (thử đột biến 13 chốt, đều đỏ) và 22 kiểm thử đơn vị; đã qua hai lượt rà soát độc lập (kiến trúc Rust, bất biến bảo mật). Chi tiết ở mục 7 |
 | B3 | Quản trị nền tảng tối thiểu: lệnh tạo admin đầu tiên, tạo workspace và pháp nhân, mời người quản lý đầu tiên, phát hành phiên bản chính sách | Kịch bản N1 chạy bằng API. **Xong 23/11/2026**: crate `kaori-admin` (`/platform`, `/org`), lời mời và đặt lại mật khẩu, D9, migration 0156; kiểm thử N1 trọn luồng từ cơ sở dữ liệu trống (phần API khoảng 1,5 giây). Chi tiết ở mục 8 |
 | B4 | Lớp dùng chung cho mọi module: chống gửi trùng (K-13), ghi nhật ký kiểm toán (K-6), phân trang theo con trỏ, phong bì phản hồi, sinh OpenAPI tại `/api/v1/openapi.json` và kiểu TypeScript | Module mẫu dùng được cả bốn mà không tự viết. **B4a xong 23/11/2026**: phong bì, phân trang theo con trỏ, chống gửi trùng (migration 0157), tiện ích nhật ký; chi tiết ở mục 9. **B4b xong 23/11/2026**: đặc tả OpenAPI, kiểu TypeScript, kiểm hợp đồng trong kiểm thử; mục 9.1. **B4c xong 23/11/2026**: route nghiệp vụ dưới `/api/v1`, đặc tả công khai không có vùng quản trị, giới hạn tần suất theo IP, header bảo mật, CORS theo cấu hình; mục 9.2. **B4d xong 24/11/2026**: hàng đợi sự kiện trong Postgres thay Kafka và ZooKeeper (migration 0158), sự kiện có kiểu, phát cùng giao dịch, trang quản trị hàng đợi; mục 9.3 |
-| B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3 |
+| B5 | **Bộ dựng module**: trait `Module`, sổ đăng ký module trong `kaori-server`, lệnh `tools/new-module <tên>` sinh crate, migration, route CRUD, kiểm thử cách ly, trang tài liệu và trang frontend. Một **module mẫu** chạy trọn từ màn hình tới bảng | Tiêu chí N2, N3. **B5a xong 24/11/2026**: crate `kaori-module` (trait `Module`, sổ đăng ký kiểm quy ước lúc khởi động, ghép migration, `testkit` kiểm bất biến N3 trên Postgres), danh mục quyền `GET /api/v1/org/permissions`, module mẫu `sample` chạy trọn từ API tới bảng; mục 10. Còn B5b: lệnh `tools/new-module`, khung tài liệu và trang frontend |
 | B6 | Frontend nối với nền Rust: đăng nhập, màn hình đồng ý, giữ phiên, menu theo quyền, trang của module mẫu | Kịch bản N1 chạy trên giao diện |
 | B7 | Môi trường: `docker compose` cho Postgres, Redis, `kaori-server` hai vai, frontend; dữ liệu khởi tạo chỉ gồm chính sách và admin đầu tiên, không có doanh nghiệp ảo. Stack không có thành phần Java (D11) | Tiêu chí N4; `kaori-server` thay cổng 8080 mà hệ cũ mất khi gỡ Java |
 
@@ -65,17 +65,17 @@ Chính sách RLS của bảng mới đọc một biến phiên duy nhất: `app.
 
 ```text
 backend/modules/<tên>/
-├── Cargo.toml
-├── migrations/      bảng của module, có RLS theo phạm vi pháp nhân
-├── src/lib.rs       impl Module: tên, quyền, route, việc nền
-├── src/routes.rs    handler nhận Auth + TenantTx, trả ApiResult
+├── Cargo.toml       crate `kaori-mod-<tên>`
+├── migrations/      YYYYMMDDhhmmss_<mô tả>.sql: bảng `<tên>_…`, có RLS theo phạm vi pháp nhân
+├── src/lib.rs       impl Module: tên, tên hiển thị, quyền, migration, route
+├── src/routes.rs    handler nhận Auth, mở TenantTx, trả ApiResult
 ├── src/repo.rs      câu SQL của module
-└── tests/           kiểm thử cách ly và hợp đồng API (sinh sẵn)
+└── tests/           kiểm thử cách ly, phân quyền, chống gửi trùng, nhật ký, hợp đồng API (testkit)
 docs/source/data/modules/<MÃ>.json   yêu cầu, quy tắc, màn hình (sinh sẵn khung)
 frontend/app/(app)/p2/<tên>/          trang danh sách và chi tiết (sinh sẵn khung)
 ```
 
-Quy tắc của module: chỉ chạm cơ sở dữ liệu qua `TenantTx`; không gọi module khác trực tiếp mà qua trait công khai của module đó; quyền khai báo trong `Module::permissions()` và hiện ra ở trang phân quyền; mọi route ghi dữ liệu có chống gửi trùng và ghi nhật ký kiểm toán do nền làm sẵn.
+Quy tắc của module: chỉ chạm cơ sở dữ liệu qua `TenantTx`; không gọi module khác trực tiếp mà qua trait công khai của module đó; quyền khai báo trong `Module::permissions()` và hiện ra ở trang phân quyền; mọi route ghi dữ liệu có chống gửi trùng và ghi nhật ký kiểm toán do nền làm sẵn. Cách làm cụ thể ở mục 10.
 
 ## 6. Quyết định kèm theo
 
@@ -263,3 +263,36 @@ Còn nợ, làm trước khi module đầu tiên phát việc từ request của
 | Lỗi không thử lại được (nội dung sai hình dạng) đi thẳng vào hàng đợi lỗi | Hiện vẫn thử đủ số lần |
 
 Chưa làm: service Python cũ còn mã phát và nhận Kafka (`kafka_producer.py`, `pipeline_consumer.py`, `gold/consumer.py`). Từ khi gỡ Kafka (D11) các luồng đó không chạy; phần thay là module dựng lại bằng Rust (B5 trở đi), không vá mã Python. ClickHouse, khi triển khai, dùng ClickHouse Keeper (C++) thay ZooKeeper.
+
+## 10. Bộ dựng module (B5a)
+
+Crate `kaori-module` cho module ba thứ: trait `Module`, sổ đăng ký `Registry`, và bộ kiểm thử `testkit`. `kaori-server` liệt kê module trong `src/modules.rs`; sổ ráp route, đặc tả, danh mục quyền và migration của chúng vào tiến trình.
+
+| Việc | Cách làm | Ghi chú |
+|---|---|---|
+| Khai một module | `impl Module`: `name()` (`[a-z][a-z0-9]*`), `title()`, `permissions()` (danh sách `PermissionDoc`: quyền kèm tên hiển thị), `migrations()` (`sqlx::migrate!("./migrations")`), `api()` (route khai bằng `utoipa_axum::routes!`) | Không có route nào nằm ngoài đặc tả |
+| Cách ly tenant | State của module (`ModuleState`) chỉ có `Db` và dịch vụ xác thực, không có `AdminGrant`: handler chỉ mở được `TenantTx` | Bảo đảm bằng kiểu, không bằng quy ước |
+| Quy ước tên | Sổ kiểm lúc khởi động, sai thì tiến trình không chạy (`modules.registry.invalid`): tên không trùng tên của nền; đường dẫn bắt đầu bằng `/<tên>`; `operationId` bắt đầu bằng `<tên>_`; đúng một thẻ `<tên>`; route nào cũng đòi đăng nhập; quyền dạng `<tên>.việc`, có vai và tên hiển thị, không trùng; migration đánh số `YYYYMMDDhhmmss` | Kiểm thử `the_module_registry_is_valid` canh ở CI |
+| Migration | `kaori_db::migrator` ghép migration của nền (`0152`…) và của các module, xếp theo số hiệu; số hiệu trùng hay sai dạng là lỗi lắp ráp. `kaori-server migrate` chạy bộ ghép | Nền luôn chạy trước module. Gỡ một module thì migration đã chạy của nó vẫn còn trong bảng `_sqlx_migrations`: cần migration dọn riêng trước khi bỏ dòng đăng ký |
+| Chống gửi trùng, no-store | Sổ gắn lớp `Idempotency` và `Cache-Control: no-store` lên mọi route của module; đặc tả ghi header `Idempotency-Key` | Module không tự làm |
+| Danh mục quyền | `GET /api/v1/org/permissions`: quyền của nền và của mọi module, kèm `granted` cho biết vai của người gọi ở pháp nhân đang làm việc có quyền đó không | Cho trang phân quyền và menu theo quyền (B6) |
+| Kiểm thử | `testkit::TestEnv` dựng schema thử, chạy migration ghép, gieo hai khách ở hai workspace, tạo người dùng theo vai, ráp ứng dụng bằng đúng hàm `Registry::router` mà tiến trình dùng, và kiểm mọi request theo đặc tả. `check_tables` kiểm trên Postgres: bảng nào do module tạo cũng mang tiền tố `<tên>_`, có `enterprise_id uuid NOT NULL`, bật RLS, có chính sách so `enterprise_id` với `kaori_enterprise_scope()` cho cả đọc lẫn ghi, và không có chính sách cho phép nào khác (chính sách cho phép được OR với nhau, một `USING (true)` phá cách ly) | Kiểm thử bất biến của tiêu chí N3 |
+
+**Module mẫu `sample`** (`backend/modules/sample`): danh sách mục có tên, ghi chú, trạng thái, với `GET/POST /sample/items` và `GET/PATCH/DELETE /sample/items/{id}`; quyền `sample.read` (mọi vai) và `sample.write` (MANAGER, OPERATOR). Đây là khuôn mà `tools/new-module` (B5b) sẽ chép và đổi tên. Kiểm thử sinh sẵn của nó:
+
+- CRUD trọn vòng, mỗi thao tác ghi một dòng nhật ký kiểm toán (K-6);
+- VIEWER đọc được, không ghi được; không đăng nhập thì 401;
+- khách khác không thấy và không chạm được mục (404 như không tồn tại; K-1);
+- tạo không có `Idempotency-Key` bị từ chối, gửi lại cùng khoá chỉ tạo một mục (K-13);
+- dữ liệu sai trả 422 `VALIDATION.INVALID_FIELD` có danh sách trường (K-14); trường lạ bị từ chối;
+- phân trang theo con trỏ, mới nhất trước;
+- `check_tables`.
+
+Chưa làm, để B5b và khi có module đầu tiên cần:
+
+| Việc | Ghi chú |
+|---|---|
+| Lệnh `tools/new-module <tên>` | Chép module mẫu, đổi tên, đăng ký vào `kaori-server`, sinh khung tài liệu `docs/source/data/modules/<MÃ>.json` và trang frontend |
+| Việc nền của module (`JobQueue`, sự kiện) | Cần hàm dựng `TenantContext` cho worker từ cột `tenant_id` của việc (tra workspace của pháp nhân); thêm vào trait khi module đầu tiên có việc nền |
+| Module gọi module | Qua trait công khai của module kia; chưa có trường hợp nào |
+

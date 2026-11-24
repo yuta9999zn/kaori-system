@@ -60,6 +60,12 @@ async fn main() -> ExitCode {
         }
     };
 
+    // Sổ đăng ký module sai quy ước là lỗi lắp ráp: không khởi động (BASE B5).
+    if let Err(p) = kaori_server::modules::registry() {
+        tracing::error!(code = %p.code, cause = p.source_chain().unwrap_or_default(), "modules.registry.invalid");
+        return ExitCode::FAILURE;
+    }
+
     // `kaori-server migrate`: chạy migration rồi thoát. Bước này chạy một lần ở
     // mỗi lần triển khai, trước khi bản mới nhận request; dùng tài khoản chủ
     // (`db/migrate_url`), không dùng tài khoản ứng dụng.
@@ -298,7 +304,8 @@ async fn bootstrap_admin(secrets: &dyn SecretStore, max_connections: u32, args: 
 
 async fn run_migrations(secrets: &dyn SecretStore) -> Result<(), kaori_core::Problem> {
     let url = secrets.get("db/migrate_url").await?;
-    kaori_db::migrate(url.expose()).await
+    let migrator = kaori_server::modules::migrator().await?;
+    kaori_db::migrate(url.expose(), &migrator).await
 }
 
 /// Mở kho kết nối. Quyền mở giao dịch xuyên tenant (`AdminGrant`) chỉ trao

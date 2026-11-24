@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0032 | 2026-11-24 08:30 | Kaori | Vá bảo mật Python: OTel 1.45.2/0.66b2 cả bộ, cryptography 50.0.0, pyarrow 23.0.1, pypdf 6.21.4, scikit-learn 1.5.0, aiosmtplib 5.1.2, pydantic-settings 2.14.2, python-dotenv 1.2.2, python-multipart 0.0.31, requests 2.34.2 (gộp sau vá npm) | VERSIONS 0.6.0→0.7.0 |
 | CHG-0031 | 2026-11-24 08:24 | Kaori | Vá bảo mật frontend: ghim chính xác Next.js 16.4.6, React 19.3.1 | VERSIONS 0.5.0→0.6.0 |
 | CHG-0030 | 2026-11-24 08:23 | Kaori | Vá bảo mật frontend: Next.js 16.4.6, React 19.3.1, axios 1.20+, sửa phụ thuộc gián tiếp; gỡ xlsx (không có bản vá) cùng mã chết lib/parse-spreadsheet.ts | VERSIONS 0.4.0→0.5.0 |
 | CHG-0029 | 2026-11-24 05:47 | Kaori | BASE B4d sửa theo hai lượt rà soát: chống trùng chỉ khi việc còn sống (việc lỗi bị thay), giới hạn kích thước việc, lỗi lệch tenant lớp internal, chặn việc platform.* từ giao dịch tenant, lý do lỗi không mang dữ liệu khách, việc còn nợ (hạn mức theo tenant, hạn lưu việc lỗi) | BASE 0.15.0→0.16.0, ERR-LOG 0.12.0→0.13.0 |

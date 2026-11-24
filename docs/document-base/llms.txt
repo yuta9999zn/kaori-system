@@ -27,11 +27,11 @@
 - [FDD-CUSTOMER · Thiết kế chức năng: Khách hàng và đối tác](pages/FDD-CUSTOMER.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
 - [FDD-COMPLIANCE · Thiết kế chức năng: Tuân thủ và kiểm toán](pages/FDD-COMPLIANCE.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
 - [FDD-PLATFORM · Thiết kế chức năng: Quản trị nền tảng](pages/FDD-PLATFORM.md): Thiết kế chức năng (FDD), v0.4.0, Đang duyệt
-- [ARCH · Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud](pages/ARCH.md): Kiến trúc, v0.6.0, Đang duyệt
-- [REBUILD-RUST · Kế hoạch xây lại: backend Rust, frontend Next.js](pages/REBUILD-RUST.md): Kế hoạch, v0.11.0, Đang duyệt
-- [BASE · Nền dựng module: vào doanh nghiệp là xây được ngay](pages/BASE.md): Kế hoạch, v0.16.0, Đang duyệt
+- [ARCH · Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud](pages/ARCH.md): Kiến trúc, v0.7.0, Đang duyệt
+- [REBUILD-RUST · Kế hoạch xây lại: backend Rust, frontend Next.js](pages/REBUILD-RUST.md): Kế hoạch, v0.12.0, Đang duyệt
+- [BASE · Nền dựng module: vào doanh nghiệp là xây được ngay](pages/BASE.md): Kế hoạch, v0.17.0, Đang duyệt
 - [DEPLOY-AWS · Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân](pages/DEPLOY-AWS.md): Kiến trúc, v0.3.0, Đang duyệt
-- [ERR-LOG · Xử lý exception và ghi log](pages/ERR-LOG.md): Kiến trúc, v0.13.0, Đang duyệt
+- [ERR-LOG · Xử lý exception và ghi log](pages/ERR-LOG.md): Kiến trúc, v0.14.0, Đang duyệt
 - [INV · Bất biến hệ thống (K-1 tới K-26)](pages/INV.md): Kiến trúc, v0.1.0, Đang duyệt
 - [ADR · Quyết định kiến trúc (ADR)](pages/ADR.md): Kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0001 · Single-repo monolith for Phase 1](pages/ADR-0001.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
@@ -156,7 +156,7 @@
 - [TC-COMPLIANCE · Ca kiểm thử: Tuân thủ và kiểm toán](pages/TC-COMPLIANCE.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TC-PLATFORM · Ca kiểm thử: Quản trị nền tảng](pages/TC-PLATFORM.md): Kiểm thử, v0.1.0, Đang duyệt
 - [SEC · An ninh](pages/SEC.md): An ninh, v0.5.0, Đang duyệt
-- [VERSIONS · Phiên bản ngôn ngữ, công cụ và thư viện](pages/VERSIONS.md): An ninh, v0.4.0, Đang duyệt
+- [VERSIONS · Phiên bản ngôn ngữ, công cụ và thư viện](pages/VERSIONS.md): An ninh, v0.5.0, Đang duyệt
 - [VULN · Danh mục lỗ hổng theo lớp tấn công](pages/VULN.md): An ninh, v0.2.0, Đang duyệt
 - [ROLLOUT · Kế hoạch triển khai theo vòng](pages/ROLLOUT.md): Hướng dẫn vận hành, v0.1.0, Đang duyệt
 - [AGENT-OPS · Quy tắc làm việc cho agent AI viết mã](pages/AGENT-OPS.md): Hướng dẫn, v0.2.0, Đang duyệt

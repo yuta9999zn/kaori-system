@@ -122,7 +122,7 @@ impl Permission {
     }
 }
 
-/// Một quyền kèm tên hiển thị, cho danh mục quyền (`GET /api/v1/permissions`)
+/// Một quyền kèm tên hiển thị, cho danh mục quyền (`GET /api/v1/org/permissions`)
 /// và trang phân quyền. Module khai trong `Module::permissions()`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PermissionDoc {

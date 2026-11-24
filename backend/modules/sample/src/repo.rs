@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 /// Trạng thái của một mục.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize, utoipa::ToSchema)]
+#[schema(as = SampleStatus)]
 #[serde(rename_all = "snake_case")]
 pub enum Status {
     Open,

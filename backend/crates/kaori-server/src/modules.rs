@@ -1,6 +1,5 @@
 //! Sổ đăng ký module nghiệp vụ (BASE B5). `tools/new-module` thêm dòng vào
-//! [`all`]; xoá một module thì xoá dòng của nó (và migration đã chạy của nó
-//! vẫn nằm trong cơ sở dữ liệu: cần migration dọn riêng).
+//! [`all`]. Gỡ một module: xem [`RETIRED_MODULE_MIGRATIONS`].
 
 use std::sync::LazyLock;
 
@@ -14,6 +13,11 @@ fn all() -> Vec<Box<dyn Module>> {
         Box::new(kaori_mod_sample::Sample),
     ]
 }
+
+/// Số hiệu migration của các module đã gỡ có chủ ý (đã chạy ở cơ sở dữ liệu
+/// nào đó). Gỡ module: xoá dòng của nó ở [`all`] và thêm số hiệu migration của
+/// nó vào đây; thiếu thì `kaori-server migrate` dừng với lỗi nêu số hiệu.
+pub const RETIRED_MODULE_MIGRATIONS: &[i64] = &[];
 
 static REGISTRY: LazyLock<Result<Registry, Problem>> = LazyLock::new(|| Registry::new(all()));
 

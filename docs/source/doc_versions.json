@@ -1024,12 +1024,20 @@
     "by": "Kaori",
     "note": "BASE B4d: hàng đợi sự kiện trong Postgres thay Kafka và ZooKeeper (sự kiện có kiểu, phát cùng giao dịch, chống trùng, mã thuê, trang quản trị hàng đợi); ADR-0017 bị thay bởi R3",
     "change": "CHG-0028"
+   },
+   {
+    "version": "0.7.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được",
+    "change": "CHG-0030"
    }
   ],
-  "version": "0.6.0",
+  "version": "0.7.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "7024d63b8703f6c30930287b7e6b8faaa8f5ec7e6640793e492d04cb3fb05d8b"
+  "hash": "d9f34dda9f6fb0b17c2a871004446fb8bed9ee423c95d1693a01bf6cd22cf718"
  },
  "ARCH-DOCS-PROPOSAL": {
   "history": [
@@ -1232,12 +1240,20 @@
     "by": "Kaori",
     "note": "BASE B4d sửa theo hai lượt rà soát: chống trùng chỉ khi việc còn sống (việc lỗi bị thay), giới hạn kích thước việc, lỗi lệch tenant lớp internal, chặn việc platform.* từ giao dịch tenant, lý do lỗi không mang dữ liệu khách, việc còn nợ (hạn mức theo tenant, hạn lưu việc lỗi)",
     "change": "CHG-0029"
+   },
+   {
+    "version": "0.17.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được",
+    "change": "CHG-0030"
    }
   ],
-  "version": "0.16.0",
+  "version": "0.17.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "9eb422675575dd387357ad8d1c7a410430fea4e479c1d58524017595fa0058c4"
+  "hash": "a8af35db47951e48cad5333cb8fc449be2a1eb5e02e975774120563911dfbb89"
  },
  "BRD": {
   "history": [
@@ -1720,12 +1736,20 @@
     "by": "Kaori",
     "note": "BASE B4d sửa theo hai lượt rà soát: chống trùng chỉ khi việc còn sống (việc lỗi bị thay), giới hạn kích thước việc, lỗi lệch tenant lớp internal, chặn việc platform.* từ giao dịch tenant, lý do lỗi không mang dữ liệu khách, việc còn nợ (hạn mức theo tenant, hạn lưu việc lỗi)",
     "change": "CHG-0029"
+   },
+   {
+    "version": "0.14.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được",
+    "change": "CHG-0030"
    }
   ],
-  "version": "0.13.0",
+  "version": "0.14.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "e9275d12c0dbc3b9ae0dd7c7d91b57c6b671f73c8d8d2e97a5c73e1e531005b3"
+  "hash": "8ffa30770defd564efd4380f3f77f6c06c997db7e30c43511668f873c7dac356"
  },
  "FDD": {
   "history": [
@@ -3008,12 +3032,20 @@
     "by": "Kaori",
     "note": "BASE B4d: hàng đợi sự kiện trong Postgres thay Kafka và ZooKeeper (sự kiện có kiểu, phát cùng giao dịch, chống trùng, mã thuê, trang quản trị hàng đợi); ADR-0017 bị thay bởi R3",
     "change": "CHG-0028"
+   },
+   {
+    "version": "0.12.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được",
+    "change": "CHG-0030"
    }
   ],
-  "version": "0.11.0",
+  "version": "0.12.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "86138851e3e640cc0b6e91b0dc58f4d365c29b4b95899ba13f2900ad916ec056"
+  "hash": "5cff8d64e350cce329b57522ff0a93e6df3f7fc51a50015e0dd595863413a5a4"
  },
  "RELEASES": {
   "history": [
@@ -3856,12 +3888,20 @@
     "by": "Kaori",
     "note": "VERSIONS: bỏ mục Java và Maven sau khi gỡ Java",
     "change": "CHG-0026"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được",
+    "change": "CHG-0030"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "b09049ca64dbca6cedebce1eb9f7cb6dfe75f3f24983ac3c8e25efa133fe243b"
+  "updated": "2026-11-24",
+  "hash": "d4b884e5b922f35b3cb094803dc13bbdb906b3bc94bf0199cef8115b71473225"
  },
  "VR": {
   "history": [

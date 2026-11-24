@@ -3022,7 +3022,7 @@
                 ]
               },
               "status": {
-                "$ref": "#/components/schemas/Status"
+                "$ref": "#/components/schemas/SampleStatus"
               },
               "updated_at": {
                 "type": "string",
@@ -4181,7 +4181,7 @@
                   ]
                 },
                 "status": {
-                  "$ref": "#/components/schemas/Status"
+                  "$ref": "#/components/schemas/SampleStatus"
                 },
                 "updated_at": {
                   "type": "string",
@@ -4587,7 +4587,7 @@
             ]
           },
           "status": {
-            "$ref": "#/components/schemas/Status"
+            "$ref": "#/components/schemas/SampleStatus"
           },
           "updated_at": {
             "type": "string",
@@ -4597,13 +4597,10 @@
       },
       "SampleItemChange": {
         "type": "object",
-        "description": "Thay đổi một mục: chỉ gửi trường cần đổi; `note: null` để xoá ghi chú.",
+        "description": "Thay đổi một mục: chỉ gửi trường cần đổi (ít nhất một); `note: null` để xoá\nghi chú. `name` và `status` không nhận `null`.",
         "properties": {
           "name": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
           "note": {
             "type": [
@@ -4612,14 +4609,7 @@
             ]
           },
           "status": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Status"
-              }
-            ]
+            "$ref": "#/components/schemas/SampleStatus"
           }
         },
         "additionalProperties": false
@@ -4648,13 +4638,21 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/Status",
+                "$ref": "#/components/schemas/SampleStatus",
                 "description": "Mặc định `open`."
               }
             ]
           }
         },
         "additionalProperties": false
+      },
+      "SampleStatus": {
+        "type": "string",
+        "description": "Trạng thái của một mục.",
+        "enum": [
+          "open",
+          "done"
+        ]
       },
       "SessionTokens": {
         "type": "object",
@@ -4710,14 +4708,6 @@
             "type": "string"
           }
         }
-      },
-      "Status": {
-        "type": "string",
-        "description": "Trạng thái của một mục.",
-        "enum": [
-          "open",
-          "done"
-        ]
       },
       "SubjectKind": {
         "type": "string",

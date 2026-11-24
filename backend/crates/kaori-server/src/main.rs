@@ -125,10 +125,10 @@ async fn main() -> ExitCode {
         }
         _ => None,
     };
-    let queue: Arc<dyn JobQueue> = match (cfg.adapters.queue.as_str(), &db) {
-        ("memory", _) => Arc::new(MemoryQueue::new(MAX_JOB_ATTEMPTS)),
-        ("postgres", Some(db)) => Arc::new(PgQueue::new(db.clone(), MAX_JOB_ATTEMPTS)),
-        (other, _) => {
+    let queue: Arc<dyn JobQueue> = match (cfg.adapters.queue.as_str(), &db, &admin_grant) {
+        ("memory", _, _) => Arc::new(MemoryQueue::new(MAX_JOB_ATTEMPTS)),
+        ("postgres", Some(db), Some(grant)) => Arc::new(PgQueue::new(db.clone(), grant, MAX_JOB_ATTEMPTS)),
+        (other, _, _) => {
             tracing::error!(port = "JobQueue", adapter = other, "adapter.not_available");
             return ExitCode::FAILURE;
         }
@@ -305,7 +305,7 @@ async fn bootstrap_admin(secrets: &dyn SecretStore, max_connections: u32, args: 
 async fn run_migrations(secrets: &dyn SecretStore) -> Result<(), kaori_core::Problem> {
     let url = secrets.get("db/migrate_url").await?;
     let migrator = kaori_server::modules::migrator().await?;
-    kaori_db::migrate(url.expose(), &migrator).await
+    kaori_db::migrate(url.expose(), migrator, kaori_server::modules::RETIRED_MODULE_MIGRATIONS).await
 }
 
 /// Mở kho kết nối. Quyền mở giao dịch xuyên tenant (`AdminGrant`) chỉ trao
@@ -340,6 +340,10 @@ fn write_openapi(args: &[String]) -> ExitCode {
         tracing::error!(%cause, "{event}");
         ExitCode::FAILURE
     };
+    // Sổ module sai thì đặc tả sẽ thiếu phần module: dừng thay vì ghi tệp sai.
+    if let Err(p) = kaori_server::modules::registry() {
+        return fail("modules.registry.invalid", p.source_chain().unwrap_or_default());
+    }
     let spec = match kaori_server::openapi_json() {
         Ok(s) => s,
         Err(e) => return fail("openapi.build_failed", e.to_string()),

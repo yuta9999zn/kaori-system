@@ -28,6 +28,8 @@ tokio = { workspace = true, optional = true }
 tower = { workspace = true, optional = true }
 
 [dev-dependencies]
+kaori-infra = { path = "../kaori-infra" }
+serde.workspace = true
 tokio.workspace = true
 
 [lints]

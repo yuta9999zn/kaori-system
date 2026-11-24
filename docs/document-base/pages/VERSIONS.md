@@ -2,11 +2,11 @@
 code: VERSIONS
 title: "Phiên bản ngôn ngữ, công cụ và thư viện"
 doc_type: security
-version: 0.4.0
+version: 0.5.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-11-24
 source: docs/source/pages/ops/VERSIONS.md
-hash: sha256:b09049ca64dbca6cedebce1eb9f7cb6dfe75f3f24983ac3c8e25efa133fe243b
+hash: sha256:d4b884e5b922f35b3cb094803dc13bbdb906b3bc94bf0199cef8115b71473225
 ---
 
 # Phiên bản ngôn ngữ, công cụ và thư viện
@@ -31,12 +31,12 @@ Mức ghim của mỗi mục:
 
 | Hệ | Mục khai trực tiếp | Gói trong tệp khoá (cả gián tiếp) | Ghim đúng bản | Tệp khoá giữ | Ghim một phần | Không ghim |
 |---|---|---|---|---|---|---|
-| Rust (Cargo) | ngôn ngữ, nền chạy 1, thư viện 20 | 238 | 1 | 20 | 0 | 0 |
+| Rust (Cargo) | ngôn ngữ, nền chạy 1, thư viện 20 | 239 | 1 | 20 | 0 | 0 |
 | JavaScript/TypeScript (npm) | thư viện 35 | 372 | 3 | 32 | 0 | 0 |
 | Python (pip) | thư viện 117 | — | 117 | 0 | 0 | 0 |
 | Docker | ảnh container 23 | — | 5 | 0 | 15 | 3 |
 | GitHub Actions | github actions 15, ngôn ngữ, nền chạy 6 | — | 0 | 0 | 20 | 1 |
-| **Tổng** | 217 mục | 610 | **126** | **52** | **35** | **4** |
+| **Tổng** | 217 mục | 611 | **126** | **52** | **35** | **4** |
 
 
 ## 2. Ngôn ngữ

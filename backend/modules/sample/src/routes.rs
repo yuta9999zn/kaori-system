@@ -2,7 +2,7 @@
 //!
 //! 1. `auth.require(&QUYỀN)?`: kiểm quyền tại pháp nhân đang làm việc.
 //! 2. Kiểm dữ liệu vào; sai thì `Problem::validation(...).with_field(...)`.
-//! 3. `state.db.tenant(auth.tenant())`: chỉ có giao dịch tenant (module không
+//! 3. `state.db().tenant(auth.tenant())`: chỉ có giao dịch tenant (module không
 //!    có `AdminGrant`).
 //! 4. Ghi thì kèm `audit::record(tx.conn(), &auth.audit(...))` trong CÙNG giao
 //!    dịch, rồi `commit`.
@@ -17,18 +17,17 @@ use kaori_core::Problem;
 use kaori_db::audit::{self, Outcome};
 use kaori_http::openapi::{Envelope, Paged};
 use kaori_http::{created, data, ApiJson, ApiPath, ApiQuery, ApiResult, Data, Page, PageQuery};
-use kaori_module::ModuleState;
+use kaori_module::{ModuleRoutes, ModuleState};
 use serde::Deserialize;
 use serde_json::json;
-use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
 use crate::repo::{self, Item, Status};
 use crate::{READ, WRITE};
 
-pub fn api() -> OpenApiRouter<ModuleState> {
-    OpenApiRouter::new()
+pub fn api() -> ModuleRoutes {
+    ModuleRoutes::new()
         .routes(routes!(list_items, create_item))
         .routes(routes!(get_item, update_item, delete_item))
 }
@@ -37,27 +36,30 @@ fn not_found() -> Problem {
     Problem::not_found("SAMPLE.ITEM_NOT_FOUND", "Không tìm thấy mục này.")
 }
 
+fn field_error(field: &str, code: &str, message: &str) -> Problem {
+    Problem::validation("VALIDATION.INVALID_FIELD", "Dữ liệu chưa hợp lệ.").with_field(field, code, message)
+}
+
 fn check_name(name: &str) -> Result<String, Problem> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 200 {
-        return Err(
-            Problem::validation("VALIDATION.INVALID_FIELD", "Dữ liệu chưa hợp lệ.").with_field(
-                "name",
-                "LENGTH",
-                "Tên dài 1–200 ký tự.",
-            ),
-        );
+        return Err(field_error("name", "LENGTH", "Tên dài 1–200 ký tự."));
+    }
+    if name.chars().any(char::is_control) {
+        return Err(field_error("name", "CHARACTERS", "Tên không được có ký tự điều khiển."));
     }
     Ok(name.to_string())
 }
 
+/// Ghi chú: tối đa 2000 ký tự, được xuống dòng và tab; chuỗi trắng coi như không có.
 fn check_note(note: Option<&str>) -> Result<Option<&str>, Problem> {
     match note {
-        Some(n) if n.chars().count() > 2000 => Err(Problem::validation(
-            "VALIDATION.INVALID_FIELD",
-            "Dữ liệu chưa hợp lệ.",
-        )
-        .with_field("note", "LENGTH", "Ghi chú tối đa 2000 ký tự.")),
+        Some(n) if n.chars().count() > 2000 => Err(field_error("note", "LENGTH", "Ghi chú tối đa 2000 ký tự.")),
+        Some(n) if n.chars().any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t')) => Err(field_error(
+            "note",
+            "CHARACTERS",
+            "Ghi chú không được có ký tự điều khiển.",
+        )),
         Some(n) if n.trim().is_empty() => Ok(None),
         other => Ok(other),
     }
@@ -78,21 +80,25 @@ struct NewItem {
     status: Option<Status>,
 }
 
-/// Thay đổi một mục: chỉ gửi trường cần đổi; `note: null` để xoá ghi chú.
+/// Thay đổi một mục: chỉ gửi trường cần đổi (ít nhất một); `note: null` để xoá
+/// ghi chú. `name` và `status` không nhận `null`.
 #[derive(Deserialize, utoipa::ToSchema)]
 #[schema(as = SampleItemChange)]
 #[serde(deny_unknown_fields)]
 struct ItemChange {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present")]
+    #[schema(value_type = String, required = false)]
     name: Option<String>,
     #[serde(default, deserialize_with = "present")]
-    #[schema(value_type = Option<String>, nullable)]
+    #[schema(value_type = Option<String>, required = false)]
     note: Option<Option<String>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present")]
+    #[schema(value_type = Status, required = false)]
     status: Option<Status>,
 }
 
-/// Trường có mặt (kể cả `null`) thành `Some(..)`; vắng mặt thành `None` nhờ `default`.
+/// Trường có mặt thành `Some(..)`; vắng mặt thành `None` nhờ `default`. Với
+/// `T` không nhận `null` (`String`, `Status`), gửi `null` là lỗi thân request.
 fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
     T::deserialize(d).map(Some)
 }
@@ -110,7 +116,7 @@ fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Resul
 async fn list_items(State(state): State<ModuleState>, auth: Auth, ApiQuery(q): ApiQuery<PageQuery>) -> ApiResult<Data> {
     auth.require(&READ)?;
     let after: Option<Uuid> = q.after()?;
-    let mut tx = state.db.tenant(auth.tenant()).await?;
+    let mut tx = state.db().tenant(auth.tenant()).await?;
     let rows = repo::list(tx.conn(), auth.enterprise_id(), after, q.fetch()).await?;
     tx.rollback().await?;
     Ok(Page::new(rows, &q, |r| r.id)?.into_data())
@@ -130,7 +136,7 @@ async fn create_item(State(state): State<ModuleState>, auth: Auth, ApiJson(b): A
     auth.require(&WRITE)?;
     let name = check_name(&b.name)?;
     let note = check_note(b.note.as_deref())?;
-    let mut tx = state.db.tenant(auth.tenant()).await?;
+    let mut tx = state.db().tenant(auth.tenant()).await?;
     let item = repo::insert(
         tx.conn(),
         auth.enterprise_id(),
@@ -163,7 +169,7 @@ async fn create_item(State(state): State<ModuleState>, auth: Auth, ApiJson(b): A
 )]
 async fn get_item(State(state): State<ModuleState>, auth: Auth, ApiPath(id): ApiPath<Uuid>) -> ApiResult<Data> {
     auth.require(&READ)?;
-    let mut tx = state.db.tenant(auth.tenant()).await?;
+    let mut tx = state.db().tenant(auth.tenant()).await?;
     let item = repo::get(tx.conn(), auth.enterprise_id(), id).await?;
     tx.rollback().await?;
     Ok(data(item.ok_or_else(not_found)?))
@@ -187,6 +193,9 @@ async fn update_item(
     ApiJson(b): ApiJson<ItemChange>,
 ) -> ApiResult<Data> {
     auth.require(&WRITE)?;
+    if b.name.is_none() && b.note.is_none() && b.status.is_none() {
+        return Err(Problem::validation("VALIDATION.EMPTY_CHANGE", "Không có trường nào cần đổi.").into());
+    }
     let name = b.name.as_deref().map(check_name).transpose()?;
     let note = match &b.note {
         Some(n) => Some(check_note(n.as_deref())?),
@@ -200,7 +209,7 @@ async fn update_item(
     .into_iter()
     .flatten()
     .collect();
-    let mut tx = state.db.tenant(auth.tenant()).await?;
+    let mut tx = state.db().tenant(auth.tenant()).await?;
     let item = repo::update(tx.conn(), auth.enterprise_id(), id, name.as_deref(), note, b.status)
         .await?
         .ok_or_else(not_found)?;
@@ -232,7 +241,7 @@ async fn delete_item(
     ApiPath(id): ApiPath<Uuid>,
 ) -> ApiResult<StatusCode> {
     auth.require(&WRITE)?;
-    let mut tx = state.db.tenant(auth.tenant()).await?;
+    let mut tx = state.db().tenant(auth.tenant()).await?;
     if !repo::delete(tx.conn(), auth.enterprise_id(), id).await? {
         return Err(not_found().into());
     }

@@ -231,6 +231,8 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `QUEUE.INVALID_JOB` | `internal` | Việc do mã Kaori dựng bị sai: thiếu tenant hay loại việc, khoá chống trùng ngoài 1–300 ký tự, hẹn quá 7 ngày, nội dung quá 256 KiB |
 | `QUEUE.TENANT_MISMATCH` | `internal` | Giao dịch tenant xếp việc cho pháp nhân khác pháp nhân đang làm việc (lỗi lập trình hoặc dấu hiệu bị khai thác) |
 | `QUEUE.KIND_NOT_ALLOWED` | `internal` | Giao dịch tenant xếp việc của nền tảng (`platform.*`) |
+| `DB.INVALID_TEXT` | `validation` (422) | Dữ liệu có ký tự Postgres không lưu được (byte NUL, mã hoá sai): lỗi của người gọi, không phải 500 |
+| `VALIDATION.EMPTY_CHANGE` | `validation` (422) | Yêu cầu sửa (PATCH) không có trường nào |
 | `SAMPLE.ITEM_NOT_FOUND` | `not_found` | Module mẫu: không có mục này ở pháp nhân đang làm việc (mục của khách khác cũng trả mã này) |
 | `QUEUE.DEAD_JOB_NOT_FOUND` | `not_found` | Giao lại hoặc bỏ một việc không có trong hàng đợi lỗi |
 | `EVENT.INVALID_ID` | `internal` | Mã sự kiện rỗng hoặc dài quá 200 ký tự |

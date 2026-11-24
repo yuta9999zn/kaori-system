@@ -157,10 +157,7 @@ pub fn router(state: AppState) -> Router {
             .merge(kaori_admin::router(a.clone()));
         // Module nghiệp vụ (BASE B5): state không có `AdminGrant`; lớp chống gửi
         // trùng cầm quyền đó thay cho module.
-        let state = kaori_module::ModuleState {
-            db: a.db.clone(),
-            auth: a.auth.clone(),
-        };
+        let state = kaori_module::ModuleState::new(&a.db, a.auth.verifier());
         let (org, _) = org_api().split_for_parts();
         business = business.merge(
             org.with_state(state.clone())

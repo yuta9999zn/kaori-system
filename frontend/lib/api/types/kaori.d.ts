@@ -884,7 +884,7 @@ export interface components {
                 id: string;
                 name: string;
                 note?: string | null;
-                status: components["schemas"]["Status"];
+                status: components["schemas"]["SampleStatus"];
                 /** Format: date-time */
                 updated_at: string;
             };
@@ -1208,7 +1208,7 @@ export interface components {
                 id: string;
                 name: string;
                 note?: string | null;
-                status: components["schemas"]["Status"];
+                status: components["schemas"]["SampleStatus"];
                 /** Format: date-time */
                 updated_at: string;
             }[];
@@ -1340,15 +1340,18 @@ export interface components {
             id: string;
             name: string;
             note?: string | null;
-            status: components["schemas"]["Status"];
+            status: components["schemas"]["SampleStatus"];
             /** Format: date-time */
             updated_at: string;
         };
-        /** @description Thay đổi một mục: chỉ gửi trường cần đổi; `note: null` để xoá ghi chú. */
+        /**
+         * @description Thay đổi một mục: chỉ gửi trường cần đổi (ít nhất một); `note: null` để xoá
+         *     ghi chú. `name` và `status` không nhận `null`.
+         */
         SampleItemChange: {
-            name?: string | null;
+            name?: string;
             note?: string | null;
-            status?: null | components["schemas"]["Status"];
+            status?: components["schemas"]["SampleStatus"];
         };
         /** @description Mục mới. */
         SampleNewItem: {
@@ -1356,8 +1359,13 @@ export interface components {
             name: string;
             /** @description Tối đa 2000 ký tự. */
             note?: string | null;
-            status?: null | components["schemas"]["Status"];
+            status?: null | components["schemas"]["SampleStatus"];
         };
+        /**
+         * @description Trạng thái của một mục.
+         * @enum {string}
+         */
+        SampleStatus: "open" | "done";
         /** @description Kết quả đăng nhập thành công hoặc làm mới token. */
         SessionTokens: {
             access_token: string;
@@ -1378,11 +1386,6 @@ export interface components {
             refresh_token: string;
             token_type: string;
         };
-        /**
-         * @description Trạng thái của một mục.
-         * @enum {string}
-         */
-        Status: "open" | "done";
         /**
          * @description Chủ thể đăng nhập.
          * @enum {string}

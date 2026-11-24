@@ -16,8 +16,7 @@ mod repo;
 mod routes;
 
 use kaori_auth::{Permission, PermissionDoc, Role};
-use kaori_module::{Module, ModuleState};
-use utoipa_axum::router::OpenApiRouter;
+use kaori_module::{Module, ModuleRoutes};
 
 /// Xem mục.
 pub const READ: Permission = Permission::new(
@@ -54,7 +53,7 @@ impl Module for Sample {
         &MIGRATIONS
     }
 
-    fn api(&self) -> OpenApiRouter<ModuleState> {
+    fn api(&self) -> ModuleRoutes {
         routes::api()
     }
 }

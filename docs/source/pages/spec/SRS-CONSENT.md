@@ -5,13 +5,13 @@ doc_type: srs
 section: 5
 order: 4
 ---
-> Yêu cầu của Product Owner ngày 22/11/2026 (CR-007): mọi tài khoản đăng ký vào hệ thống phải có bản chính sách, và người dùng phải đồng ý thì mới đăng ký và đăng nhập được. Căn cứ pháp lý ở [[page:LEGAL]]. Tài liệu này là đặc tả; chưa có mã cài đặt. Hệ thống hiện tại không có bước đồng ý nào, và liên kết "Chính sách bảo mật" ở trang đăng nhập chưa trỏ tới đâu.
+> Yêu cầu của Product Owner ngày 22/11/2026 (CR-007): mọi tài khoản đăng ký vào hệ thống phải có bản chính sách, và người dùng phải đồng ý thì mới đăng ký và đăng nhập được. Căn cứ pháp lý ở [[page:LEGAL]]. Đã cài đặt ở nền Rust ([[page:BASE]] mục 7, 8); giao diện ở B6 ([[page:BASE]] mục 12). Hệ thống hiện tại không có bước đồng ý nào, và liên kết "Chính sách bảo mật" ở trang đăng nhập chưa trỏ tới đâu.
 
 ## 1. Phạm vi
 
 | Loại tài khoản | Đồng ý ở đâu |
 |---|---|
-| Doanh nghiệp tự đăng ký bằng khoá kích hoạt | Trên form đăng ký, trước khi tạo tài khoản |
+| Doanh nghiệp tự đăng ký bằng khoá kích hoạt | Hoãn: khoá kích hoạt nằm ngoài nền ([[page:BASE]] D12); doanh nghiệp vào bằng lời mời |
 | Người dùng được doanh nghiệp mời | Ở lần đăng nhập đầu tiên, trước khi vào hệ thống |
 | Người dùng đăng nhập một lần (SSO) | Ở lần đăng nhập đầu tiên qua SSO |
 | Nhân viên Kaori ở cổng quản trị | Ở lần đăng nhập đầu tiên; dùng chung hai văn bản bắt buộc |
@@ -94,7 +94,7 @@ Nếu người rút là `MANAGER` duy nhất của doanh nghiệp, hệ thống 
 | `POST /auth/policies/consent` | Đã đăng nhập, kể cả khi chưa đồng ý | Ghi sự đồng ý cho các phiên bản nêu trong request |
 | `POST /auth/policies/withdraw` | Đã đăng nhập | Rút lại sự đồng ý (mục 5) |
 | `GET /users/{id}/policy-consents` | `MANAGER` của doanh nghiệp, nhân viên Kaori | Bằng chứng đồng ý của một người dùng |
-| `POST /platform/policies/{document}/versions` | `SUPER_ADMIN` | Phát hành phiên bản mới |
+| `POST /platform/policies/versions` | `SUPER_ADMIN` | Phát hành phiên bản mới (cả hai văn bản trong một request) |
 
 Phản hồi đăng nhập và làm mới token có thêm `policy_consent_required` (đúng hoặc sai) và danh sách phiên bản còn thiếu.
 

@@ -29,7 +29,7 @@
 - [FDD-PLATFORM · Thiết kế chức năng: Quản trị nền tảng](pages/FDD-PLATFORM.md): Thiết kế chức năng (FDD), v0.4.0, Đang duyệt
 - [ARCH · Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud](pages/ARCH.md): Kiến trúc, v0.8.0, Đang duyệt
 - [REBUILD-RUST · Kế hoạch xây lại: backend Rust, frontend Next.js](pages/REBUILD-RUST.md): Kế hoạch, v0.12.0, Đang duyệt
-- [BASE · Nền dựng module: vào doanh nghiệp là xây được ngay](pages/BASE.md): Kế hoạch, v0.18.0, Đang duyệt
+- [BASE · Nền dựng module: vào doanh nghiệp là xây được ngay](pages/BASE.md): Kế hoạch, v0.19.0, Đang duyệt
 - [DEPLOY-AWS · Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân](pages/DEPLOY-AWS.md): Kiến trúc, v0.3.0, Đang duyệt
 - [ERR-LOG · Xử lý exception và ghi log](pages/ERR-LOG.md): Kiến trúc, v0.14.0, Đang duyệt
 - [INV · Bất biến hệ thống (K-1 tới K-26)](pages/INV.md): Kiến trúc, v0.1.0, Đang duyệt
@@ -104,7 +104,7 @@
 - [API-PLATFORM · API: Quản trị nền tảng](pages/API-PLATFORM.md): Sổ đăng ký (sinh tự động), v0.1.0, Đang duyệt
 - [ENT-PLATFORM · Thực thể dữ liệu: Quản trị nền tảng](pages/ENT-PLATFORM.md): Thực thể dữ liệu, v0.1.0, Đang duyệt
 - [SRS · Đặc tả phần mềm tổng hợp (SRS)](pages/SRS.md): Đặc tả phần mềm (SRS), v0.1.1, Đang duyệt
-- [SRS-CONSENT · Đặc tả: đồng ý chính sách trước khi có tài khoản](pages/SRS-CONSENT.md): Đặc tả phần mềm (SRS), v0.3.0, Đang duyệt
+- [SRS-CONSENT · Đặc tả: đồng ý chính sách trước khi có tài khoản](pages/SRS-CONSENT.md): Đặc tả phần mềm (SRS), v0.4.0, Đang duyệt
 - [WEB · Quy ước frontend](pages/WEB.md): Đặc tả tính năng, v0.1.0, Đang duyệt
 - [PRD · Yêu cầu sản phẩm theo phân hệ (PRD)](pages/PRD.md): Yêu cầu sản phẩm (PRD), v0.1.0, Đang duyệt
 - [MSG · Thông báo dùng chung](pages/MSG.md): Đặc tả tính năng, v0.1.0, Đang duyệt

@@ -1264,12 +1264,20 @@
     "by": "Kaori",
     "note": "BASE B5b lệnh tools/new-module: sinh module từ chính module mẫu, đăng ký vào kaori-server, khung tài liệu; CI sinh thử một module; khuôn trang frontend chuyển sang B6",
     "change": "CHG-0034"
+   },
+   {
+    "version": "0.19.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE mục 12 (B6: đối chiếu yêu cầu và kế hoạch): quyết định D12–D15 của Product Owner (khoá kích hoạt ngoài nền, Kaori dựng cơ cấu, MFA bắt buộc, refresh token trong cookie), D16–D17 đề xuất; 21 tính năng nền còn thiếu; màn ẩn và màn thiếu của khuôn; ma trận vai nhân viên; thứ tự B6.0–B6.9. SRS-CONSENT sửa ba chỗ lệch",
+    "change": "CHG-0036"
    }
   ],
-  "version": "0.18.0",
+  "version": "0.19.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "e08226ad67bc8d26b6fe9dfe50d8ac72087b462d0050b52f62bc2b3e7f234ff4"
+  "hash": "3a048b7b033f3230b17902ef9b6342baea39458555684761db0a802eb76cb0f6"
  },
  "BRD": {
   "history": [
@@ -3416,12 +3424,20 @@
     "by": "Kaori",
     "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
     "change": "CHG-0025"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE mục 12 (B6: đối chiếu yêu cầu và kế hoạch): quyết định D12–D15 của Product Owner (khoá kích hoạt ngoài nền, Kaori dựng cơ cấu, MFA bắt buộc, refresh token trong cookie), D16–D17 đề xuất; 21 tính năng nền còn thiếu; màn ẩn và màn thiếu của khuôn; ma trận vai nhân viên; thứ tự B6.0–B6.9. SRS-CONSENT sửa ba chỗ lệch",
+    "change": "CHG-0036"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "f63383a5eb6429aadd72942ffe38372bb364f22fcb4c316d889130cdf42e2784"
+  "updated": "2026-11-24",
+  "hash": "a2300e50235c39739d324d5e253295c87c7591c6c38f839305e43c62fbcacaa6"
  },
  "STAKEHOLDERS": {
   "history": [

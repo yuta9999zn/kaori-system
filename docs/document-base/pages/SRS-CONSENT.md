@@ -2,22 +2,22 @@
 code: SRS-CONSENT
 title: "Đặc tả: đồng ý chính sách trước khi có tài khoản"
 doc_type: srs
-version: 0.3.0
+version: 0.4.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-11-24
 source: docs/source/pages/spec/SRS-CONSENT.md
-hash: sha256:f63383a5eb6429aadd72942ffe38372bb364f22fcb4c316d889130cdf42e2784
+hash: sha256:a2300e50235c39739d324d5e253295c87c7591c6c38f839305e43c62fbcacaa6
 ---
 
 # Đặc tả: đồng ý chính sách trước khi có tài khoản
 
-> Yêu cầu của Product Owner ngày 22/11/2026 (CR-007): mọi tài khoản đăng ký vào hệ thống phải có bản chính sách, và người dùng phải đồng ý thì mới đăng ký và đăng nhập được. Căn cứ pháp lý ở [LEGAL](LEGAL.md). Tài liệu này là đặc tả; chưa có mã cài đặt. Hệ thống hiện tại không có bước đồng ý nào, và liên kết "Chính sách bảo mật" ở trang đăng nhập chưa trỏ tới đâu.
+> Yêu cầu của Product Owner ngày 22/11/2026 (CR-007): mọi tài khoản đăng ký vào hệ thống phải có bản chính sách, và người dùng phải đồng ý thì mới đăng ký và đăng nhập được. Căn cứ pháp lý ở [LEGAL](LEGAL.md). Đã cài đặt ở nền Rust ([BASE](BASE.md) mục 7, 8); giao diện ở B6 ([BASE](BASE.md) mục 12). Hệ thống hiện tại không có bước đồng ý nào, và liên kết "Chính sách bảo mật" ở trang đăng nhập chưa trỏ tới đâu.
 
 ## 1. Phạm vi
 
 | Loại tài khoản | Đồng ý ở đâu |
 |---|---|
-| Doanh nghiệp tự đăng ký bằng khoá kích hoạt | Trên form đăng ký, trước khi tạo tài khoản |
+| Doanh nghiệp tự đăng ký bằng khoá kích hoạt | Hoãn: khoá kích hoạt nằm ngoài nền ([BASE](BASE.md) D12); doanh nghiệp vào bằng lời mời |
 | Người dùng được doanh nghiệp mời | Ở lần đăng nhập đầu tiên, trước khi vào hệ thống |
 | Người dùng đăng nhập một lần (SSO) | Ở lần đăng nhập đầu tiên qua SSO |
 | Nhân viên Kaori ở cổng quản trị | Ở lần đăng nhập đầu tiên; dùng chung hai văn bản bắt buộc |
@@ -100,7 +100,7 @@ Nếu người rút là `MANAGER` duy nhất của doanh nghiệp, hệ thống 
 | `POST /auth/policies/consent` | Đã đăng nhập, kể cả khi chưa đồng ý | Ghi sự đồng ý cho các phiên bản nêu trong request |
 | `POST /auth/policies/withdraw` | Đã đăng nhập | Rút lại sự đồng ý (mục 5) |
 | `GET /users/{id}/policy-consents` | `MANAGER` của doanh nghiệp, nhân viên Kaori | Bằng chứng đồng ý của một người dùng |
-| `POST /platform/policies/{document}/versions` | `SUPER_ADMIN` | Phát hành phiên bản mới |
+| `POST /platform/policies/versions` | `SUPER_ADMIN` | Phát hành phiên bản mới (cả hai văn bản trong một request) |
 
 Phản hồi đăng nhập và làm mới token có thêm `policy_consent_required` (đúng hoặc sai) và danh sách phiên bản còn thiếu.
 

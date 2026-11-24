@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.18.0",
+   "version": "0.19.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "e08226ad67bc8d26b6fe9dfe50d8ac72087b462d0050b52f62bc2b3e7f234ff4"
+   "hash": "3a048b7b033f3230b17902ef9b6342baea39458555684761db0a802eb76cb0f6"
   },
   {
    "code": "DEPLOY-AWS",
@@ -1255,11 +1255,11 @@
    "doc_type": "srs",
    "section": "5",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/SRS-CONSENT.md",
    "source": "docs/source/pages/spec/SRS-CONSENT.md",
-   "hash": "f63383a5eb6429aadd72942ffe38372bb364f22fcb4c316d889130cdf42e2784"
+   "hash": "a2300e50235c39739d324d5e253295c87c7591c6c38f839305e43c62fbcacaa6"
   },
   {
    "code": "WEB",

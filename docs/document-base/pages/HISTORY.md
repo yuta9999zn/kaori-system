@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0031 | 2026-11-24 08:06 | Kaori | BASE B5b lệnh tools/new-module: sinh module từ chính module mẫu, đăng ký vào kaori-server, khung tài liệu; CI sinh thử một module; khuôn trang frontend chuyển sang B6 | BASE 0.17.0→0.18.0 |
 | CHG-0030 | 2026-11-24 07:58 | Kaori | BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được | ARCH 0.6.0→0.7.0, BASE 0.16.0→0.17.0, ERR-LOG 0.13.0→0.14.0, REBUILD-RUST 0.11.0→0.12.0, VERSIONS 0.4.0→0.5.0 |
 | CHG-0029 | 2026-11-24 05:47 | Kaori | BASE B4d sửa theo hai lượt rà soát: chống trùng chỉ khi việc còn sống (việc lỗi bị thay), giới hạn kích thước việc, lỗi lệch tenant lớp internal, chặn việc platform.* từ giao dịch tenant, lý do lỗi không mang dữ liệu khách, việc còn nợ (hạn mức theo tenant, hạn lưu việc lỗi) | BASE 0.15.0→0.16.0, ERR-LOG 0.12.0→0.13.0 |
 | CHG-0028 | 2026-11-24 05:18 | Kaori | BASE B4d: hàng đợi sự kiện trong Postgres thay Kafka và ZooKeeper (sự kiện có kiểu, phát cùng giao dịch, chống trùng, mã thuê, trang quản trị hàng đợi); ADR-0017 bị thay bởi R3 | ADR-0017 0.1.0→0.2.0, ARCH 0.5.0→0.6.0, BASE 0.14.0→0.15.0, ERR-LOG 0.11.0→0.12.0, REBUILD-RUST 0.10.0→0.11.0 |

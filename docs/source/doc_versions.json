@@ -1248,12 +1248,20 @@
     "by": "Kaori",
     "note": "BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được",
     "change": "CHG-0030"
+   },
+   {
+    "version": "0.18.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B5b lệnh tools/new-module: sinh module từ chính module mẫu, đăng ký vào kaori-server, khung tài liệu; CI sinh thử một module; khuôn trang frontend chuyển sang B6",
+    "change": "CHG-0031"
    }
   ],
-  "version": "0.17.0",
+  "version": "0.18.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "a8af35db47951e48cad5333cb8fc449be2a1eb5e02e975774120563911dfbb89"
+  "hash": "e08226ad67bc8d26b6fe9dfe50d8ac72087b462d0050b52f62bc2b3e7f234ff4"
  },
  "BRD": {
   "history": [

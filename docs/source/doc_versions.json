@@ -3056,12 +3056,20 @@
     "by": "Kaori",
     "note": "BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được (gộp sau hai PR vá bảo mật)",
     "change": "CHG-0033"
+   },
+   {
+    "version": "0.13.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "Vá bảo mật Rust: jsonwebtoken 12.0.0 (GHSA-h395-gr6q-cpjc, không kéo crypto-bigint 0.5), MSRV workspace 1.85 → 1.88",
+    "change": "CHG-0037"
    }
   ],
-  "version": "0.12.0",
+  "version": "0.13.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "5cff8d64e350cce329b57522ff0a93e6df3f7fc51a50015e0dd595863413a5a4"
+  "hash": "1ee5a9ca798947c2ca66d0deb2a1fddea7a360df1c936b46761dc1bed1175c26"
  },
  "RELEASES": {
   "history": [
@@ -3944,12 +3952,28 @@
     "by": "Kaori",
     "note": "BASE B7 môi trường máy lập trình: docker-compose.kaori.yml, CI compose-smoke (gộp sau B5b)",
     "change": "CHG-0035"
+   },
+   {
+    "version": "0.10.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "Vá bảo mật Rust: jsonwebtoken 10.4.0 (GHSA-h395-gr6q-cpjc), rust_crypto (gộp sau B7)",
+    "change": "CHG-0036"
+   },
+   {
+    "version": "0.11.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "Vá bảo mật Rust: jsonwebtoken 12.0.0 (GHSA-h395-gr6q-cpjc, không kéo crypto-bigint 0.5), MSRV workspace 1.85 → 1.88",
+    "change": "CHG-0037"
    }
   ],
-  "version": "0.9.0",
+  "version": "0.11.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "9cbcf347a81847b7d5be9ef14a30ed6e1907980445eff25692910a97e6d0c71f"
+  "hash": "c0f3f6dbae781d234555507e3049ed1b6d7354d0353bae1000813dd727738b0d"
  },
  "VR": {
   "history": [

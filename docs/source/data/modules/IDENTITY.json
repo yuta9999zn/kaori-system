@@ -114,7 +114,7 @@
   {
    "code": "FR-IDENTITY-004",
    "title": "Làm mới token có xoay vòng",
-   "description": "Hệ thống phải đổi refresh token lấy cặp token mới ở `POST /api/v1/auth/refresh`; refresh token cũ hết hiệu lực ngay. Gửi lại token cũ trong 30 giây (phản hồi trước bị mất, hai tab cùng làm mới) thì được cặp mới; sau 30 giây thì cả họ token bị thu hồi và trả 401 `AUTH.REFRESH_REUSED`. Phiên bỏ quên 3 ngày thì hết; phiên dài tối đa 30 ngày (`KAORI_AUTH_SESSION_MAX_H`) và hạn mỗi refresh token không vượt hạn đó. Làm mới trong 60 giây cuối trước hạn trả 401 `AUTH.SESSION_EXPIRED`; sau hạn, refresh token đã hết hiệu lực nên trả 401 `AUTH.REFRESH_INVALID`, còn access token của phiên đó nhận `AUTH.SESSION_REVOKED`. Không còn quyền ở pháp nhân nào thì trả 403 `AUTH.NO_ENTERPRISE_ACCESS` và cả phiên bị thu hồi. Pháp nhân đang làm việc bị thu hồi mà còn quyền ở nơi khác thì phản hồi có `enterprise_changed: true`. Một phần: refresh token vẫn đi trong thân request và phản hồi, chưa nằm trong cookie (T-19, FR-IDENTITY-037); route nhận cả token của nhân viên (FR-IDENTITY-043); giao diện chưa nối, làm ở B6.",
+   "description": "Hệ thống phải đổi refresh token lấy cặp token mới ở `POST /api/v1/auth/refresh`; refresh token cũ hết hiệu lực ngay. Gửi lại token cũ trong 30 giây (phản hồi trước bị mất, hai tab cùng làm mới) thì được cặp mới, đồng thời mọi refresh token còn sống của phiên bị thu hồi, kể cả token tab kia vừa nhận; nên giao diện phải làm mới một luồng giữa các tab (Web Locks, T-19). Sau 30 giây thì cả họ token bị thu hồi và trả 401 `AUTH.REFRESH_REUSED`. Phiên bỏ quên 3 ngày thì hết; phiên dài tối đa 30 ngày (`KAORI_AUTH_SESSION_MAX_H`) và hạn mỗi refresh token không vượt hạn đó. Làm mới trong 60 giây cuối trước hạn trả 401 `AUTH.SESSION_EXPIRED`; sau hạn, refresh token đã hết hiệu lực nên trả 401 `AUTH.REFRESH_INVALID`, còn access token của phiên đó nhận `AUTH.SESSION_REVOKED`. Không còn quyền ở pháp nhân nào thì trả 403 `AUTH.NO_ENTERPRISE_ACCESS` và cả phiên bị thu hồi. Pháp nhân đang làm việc bị thu hồi mà còn quyền ở nơi khác thì phản hồi có `enterprise_changed: true`. Một phần: refresh token vẫn đi trong thân request và phản hồi, chưa nằm trong cookie (T-19, FR-IDENTITY-037); route nhận cả token của nhân viên (FR-IDENTITY-043); giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-auth/src/service.rs"
@@ -465,7 +465,7 @@
   },
   {
    "code": "RULE-IDENTITY-07",
-   "rule": "Tài khoản không ở trạng thái `active`, hoặc thuộc workspace không hoạt động, không đăng nhập và không làm mới token được. Trạng thái được kiểm lại ở mọi request (cổng phiên), nên khoá tài khoản hay đình chỉ có hiệu lực ngay.",
+   "rule": "Tài khoản không ở trạng thái `active`, hoặc thuộc workspace không hoạt động, không đăng nhập và không làm mới token được. Trạng thái được kiểm lại ở mọi request (cổng phiên), nên đình chỉ workspace, và vô hiệu hoá tài khoản (khi có T-07), có hiệu lực ngay ở request kế tiếp; khoá tạm vì sai mật khẩu không cắt phiên đang mở.",
    "source": "backend/migrations/0154_auth_sessions_gate.sql"
   },
   {
@@ -614,7 +614,7 @@
     "Khi xong việc, người dùng bấm đăng xuất; giao diện gọi POST /api/v1/auth/logout"
    ],
    "alt": [
-    "AF-01: Hai tab cùng làm mới trong 30 giây → cả hai nhận cặp token hợp lệ",
+    "AF-01: Hai tab cùng làm mới trong 30 giây → tab gửi sau nhận cặp mới; refresh token tab kia vừa nhận bị thu hồi, tab đó dùng lại sau 30 giây thì cả phiên bị thu hồi (`AUTH.REFRESH_REUSED`). Giao diện phải làm mới một luồng giữa các tab (Web Locks, T-19)",
     "AF-02: Pháp nhân đang làm việc bị thu hồi → phản hồi có enterprise_changed true, giao diện tải lại ngữ cảnh"
    ],
    "exceptions": [

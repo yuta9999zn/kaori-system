@@ -2,11 +2,11 @@
 code: PRD
 title: "Yêu cầu sản phẩm theo phân hệ (PRD)"
 doc_type: prd
-version: 0.1.0
+version: 0.2.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-24
 source: docs/source/pages/spec/PRD.md
-hash: sha256:31108e2b0bf98921ffbb2b3edc2c8c461e7f5bdf7e5bb9decbb8f71d5413c40e
+hash: sha256:f3305bbd34e052f1512be8be28c5dd7cf63364ce2028c7f79aed84623a76eb58
 ---
 
 # Yêu cầu sản phẩm theo phân hệ (PRD)
@@ -15,8 +15,8 @@ Mỗi phân hệ có một tài liệu yêu cầu sản phẩm (tính năng, use
 
 | Mã | Tài liệu | Phiên bản | Trạng thái |
 |---|---|---|---|
-| [PRD-IDENTITY](PRD-IDENTITY.md) | Yêu cầu sản phẩm: Định danh và truy cập | 0.3.0 | Đang duyệt |
-| [PRD-ORG](PRD-ORG.md) | Yêu cầu sản phẩm: Tổ chức doanh nghiệp | 0.2.0 | Đang duyệt |
+| [PRD-IDENTITY](PRD-IDENTITY.md) | Yêu cầu sản phẩm: Định danh và truy cập | 0.4.0 | Đang duyệt |
+| [PRD-ORG](PRD-ORG.md) | Yêu cầu sản phẩm: Tổ chức doanh nghiệp | 0.3.0 | Đang duyệt |
 | [PRD-DATA](PRD-DATA.md) | Yêu cầu sản phẩm: Dữ liệu và pipeline | 0.1.0 | Đang duyệt |
 | [PRD-ANALYSIS](PRD-ANALYSIS.md) | Yêu cầu sản phẩm: Phân tích và insight | 0.1.0 | Đang duyệt |
 | [PRD-AI](PRD-AI.md) | Yêu cầu sản phẩm: Trợ lý AI và cửa LLM | 0.1.0 | Đang duyệt |
@@ -25,33 +25,11 @@ Mỗi phân hệ có một tài liệu yêu cầu sản phẩm (tính năng, use
 | [PRD-DECISION](PRD-DECISION.md) | Yêu cầu sản phẩm: Quyết định, rủi ro, chiến lược và báo cáo | 0.2.0 | Đang duyệt |
 | [PRD-CUSTOMER](PRD-CUSTOMER.md) | Yêu cầu sản phẩm: Khách hàng và đối tác | 0.1.0 | Đang duyệt |
 | [PRD-COMPLIANCE](PRD-COMPLIANCE.md) | Yêu cầu sản phẩm: Tuân thủ và kiểm toán | 0.1.0 | Đang duyệt |
-| [PRD-PLATFORM](PRD-PLATFORM.md) | Yêu cầu sản phẩm: Quản trị nền tảng | 0.3.0 | Đang duyệt |
+| [PRD-PLATFORM](PRD-PLATFORM.md) | Yêu cầu sản phẩm: Quản trị nền tảng | 0.4.0 | Đang duyệt |
 ## Toàn bộ màn hình
 
 | Mã | Địa chỉ | Màn hình | Tác nhân | Hiện trạng | Số API |
 |---|---|---|---|---|---|
-| SRD-IDENTITY-1 | `/login` | Đăng nhập doanh nghiệp | Khách chưa đăng nhập | Đã nối API | 2 |
-| SRD-IDENTITY-2 | `/forgot-password` | Quên mật khẩu | Khách chưa đăng nhập | Đã nối API | 1 |
-| SRD-IDENTITY-3 | `/reset-password` | Đặt lại mật khẩu | Khách chưa đăng nhập | Đã nối API | 1 |
-| SRD-IDENTITY-4 | `/sso-callback` | Hoàn tất đăng nhập SSO | Khách chưa đăng nhập | Đã nối API | 1 |
-| SRD-IDENTITY-5 | `/register` | Kích hoạt workspace | Khách chưa đăng nhập | Đã nối API | 1 |
-| SRD-IDENTITY-6 | `/p2/authz/rbac` | Phân quyền RBAC | MANAGER | Đã nối API | 4 |
-| SRD-IDENTITY-7 | `/p2/authz/custom-role` | Vai trò tuỳ chỉnh | MANAGER | Bản dựng tĩnh | 0 |
-| SRD-IDENTITY-8 | `/p2/authz/abac-builder` | Soạn chính sách ABAC | MANAGER | Bản dựng tĩnh | 0 |
-| SRD-IDENTITY-9 | `/p2/authz/simulate` | Mô phỏng chính sách ABAC | MANAGER | Bản dựng tĩnh | 0 |
-| SRD-IDENTITY-10 | `/p2/authz/audits` | Nhật ký phân quyền | MANAGER | Bản dựng tĩnh | 0 |
-| SRD-ORG-1 | `/p2/org-tree` | Cơ cấu tổ chức | MANAGER, OPERATOR, ANALYST, VIEWER | Đã nối API | 3 |
-| SRD-ORG-2 | `/p2/departments` | Phòng ban | MANAGER | Đã nối API | 2 |
-| SRD-ORG-3 | `/p2/departments/[deptId]/workflows` | Workflow của phòng ban | MANAGER, OPERATOR, ANALYST, VIEWER | Đã nối API | 3 |
-| SRD-ORG-4 | `/p2/users/manager` | Danh sách người dùng | MANAGER | Đã nối API | 3 |
-| SRD-ORG-5 | `/p2/users/invite` | Mời người dùng | MANAGER | Đã nối API | 1 |
-| SRD-ORG-6 | `/p2/users/id-detail` | Chi tiết người dùng | MANAGER | Bản dựng tĩnh | 0 |
-| SRD-ORG-7 | `/p2/branding` | Thương hiệu | MANAGER | Bản dựng tĩnh | 0 |
-| SRD-ORG-8 | `/p2/branding/email` | Mẫu email thương hiệu | MANAGER | Bản dựng tĩnh | 0 |
-| SRD-ORG-9 | `/p2/subscription/quota-screen` | Gói cước và hạn mức | MANAGER, OPERATOR, ANALYST, VIEWER | Bản dựng tĩnh | 0 |
-| SRD-ORG-10 | `/p2/subscription/upgrade` | Nâng cấp gói cước | MANAGER | Bản dựng tĩnh | 0 |
-| SRD-ORG-11 | `/p2/onboarding/bootstrap-preview` | Xem trước bootstrap theo ngành | MANAGER | Đã nối API | 2 |
-| SRD-ORG-12 | `/p2/settings` | Cài đặt doanh nghiệp | MANAGER, OPERATOR, ANALYST, VIEWER | Đã nối API | 2 |
 | SRD-DATA-1 | `/p2/pipelines` | Lịch sử chạy pipeline | MANAGER, OPERATOR, ANALYST, VIEWER | Đã nối API | 1 |
 | SRD-DATA-2 | `/p2/pipelines/new` | Tạo pipeline mới | MANAGER, OPERATOR, ANALYST | Bản dựng tĩnh | 0 |
 | SRD-DATA-3 | `/p2/pipelines/new/upload` | Bước 1 — Tải file | MANAGER, OPERATOR, ANALYST | Đã nối API | 3 |
@@ -144,30 +122,8 @@ Mỗi phân hệ có một tài liệu yêu cầu sản phẩm (tính năng, use
 | SRD-CUSTOMER-11 | `/p2/cs/churn-save` | Không gian giữ chân khách hàng | OPERATOR | Bản dựng tĩnh | 0 |
 | SRD-COMPLIANCE-1 | `/p2/compliance` | Tuân thủ EU AI Act | MANAGER, OPERATOR, ANALYST, VIEWER | Đã nối API | 2 |
 | SRD-COMPLIANCE-2 | `/p2/authz/audits` | Nhật ký phân quyền | MANAGER | Bản dựng tĩnh | 0 |
-| SRD-PLATFORM-1 | `/platform/login` | Đăng nhập platform | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-2 | `/platform/login/mfa` | Xác minh MFA khi đăng nhập | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-3 | `/platform` | Bảng điều khiển nền tảng | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-4 | `/platform/workspaces` | Danh sách workspace | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-5 | `/platform/workspaces/new` | Tạo workspace | SUPER_ADMIN | Đã nối API | 1 |
-| SRD-PLATFORM-6 | `/platform/workspaces/[id]` | Tổng quan workspace | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-7 | `/platform/workspaces/[id]/edit` | Sửa workspace | SUPER_ADMIN, ADMIN | Đã nối API | 3 |
-| SRD-PLATFORM-8 | `/platform/workspaces/[id]/members` | Thành viên workspace | SUPER_ADMIN, ADMIN | Đã nối API | 3 |
-| SRD-PLATFORM-9 | `/platform/workspaces/[id]/keys` | Activation key của workspace | SUPER_ADMIN, ADMIN | Đã nối API | 3 |
-| SRD-PLATFORM-10 | `/platform/workspaces/[id]/billing` | Billing của workspace | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-11 | `/platform/workspaces/[id]/audit` | Nhật ký audit của workspace | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-12 | `/platform/admins` | Danh sách platform admin | SUPER_ADMIN | Đã nối API | 1 |
-| SRD-PLATFORM-13 | `/platform/admins/invite` | Mời platform admin | SUPER_ADMIN | Đã nối API | 1 |
-| SRD-PLATFORM-14 | `/platform/admins/[id]` | Chi tiết platform admin | SUPER_ADMIN | Đã nối API | 2 |
-| SRD-PLATFORM-15 | `/platform/admins/[id]/reset-password` | Đặt lại mật khẩu admin | SUPER_ADMIN | Đã nối API | 2 |
-| SRD-PLATFORM-16 | `/platform/billing/overview` | Tổng quan billing | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-17 | `/platform/billing/quota` | Hạn mức theo doanh nghiệp | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-18 | `/platform/billing/enterprises/[id]` | Billing của một doanh nghiệp | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-19 | `/platform/billing/export` | Xuất CSV billing | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-20 | `/platform/security/mfa` | Thiết lập MFA | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 2 |
-| SRD-PLATFORM-21 | `/platform/security/sessions` | Phiên đăng nhập | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 3 |
-| SRD-PLATFORM-22 | `/platform/llm-config` | Tinh chỉnh AI | SUPER_ADMIN, ADMIN | Đã nối API | 2 |
 ## Trang của frontend chưa có đặc tả
 
-Còn **6** trang chưa có trong đặc tả màn hình:
+Còn **42** trang chưa có trong đặc tả màn hình:
 
-`/p2/about`, `/p2/charts`, `/p2/dashboard`, `/p2/insights`, `/platform/billing`, `/platform/security`
+`/login`, `/p2/about`, `/p2/authz/abac-builder`, `/p2/authz/custom-role`, `/p2/authz/rbac`, `/p2/authz/simulate`, `/p2/branding`, `/p2/branding/email`, `/p2/charts`, `/p2/dashboard`, `/p2/insights`, `/p2/org-tree`, `/p2/settings`, `/p2/subscription/quota-screen`, `/p2/subscription/upgrade`, `/p2/users/id-detail`, `/p2/users/invite`, `/p2/users/manager`, `/platform`, `/platform/admins`, `/platform/admins/[id]`, `/platform/admins/[id]/reset-password`, `/platform/admins/invite`, `/platform/billing`, `/platform/billing/enterprises/[id]`, `/platform/billing/export`, `/platform/billing/overview`, `/platform/billing/quota`, `/platform/login`, `/platform/login/mfa`, `/platform/security`, `/platform/security/mfa`, `/platform/security/sessions`, `/platform/workspaces`, `/platform/workspaces/[id]`, `/platform/workspaces/[id]/audit`, `/platform/workspaces/[id]/billing`, `/platform/workspaces/[id]/edit`, `/platform/workspaces/[id]/keys`, `/platform/workspaces/[id]/members`, `/platform/workspaces/new`, `/register`

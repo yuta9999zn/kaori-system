@@ -2,11 +2,11 @@
 code: TC-ORG
 title: "Ca kiểm thử: Tổ chức doanh nghiệp"
 doc_type: test
-version: 0.1.0
+version: 0.2.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-24
 source: docs/source/templates/tc.md + docs/source/data/modules/ORG.json
-hash: sha256:db3f59e62534e51308551c91bc55b6b431845320a0d7ced66394f8ea72e55a0f
+hash: sha256:a721cf553183bf8f1e1397b0627f686d860420a2ff782f28e4c25d933825b59b
 ---
 
 # Ca kiểm thử: Tổ chức doanh nghiệp
@@ -18,101 +18,74 @@ hash: sha256:db3f59e62534e51308551c91bc55b6b431845320a0d7ced66394f8ea72e55a0f
 
 Ca kiểm thử sinh từ luồng của use case: một ca cho luồng chính, một ca cho mỗi luồng phụ và mỗi luồng ngoại lệ. Sửa luồng ở dữ liệu của phân hệ thì ca kiểm thử đổi theo.
 
-### UC-ORG-01 · Xem cây tổ chức
+### UC-ORG-01 · Xem cơ cấu pháp nhân
 
-Điều kiện trước: Người dùng đã đăng nhập; doanh nghiệp thuộc một workspace
-
-| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
-|---|---|---|---|
-| TC-ORG-01-MAIN | Luồng chính | Hệ thống tải cây tập đoàn, mảng kinh doanh, doanh nghiệp của workspace → Người dùng mở rộng các nút và chọn một doanh nghiệp → Hệ thống tải chi nhánh và phòng ban của doanh nghiệp được chọn → Người dùng bấm vào một phòng ban để sang trang workflow của phòng ban đó | Không thay đổi dữ liệu |
-| TC-ORG-01-AF01 | Luồng phụ | Doanh nghiệp chưa thuộc tập đoàn nào | cây chỉ có nút doanh nghiệp |
-| TC-ORG-01-EX01 | Ngoại lệ | Doanh nghiệp được chọn thuộc workspace khác | 403 enterprise in different workspace |
-| TC-ORG-01-EX02 | Ngoại lệ | Doanh nghiệp không tồn tại | 404 enterprise not found |
-
-### UC-ORG-02 · Chuyển doanh nghiệp trong cây tổ chức
-
-Điều kiện trước: Workspace có ít nhất một mảng kinh doanh
+Điều kiện trước: Người dùng đã đăng nhập; nhân viên Kaori đã dựng cơ cấu (UC-PLATFORM-03)
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-ORG-02-MAIN | Luồng chính | MANAGER chọn doanh nghiệp cần chuyển → MANAGER chọn mảng kinh doanh đích → Hệ thống kiểm tra nút cha cùng workspace và cập nhật liên kết cha → Giao diện báo thành công và tải lại cây | Doanh nghiệp gắn với nút cha mới; cây được tải lại |
-| TC-ORG-02-AF01 | Luồng phụ | Qua API, có thể gắn doanh nghiệp trực tiếp dưới tập đoàn hoặc dưới một doanh nghiệp cha; giao diện chưa hỗ trợ hai lựa chọn này | Theo mô tả của nhánh |
-| TC-ORG-02-EX01 | Ngoại lệ | Truyền không đúng một nút cha | 400 |
-| TC-ORG-02-EX02 | Ngoại lệ | Nút cha thuộc workspace khác | 400 target parent is in a different workspace |
-| TC-ORG-02-EX03 | Ngoại lệ | Doanh nghiệp cha tạo vòng lặp | 400 would create a cycle |
-| TC-ORG-02-EX04 | Ngoại lệ | Nút cha không tồn tại | 404 target parent not found |
-
-### UC-ORG-03 · Tạo phòng ban
-
-Điều kiện trước: Người dùng đã đăng nhập
-
-| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
-|---|---|---|---|
-| TC-ORG-03-MAIN | Luồng chính | Hệ thống liệt kê các phòng ban hiện có → MANAGER nhập tên, chọn loại phòng ban, mức nhạy cảm dữ liệu cá nhân và mô tả → Hệ thống tạo phòng ban dưới doanh nghiệp của người gọi và tạo nguồn dữ liệu Manual upload → Giao diện tải lại danh sách | Có phòng ban mới trạng thái active và một nguồn dữ liệu Manual upload gắn với phòng ban |
-| TC-ORG-03-AF01 | Luồng phụ | Từ một dòng phòng ban, MANAGER mở trang workflow của phòng ban đó | Theo mô tả của nhánh |
-| TC-ORG-03-EX01 | Ngoại lệ | Loại phòng ban hoặc mức nhạy cảm ngoài danh sách cho phép | 422 |
-| TC-ORG-03-EX02 | Ngoại lệ | Tên trống hoặc dài quá 200 ký tự | 422 |
+| TC-ORG-01-MAIN | Luồng chính | Giao diện lấy các pháp nhân được cấp quyền từ GET /api/v1/auth/me → Người dùng chọn một pháp nhân → Giao diện lấy chi nhánh và phòng ban của pháp nhân (GET /api/v1/org/branches, /api/v1/org/departments; chưa có, T-03) → Giao diện hiện cây phòng ban theo chi nhánh | Không thay đổi dữ liệu |
+| TC-ORG-01-AF01 | Luồng phụ | Người dùng chỉ có quyền ở một pháp nhân | giao diện mở thẳng pháp nhân đó |
+| TC-ORG-01-EX01 | Ngoại lệ | Pháp nhân ngoài phạm vi | 404 ENTERPRISE.NOT_FOUND |
 
 ### UC-ORG-04 · Mời người dùng
 
-Điều kiện trước: Người dùng đăng nhập với vai trò MANAGER
+Điều kiện trước: MANAGER có quyền ở cả pháp nhân đích
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-ORG-04-MAIN | Luồng chính | MANAGER nhập một hoặc nhiều email và chọn vai trò → Giao diện gửi từng email một tới POST /api/v1/enterprises/users → Hệ thống tạo người dùng với mật khẩu ngẫu nhiên và tạo token đặt mật khẩu → Hệ thống gửi email mời qua notification-service → Giao diện hiện kết quả từng email | Mỗi email hợp lệ có một tài khoản mới với cờ must_change_password bật; email mời đã được gửi đi theo cơ chế cố gắng tối đa |
-| TC-ORG-04-AF01 | Luồng phụ | Gửi email thất bại không huỷ việc tạo người dùng; MANAGER có thể tạm ngừng rồi kích hoạt lại người dùng sau | Theo mô tả của nhánh |
-| TC-ORG-04-EX01 | Ngoại lệ | Người gọi không phải MANAGER | 403 |
-| TC-ORG-04-EX02 | Ngoại lệ | Email đã tồn tại trong doanh nghiệp | 409 user-already-exists |
-| TC-ORG-04-EX03 | Ngoại lệ | Email sai định dạng | 400 invalid-email |
-| TC-ORG-04-EX04 | Ngoại lệ | Vai trò ngoài bốn vai trò cho phép | 400 invalid-role |
+| TC-ORG-04-MAIN | Luồng chính | MANAGER nhập email, tên hiển thị, chọn vai và có thể chọn pháp nhân, chi nhánh, phòng ban → Giao diện gọi POST /api/v1/org/invitations kèm Idempotency-Key → Hệ thống kiểm quyền ở pháp nhân đích, kiểm chi nhánh và phòng ban, tạo tài khoản chờ nếu email mới, cấp quyền → Hệ thống trả token lời mời một lần → Giao diện hiện token một lần để MANAGER chuyển cho người được mời (T-18) | Người được mời có quyền ở pháp nhân; email mới có tài khoản chờ và một token lời mời sống 7 ngày; nhật ký có org.user_invite |
+| TC-ORG-04-AF01 | Luồng phụ | Email đã có tài khoản trong workspace | chỉ cấp thêm quyền, không có token |
+| TC-ORG-04-AF02 | Luồng phụ | Gửi lại cùng Idempotency-Key | 409 IDEMPOTENCY.ALREADY_DONE vì phản hồi chứa token không được lưu |
+| TC-ORG-04-EX01 | Ngoại lệ | Email thuộc workspace khác | 409 USER.EMAIL_UNAVAILABLE |
+| TC-ORG-04-EX02 | Ngoại lệ | Người đó đã có quyền ở pháp nhân này | 409 ORG.ALREADY_GRANTED |
+| TC-ORG-04-EX03 | Ngoại lệ | Chi nhánh hoặc phòng ban không khớp | 422 ORG.BRANCH_MISMATCH hoặc ORG.DEPARTMENT_MISMATCH |
+| TC-ORG-04-EX04 | Ngoại lệ | Quyền của MANAGER giới hạn ở chi nhánh | 403 ORG.SCOPE_LIMITED |
+| TC-ORG-04-EX05 | Ngoại lệ | Email sai định dạng hoặc tên rỗng | 422 VALIDATION.INVALID_FIELD |
+| TC-ORG-04-EX06 | Ngoại lệ | Người gọi không phải MANAGER | 403 AUTH.PERMISSION_DENIED |
+| TC-ORG-04-EX07 | Ngoại lệ | Pháp nhân đích ngoài phạm vi hoặc không hoạt động | 404 ENTERPRISE.NOT_FOUND |
+| TC-ORG-04-EX08 | Ngoại lệ | Thiếu Idempotency-Key | 400 IDEMPOTENCY.KEY_REQUIRED |
 
-### UC-ORG-05 · Đổi vai trò hoặc tạm ngừng người dùng
+### UC-ORG-05 · Thu hồi quyền hoặc đổi vai người dùng
 
-Điều kiện trước: Người dùng đăng nhập với vai trò MANAGER
-
-| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
-|---|---|---|---|
-| TC-ORG-05-MAIN | Luồng chính | Hệ thống tải danh sách người dùng của doanh nghiệp → MANAGER tìm theo tên, email hoặc lọc theo vai trò → MANAGER đổi vai trò hoặc trạng thái của một người dùng → Hệ thống kiểm tra quy tắc MANAGER cuối cùng rồi lưu | Vai trò hoặc trạng thái của người dùng được cập nhật |
-| TC-ORG-05-AF01 | Luồng phụ | MANAGER xoá người dùng; hệ thống đặt trạng thái deleted | Theo mô tả của nhánh |
-| TC-ORG-05-AF02 | Luồng phụ | MANAGER áp dụng vai trò gợi ý theo phòng ban và cấp bậc qua PATCH /enterprise-users/{user_id}/role; giao diện /p2 chưa có thao tác này | Theo mô tả của nhánh |
-| TC-ORG-05-EX01 | Ngoại lệ | Thay đổi làm mất MANAGER active cuối cùng | 409 last-manager |
-| TC-ORG-05-EX02 | Ngoại lệ | Người dùng không thuộc doanh nghiệp của người gọi | 404 user-not-found |
-| TC-ORG-05-EX03 | Ngoại lệ | Request không có vai trò lẫn trạng thái | 400 Empty update |
-
-### UC-ORG-06 · Khởi tạo tổ chức theo mẫu ngành
-
-Điều kiện trước: Doanh nghiệp chưa bootstrap; mẫu ngành đang được kích hoạt
+Điều kiện trước: MANAGER có quyền ở cả pháp nhân
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-ORG-06-MAIN | Luồng chính | Hệ thống tải chi tiết mẫu ngành → Hệ thống chạy thử bootstrap và hiện phòng ban, workflow sẽ được tạo → MANAGER bỏ chọn các phòng ban không bắt buộc → MANAGER xác nhận áp dụng → Hệ thống tạo phòng ban, workflow lõi và ghi nhận lần bootstrap | Phòng ban và workflow lõi của ngành được tạo; có một dòng enterprise_industry_bootstrap cho doanh nghiệp |
-| TC-ORG-06-AF01 | Luồng phụ | MANAGER chỉ xem trước rồi rời trang | không có dữ liệu nào được ghi |
-| TC-ORG-06-AF02 | Luồng phụ | Gọi lại với force=true | lần bootstrap cũ bị thay thế |
-| TC-ORG-06-EX01 | Ngoại lệ | Doanh nghiệp đã bootstrap và không truyền force | 409 |
-| TC-ORG-06-EX02 | Ngoại lệ | Mẫu ngành không tồn tại hoặc không kích hoạt | 404 industry not found or inactive |
-| TC-ORG-06-EX03 | Ngoại lệ | enterprise_id trên đường dẫn khác doanh nghiệp của người gọi | 403 |
+| TC-ORG-05-MAIN | Luồng chính | MANAGER chọn người và bấm thu hồi quyền → Giao diện gọi DELETE /api/v1/org/users/{user}/grants/{enterprise} → Hệ thống khoá các quyền MANAGER của pháp nhân, kiểm người quản lý cuối cùng, thu hồi quyền → Giao diện tải lại danh sách | Quyền ở pháp nhân bị thu hồi; token của người đó nhận AUTH.TOKEN_STALE; nhật ký có org.grant_revoke |
+| TC-ORG-05-AF01 | Luồng phụ | Đổi vai | thu hồi rồi mời lại cùng email với vai mới, cho tới khi có T-06 |
+| TC-ORG-05-EX01 | Ngoại lệ | Người quản lý cuối cùng đang hoạt động | 409 ORG.LAST_MANAGER |
+| TC-ORG-05-EX02 | Ngoại lệ | Người đó không có quyền ở pháp nhân | 404 ORG.GRANT_NOT_FOUND |
+| TC-ORG-05-EX03 | Ngoại lệ | Người gọi không phải MANAGER | 403 AUTH.PERMISSION_DENIED |
+| TC-ORG-05-EX04 | Ngoại lệ | Quyền của MANAGER giới hạn ở chi nhánh hoặc phòng ban | 403 ORG.SCOPE_LIMITED |
+| TC-ORG-05-EX05 | Ngoại lệ | Pháp nhân ngoài phạm vi | 404 ENTERPRISE.NOT_FOUND |
 
-### UC-ORG-07 · Cập nhật cài đặt doanh nghiệp
+### UC-ORG-09 · Xem danh sách người dùng
 
-Điều kiện trước: Người dùng đã đăng nhập
-
-| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
-|---|---|---|---|
-| TC-ORG-07-MAIN | Luồng chính | Hệ thống tải cài đặt; nếu chưa có bản ghi thì tạo với giá trị mặc định → MANAGER bật hoặc tắt đồng ý dùng AI bên ngoài, nhận email thông báo, hoặc đổi giao diện sáng tối → Hệ thống kiểm tra người gọi là MANAGER và lưu thay đổi | Bản ghi tenant_settings của doanh nghiệp được cập nhật |
-| TC-ORG-07-AF01 | Luồng phụ | Vai trò khác mở trang | chỉ xem, không lưu được |
-| TC-ORG-07-EX01 | Ngoại lệ | Người gọi không phải MANAGER | 403 |
-| TC-ORG-07-EX02 | Ngoại lệ | theme khác light và dark | 400 invalid-theme |
-| TC-ORG-07-EX03 | Ngoại lệ | Request không có trường nào | 400 Empty update |
-
-### UC-ORG-08 · Gửi yêu cầu nâng cấp gói cước
-
-Điều kiện trước: Người dùng đăng nhập với vai trò MANAGER; chưa có yêu cầu nâng cấp đang chờ
+Điều kiện trước: MANAGER có quyền ở cả pháp nhân đang làm việc
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-ORG-08-MAIN | Luồng chính | Hệ thống hiện gói hiện tại và các gói có thể chọn → MANAGER chọn gói đích và gửi yêu cầu → Hệ thống kiểm tra gói đích tồn tại, khác gói hiện tại và chưa có yêu cầu đang chờ → Hệ thống ghi nhận yêu cầu | Có một dòng subscription_change_requests ở trạng thái chờ; gói hiện tại chưa thay đổi |
-| TC-ORG-08-AF01 | Luồng phụ | MANAGER xem mức dùng, dự báo cuối tháng và cờ cảnh báo trước khi quyết định | Theo mô tả của nhánh |
-| TC-ORG-08-EX01 | Ngoại lệ | Đã có yêu cầu đang chờ | 409 upgrade-pending |
-| TC-ORG-08-EX02 | Ngoại lệ | Gói đích không tồn tại hoặc trùng gói hiện tại | 400 invalid-plan |
-| TC-ORG-08-EX03 | Ngoại lệ | Người gọi không phải MANAGER | 403 |
-| TC-ORG-08-EX04 | Ngoại lệ | Màn hình /p2 hiện gọi đường dẫn chưa tồn tại nên bước tải và gửi báo lỗi | Theo mô tả của nhánh |
+| TC-ORG-09-MAIN | Luồng chính | Giao diện gọi GET /api/v1/org/users → Hệ thống trả trang đầu, xếp theo tên, kèm meta.next_cursor → MANAGER cuộn để tải trang kế bằng cursor | Không thay đổi dữ liệu |
+| TC-ORG-09-EX01 | Ngoại lệ | Người gọi không phải MANAGER | 403 AUTH.PERMISSION_DENIED |
+| TC-ORG-09-EX02 | Ngoại lệ | Quyền của MANAGER giới hạn ở chi nhánh hoặc phòng ban | 403 ORG.SCOPE_LIMITED |
+| TC-ORG-09-EX03 | Ngoại lệ | Con trỏ hỏng | 422 PAGE.CURSOR_INVALID |
+
+### UC-ORG-10 · Nhận doanh nghiệp từ Kaori
+
+Điều kiện trước: Nhân viên Kaori đã tạo workspace, pháp nhân, chi nhánh, phòng ban và mời người quản lý đầu tiên (UC-PLATFORM-03, UC-PLATFORM-05)
+
+| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| TC-ORG-10-MAIN | Luồng chính | MANAGER nhận lời mời, đặt mật khẩu và đồng ý chính sách (UC-IDENTITY-04, UC-IDENTITY-08) → MANAGER bật MFA (UC-IDENTITY-10) → MANAGER xem cơ cấu đã có (UC-ORG-01) → MANAGER mời các thành viên (UC-ORG-04) | MANAGER đã kích hoạt tài khoản, đã đồng ý chính sách, đã mời ít nhất một thành viên |
+| TC-ORG-10-AF01 | Luồng phụ | Cơ cấu cần sửa | MANAGER liên hệ nhân viên Kaori; quản lý chưa tự sửa được (D13) |
+| TC-ORG-10-EX01 | Ngoại lệ | Lời mời quá 7 ngày | 404 AUTH.INVITATION_INVALID; nhân viên Kaori phát lại lời mời |
+
+### UC-ORG-11 · Xem quyền của vai mình
+
+Điều kiện trước: Người dùng doanh nghiệp đã đăng nhập
+
+| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| TC-ORG-11-MAIN | Luồng chính | Giao diện gọi GET /api/v1/org/permissions → Hệ thống trả quyền của nền và của mọi module kèm cờ granted theo vai của người gọi → Giao diện ẩn mục không có quyền; backend vẫn kiểm quyền ở mọi route | Không thay đổi dữ liệu |
+| TC-ORG-11-EX01 | Ngoại lệ | Nhân viên Kaori gọi | 403 AUTH.WRONG_PORTAL |

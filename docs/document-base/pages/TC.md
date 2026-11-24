@@ -15,8 +15,8 @@ Ca kiểm thử chức năng sinh từ luồng của use case, mỗi phân hệ 
 
 | Mã | Tài liệu | Phiên bản | Trạng thái |
 |---|---|---|---|
-| [TC-IDENTITY](TC-IDENTITY.md) | Ca kiểm thử: Định danh và truy cập | 0.2.0 | Đang duyệt |
-| [TC-ORG](TC-ORG.md) | Ca kiểm thử: Tổ chức doanh nghiệp | 0.1.0 | Đang duyệt |
+| [TC-IDENTITY](TC-IDENTITY.md) | Ca kiểm thử: Định danh và truy cập | 0.3.0 | Đang duyệt |
+| [TC-ORG](TC-ORG.md) | Ca kiểm thử: Tổ chức doanh nghiệp | 0.2.0 | Đang duyệt |
 | [TC-DATA](TC-DATA.md) | Ca kiểm thử: Dữ liệu và pipeline | 0.1.0 | Đang duyệt |
 | [TC-ANALYSIS](TC-ANALYSIS.md) | Ca kiểm thử: Phân tích và insight | 0.1.0 | Đang duyệt |
 | [TC-AI](TC-AI.md) | Ca kiểm thử: Trợ lý AI và cửa LLM | 0.1.0 | Đang duyệt |
@@ -25,4 +25,4 @@ Ca kiểm thử chức năng sinh từ luồng của use case, mỗi phân hệ 
 | [TC-DECISION](TC-DECISION.md) | Ca kiểm thử: Quyết định, rủi ro, chiến lược và báo cáo | 0.1.0 | Đang duyệt |
 | [TC-CUSTOMER](TC-CUSTOMER.md) | Ca kiểm thử: Khách hàng và đối tác | 0.1.0 | Đang duyệt |
 | [TC-COMPLIANCE](TC-COMPLIANCE.md) | Ca kiểm thử: Tuân thủ và kiểm toán | 0.1.0 | Đang duyệt |
-| [TC-PLATFORM](TC-PLATFORM.md) | Ca kiểm thử: Quản trị nền tảng | 0.1.0 | Đang duyệt |
+| [TC-PLATFORM](TC-PLATFORM.md) | Ca kiểm thử: Quản trị nền tảng | 0.2.0 | Đang duyệt |

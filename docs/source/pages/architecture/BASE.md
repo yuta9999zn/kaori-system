@@ -400,7 +400,7 @@ Nguồn đã đối chiếu: [[page:BRD]] và yêu cầu BR, NFR; [[page:SRS]], 
 | T-11 | Đổi mật khẩu khi đang đăng nhập | P1 | `POST /auth/password` | Nhóm giới hạn đăng nhập; kiểm mật khẩu cũ; thu hồi các phiên khác |
 | T-12 | Hồ sơ của mình (tên, ngôn ngữ) | P2 | `PATCH /auth/me` | Không đổi email |
 | T-13 | Quên mật khẩu tự phục vụ | P2 | `POST /auth/password/forgot` | Chỉ làm khi có kênh gửi thư; trước đó màn chỉ hướng dẫn liên hệ (D14) |
-| T-14 | Bắt buộc bật MFA lần đầu; đặt lại MFA khi mất điện thoại | P0 | Cổng phiên chặn mọi route trừ bật MFA khi chưa bật; `POST /platform/users/{user}/mfa-reset` cần hai người duyệt | D14; đặt lại MFA rồi mật khẩu là chiếm trọn tài khoản: cấm cùng nhân viên làm cả hai trong 24 giờ; kiểm toán (VC-03) |
+| T-14 | Bắt buộc bật MFA lần đầu; đặt lại MFA khi mất điện thoại | P0 | Cổng phiên chặn mọi route trừ bật MFA khi chưa bật; `POST /platform/users/{user}/mfa-reset` cần hai người duyệt | D14; đặt lại MFA rồi mật khẩu là chiếm trọn tài khoản: luật theo tài khoản và bảng `account_recovery` (12.6 C); D19: loại `full_reset` chỉ SUPER_ADMIN mở, người thứ hai duyệt, `password_origin='staff_reset'`; kiểm toán (VC-03) |
 | T-15 | Menu theo quyền đủ dữ liệu | P0 | Thêm tên hiển thị và đường dẫn trang của module vào danh mục, hoặc `GET /org/modules` | Menu chỉ là tiện ích; backend vẫn kiểm quyền ở mọi route |
 | T-16 | Lịch sử phiên bản chính sách | P1 | `GET /platform/policies` | Chỉ SUPER_ADMIN; phát hành cả hai văn bản trong một request |
 | T-17 | Rút đồng ý, xuất bằng chứng đồng ý | P2 | `POST /auth/policies/withdraw`, `GET /org/users/{user}/policy-consents` | [[page:SRS-CONSENT]] mục 5; xuất bằng chứng là dữ liệu cá nhân, ghi kiểm toán |
@@ -408,7 +408,7 @@ Nguồn đã đối chiếu: [[page:BRD]] và yêu cầu BR, NFR; [[page:SRS]], 
 | T-19 | Refresh token trong cookie, làm mới một luồng giữa các tab | P0 | `POST /auth/refresh` đọc cookie; `logout` xoá cookie | D15; chống CSRF; cookie mỗi cổng một đường dẫn |
 | T-20 | Đình chỉ pháp nhân | P2 | `PATCH /platform/enterprises/{ent}` | Kiểm thử phiên bị cắt ngay |
 | T-21 | Phiên nhân viên ngắn hơn | P1 | Cấu hình bỏ quên, tối đa riêng cho `platform_admin` | D16 |
-| T-22 | Nhân viên chỉ mời và phát lại lời mời của người quản lý đầu tiên | P0 | Không thêm route; sửa `POST /api/v1/platform/enterprises/{enterprise}/users` và route phát lại lời mời | D21. Kiểm "pháp nhân chưa có MANAGER đang hoạt động" trong cùng giao dịch, khoá dòng; vai phải là MANAGER; không trả token cho tài khoản đang chờ có vai khác. Hiện mã cho mời mọi vai, mọi lúc (lỗ hổng, rà B6.1b phát hiện) |
+| T-22 | Nhân viên chỉ mời và phát lại lời mời của người quản lý đầu tiên | P0 | Không thêm route; sửa `POST /api/v1/platform/workspaces/{ws}/invitations` và `POST /api/v1/platform/users/{user}/invitation` | D21. Kiểm "pháp nhân chưa có MANAGER đang hoạt động" trong cùng giao dịch, khoá dòng; vai phải là MANAGER; không trả token cho tài khoản đang chờ có vai khác; không cấp thêm quyền cho tài khoản đang hoạt động có sẵn. Hiện mã cho mời mọi vai, mọi lúc (lỗ hổng, rà B6.1b phát hiện) |
 
 ### 12.3 Màn của khuôn ở B6
 

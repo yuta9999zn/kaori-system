@@ -2,11 +2,11 @@
 code: UC
 title: "Danh mục use case"
 doc_type: business
-version: 0.2.0
+version: 0.3.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-24
 source: docs/source/pages/business/UC.md
-hash: sha256:6ab9354a6edbbae04c7806503d089714d7dcc07a8d40aeb7fc2ed2f66e54b182
+hash: sha256:1939cd59af2baa34ce29b4d1f32f6da7701c537971afccd6726ac89b21f4a0d6
 ---
 
 # Danh mục use case
@@ -15,23 +15,22 @@ Toàn bộ use case của hệ thống. Luồng chi tiết của mỗi use case 
 
 | Mã | Use case | Tác nhân | Mục tiêu | Yêu cầu |
 |---|---|---|---|---|
-| UC-IDENTITY-01 | Đăng nhập bằng email và mật khẩu | MANAGER, OPERATOR, ANALYST, VIEWER | Vào được cổng doanh nghiệp /p2 với đúng vai trò của mình | FR-IDENTITY-001, FR-IDENTITY-002, FR-IDENTITY-003, FR-IDENTITY-009 |
-| UC-IDENTITY-02 | Đăng nhập bằng Google SSO | MANAGER, OPERATOR, ANALYST, VIEWER | Đăng nhập mà không cần nhập mật khẩu Kaori | FR-IDENTITY-011, FR-IDENTITY-012, FR-IDENTITY-013 |
-| UC-IDENTITY-03 | Khôi phục mật khẩu | Khách chưa đăng nhập | Đặt được mật khẩu mới khi quên mật khẩu cũ | FR-IDENTITY-006, FR-IDENTITY-007 |
-| UC-IDENTITY-04 | Kích hoạt workspace bằng activation key | Khách chưa đăng nhập | Tạo tài khoản quản trị đầu tiên cho doanh nghiệp vừa được cấp workspace | FR-IDENTITY-010 |
-| UC-IDENTITY-05 | Duy trì và kết thúc phiên làm việc | MANAGER, OPERATOR, ANALYST, VIEWER | Làm việc liên tục quá 15 phút mà không phải đăng nhập lại, và thoát an toàn khi xong | FR-IDENTITY-004, FR-IDENTITY-005, FR-IDENTITY-014, FR-IDENTITY-015 |
-| UC-IDENTITY-06 | Quản lý vai trò thành viên | MANAGER | Mỗi thành viên có đúng vai trò cần cho công việc của họ | FR-IDENTITY-017, FR-IDENTITY-018 |
-| UC-IDENTITY-07 | Đổi mật khẩu khi đang đăng nhập | MANAGER, OPERATOR, ANALYST, VIEWER | Thay mật khẩu đang dùng bằng mật khẩu mới mà không cần email đặt lại | FR-IDENTITY-008, FR-IDENTITY-009 |
-| UC-IDENTITY-08 | Đồng ý chính sách khi đăng ký | Người đăng ký | tạo được tài khoản sau khi đã đọc và đồng ý hai văn bản bắt buộc | FR-IDENTITY-026, FR-IDENTITY-030, FR-IDENTITY-032 |
-| UC-IDENTITY-09 | Đồng ý lại khi đăng nhập | Người dùng đã có tài khoản | tiếp tục dùng hệ thống sau khi chính sách thay đổi hoặc ở lần đăng nhập đầu | FR-IDENTITY-027, FR-IDENTITY-028, FR-IDENTITY-029, FR-IDENTITY-030 |
-| UC-ORG-01 | Xem cây tổ chức | MANAGER, OPERATOR, ANALYST, VIEWER | Thấy doanh nghiệp của mình nằm ở đâu trong tập đoàn và gồm những chi nhánh, phòng ban nào | FR-ORG-001, FR-ORG-005 |
-| UC-ORG-02 | Chuyển doanh nghiệp trong cây tổ chức | MANAGER | Đặt một công ty con về đúng mảng kinh doanh | FR-ORG-004 |
-| UC-ORG-03 | Tạo phòng ban | MANAGER | Có phòng ban để gắn dữ liệu tải lên và workflow | FR-ORG-007, FR-ORG-008 |
-| UC-ORG-04 | Mời người dùng | MANAGER | Đồng nghiệp có tài khoản với đúng vai trò | FR-ORG-011 |
-| UC-ORG-05 | Đổi vai trò hoặc tạm ngừng người dùng | MANAGER | Quyền của từng người khớp với công việc hiện tại của họ | FR-ORG-010, FR-ORG-012, FR-ORG-013, FR-ORG-015 |
-| UC-ORG-06 | Khởi tạo tổ chức theo mẫu ngành | MANAGER | Có sẵn bộ phòng ban và workflow phù hợp với ngành mà không phải dựng từ đầu | FR-ORG-022, FR-ORG-023, FR-ORG-024 |
-| UC-ORG-07 | Cập nhật cài đặt doanh nghiệp | MANAGER | Các lựa chọn cấp doanh nghiệp, nhất là việc dùng AI bên ngoài, đúng với chính sách của công ty | FR-ORG-017, FR-ORG-018 |
-| UC-ORG-08 | Gửi yêu cầu nâng cấp gói cước | MANAGER | Báo cho Kaori biết doanh nghiệp muốn chuyển sang gói cao hơn | FR-ORG-020, FR-ORG-021 |
+| UC-IDENTITY-01 | Đăng nhập bằng email và mật khẩu | MANAGER, OPERATOR, ANALYST, VIEWER | Vào cổng doanh nghiệp với đúng pháp nhân và vai của mình | FR-IDENTITY-001, FR-IDENTITY-002, FR-IDENTITY-003, FR-IDENTITY-040 |
+| UC-IDENTITY-03 | Khôi phục mật khẩu | Người dùng doanh nghiệp, nhân viên Kaori (SUPER_ADMIN, ADMIN, SUPPORT) | Đặt được mật khẩu mới khi quên mật khẩu cũ, khi chưa có kênh gửi thư | FR-IDENTITY-006, FR-IDENTITY-007 |
+| UC-IDENTITY-04 | Nhận lời mời và đặt mật khẩu | Người được mời (người dùng doanh nghiệp hoặc nhân viên Kaori) | Kích hoạt tài khoản được mời và vào hệ thống | FR-IDENTITY-009, FR-IDENTITY-026 |
+| UC-IDENTITY-05 | Duy trì và kết thúc phiên làm việc | MANAGER, OPERATOR, ANALYST, VIEWER | Làm việc liên tục quá 15 phút mà không phải đăng nhập lại, và thoát an toàn khi xong | FR-IDENTITY-004, FR-IDENTITY-005, FR-IDENTITY-037, FR-IDENTITY-039 |
+| UC-IDENTITY-06 | Quản lý vai trò thành viên | MANAGER | Mỗi thành viên có đúng vai cần cho công việc của họ | FR-IDENTITY-017, FR-IDENTITY-018 |
+| UC-IDENTITY-07 | Đổi mật khẩu khi đang đăng nhập | MANAGER, OPERATOR, ANALYST, VIEWER, nhân viên Kaori | Thay mật khẩu đang dùng mà không cần token đặt lại | FR-IDENTITY-008 |
+| UC-IDENTITY-08 | Đồng ý chính sách khi nhận lời mời | Người được mời | Kích hoạt tài khoản sau khi đã đọc và đồng ý hai văn bản bắt buộc | FR-IDENTITY-026, FR-IDENTITY-030, FR-IDENTITY-032 |
+| UC-IDENTITY-09 | Đồng ý lại khi đăng nhập | Người dùng doanh nghiệp, nhân viên Kaori | Tiếp tục dùng hệ thống sau khi chính sách thay đổi hoặc ở lần đăng nhập đầu | FR-IDENTITY-027, FR-IDENTITY-028, FR-IDENTITY-029, FR-IDENTITY-030 |
+| UC-IDENTITY-10 | Bật MFA cho tài khoản | MANAGER, OPERATOR, ANALYST, VIEWER, nhân viên Kaori | Tài khoản đòi mã TOTP ở các lần đăng nhập sau | FR-IDENTITY-019, FR-IDENTITY-038, FR-IDENTITY-002 |
+| UC-IDENTITY-11 | Đổi pháp nhân làm việc | MANAGER, OPERATOR, ANALYST, VIEWER | Làm việc ở một pháp nhân khác trong tập đoàn mà không đăng nhập lại | FR-IDENTITY-033, FR-IDENTITY-034 |
+| UC-ORG-01 | Xem cơ cấu pháp nhân | MANAGER, OPERATOR, ANALYST, VIEWER | Thấy mình được làm việc ở những pháp nhân nào và pháp nhân gồm chi nhánh, phòng ban nào | FR-ORG-001, FR-ORG-005 |
+| UC-ORG-04 | Mời người dùng | MANAGER | Đồng nghiệp có tài khoản với đúng vai ở đúng pháp nhân | FR-ORG-011, FR-ORG-028, FR-ORG-031 |
+| UC-ORG-05 | Thu hồi quyền hoặc đổi vai người dùng | MANAGER | Quyền của từng người khớp với công việc hiện tại của họ | FR-ORG-012, FR-ORG-025, FR-ORG-028 |
+| UC-ORG-09 | Xem danh sách người dùng | MANAGER | Biết ai đang có quyền ở pháp nhân, với vai và trạng thái nào | FR-ORG-010 |
+| UC-ORG-10 | Nhận doanh nghiệp từ Kaori | MANAGER đầu tiên | Bắt đầu dùng hệ thống với cơ cấu Kaori đã dựng và mời đội của mình | FR-ORG-030, FR-ORG-011 |
+| UC-ORG-11 | Xem quyền của vai mình | MANAGER, OPERATOR, ANALYST, VIEWER | Biết vai của mình ở pháp nhân đang làm việc được làm những gì | FR-ORG-026 |
 | UC-DATA-01 | Tải file dữ liệu lên Bronze | OPERATOR | Đưa file Excel/CSV thô vào hệ thống mà không cần code | FR-DATA-001, FR-DATA-002, FR-DATA-003, FR-DATA-004 |
 | UC-DATA-02 | Xác nhận ánh xạ cột | OPERATOR | Cho hệ thống biết mỗi cột trong file là thông tin gì | FR-DATA-005, FR-DATA-006, FR-DATA-007 |
 | UC-DATA-03 | Làm sạch dữ liệu thành Silver | OPERATOR | Có dữ liệu sạch, đúng kiểu để phân tích | FR-DATA-008, FR-DATA-009, FR-DATA-010, FR-DATA-011, FR-DATA-012, FR-DATA-016 |
@@ -92,12 +91,14 @@ Toàn bộ use case của hệ thống. Luồng chi tiết của mỗi use case 
 | UC-COMPLIANCE-05 | Gắn nhãn và ghi vết nội dung do AI tạo | Hệ thống | Người nhận luôn biết nội dung do AI tạo và mọi lời gọi AI đều truy vết được. | FR-COMPLIANCE-008, FR-COMPLIANCE-009, FR-COMPLIANCE-017, FR-COMPLIANCE-018 |
 | UC-COMPLIANCE-06 | Ghi nhận và theo dõi sự cố AI | ADMIN | Có sổ sự cố để giám sát sau triển khai và nhận ra sự cố phải báo cáo. | FR-COMPLIANCE-013, FR-COMPLIANCE-014, FR-COMPLIANCE-015 |
 | UC-COMPLIANCE-07 | Xoay khoá mã hoá trường của tenant | ADMIN | Thay khoá mã hoá định kỳ hoặc sau sự cố mà không mất khả năng đọc dữ liệu cũ. | FR-COMPLIANCE-022, FR-COMPLIANCE-023, FR-COMPLIANCE-024 |
-| UC-PLATFORM-01 | Đăng nhập cổng platform | SUPER_ADMIN, ADMIN, SUPPORT | Vào được cổng /platform với một phiên có thể thu hồi | FR-PLATFORM-001, FR-PLATFORM-002, FR-PLATFORM-008 |
-| UC-PLATFORM-02 | Bật MFA cho tài khoản admin | SUPER_ADMIN, ADMIN, SUPPORT | Tài khoản của mình yêu cầu mã TOTP ở các lần đăng nhập sau | FR-PLATFORM-003, FR-PLATFORM-004, FR-PLATFORM-023 |
-| UC-PLATFORM-03 | Tạo workspace và cấp activation key | SUPER_ADMIN, ADMIN | Khách hàng mới có workspace và một key để tự kích hoạt | FR-PLATFORM-009, FR-PLATFORM-012, FR-PLATFORM-013 |
-| UC-PLATFORM-04 | Cập nhật hoặc ngừng workspace | SUPER_ADMIN, ADMIN | Thông tin và trạng thái workspace khớp với hợp đồng hiện tại của khách hàng | FR-PLATFORM-010 |
-| UC-PLATFORM-05 | Quản lý thành viên workspace | SUPER_ADMIN, ADMIN | Hỗ trợ khách hàng thêm hoặc gỡ người dùng khi họ không tự làm được | FR-PLATFORM-011, FR-PLATFORM-013 |
-| UC-PLATFORM-06 | Mời và quản lý platform admin | SUPER_ADMIN | Đúng người trong đội Kaori có tài khoản admin với đúng vai trò | FR-PLATFORM-015, FR-PLATFORM-016 |
-| UC-PLATFORM-07 | Theo dõi quota và xuất billing | SUPER_ADMIN, ADMIN, SUPPORT | Biết doanh nghiệp nào sắp chạm hoặc đã vượt hạn mức và có số liệu để tính phí | FR-PLATFORM-014, FR-PLATFORM-017, FR-PLATFORM-018, FR-PLATFORM-019 |
-| UC-PLATFORM-08 | Thu hồi phiên đăng nhập | SUPER_ADMIN, ADMIN, SUPPORT | Chấm dứt phiên trên thiết bị không còn dùng hoặc đáng ngờ | FR-PLATFORM-005, FR-PLATFORM-006 |
-| UC-PLATFORM-09 | Tinh chỉnh tham số AI | SUPER_ADMIN, ADMIN | Đổi một ngưỡng AI dùng chung mà không phải triển khai lại | FR-PLATFORM-022 |
+| UC-PLATFORM-01 | Đăng nhập cổng nền tảng | SUPER_ADMIN, ADMIN, SUPPORT, CSM | Vào cổng quản trị với một phiên đã qua MFA | FR-PLATFORM-001, FR-PLATFORM-002, FR-PLATFORM-004 |
+| UC-PLATFORM-02 | Bật MFA cho tài khoản nhân viên | SUPER_ADMIN, ADMIN, SUPPORT, CSM | Dùng được cổng quản trị | FR-PLATFORM-003, FR-PLATFORM-004 |
+| UC-PLATFORM-03 | Dựng cơ cấu doanh nghiệp | SUPER_ADMIN, ADMIN | Khách mới có workspace, pháp nhân, chi nhánh và phòng ban sẵn sàng trước khi mời người quản lý (D13) | FR-PLATFORM-009, FR-PLATFORM-030, FR-PLATFORM-031 |
+| UC-PLATFORM-04 | Đình chỉ hoặc đóng workspace | SUPER_ADMIN, ADMIN | Trạng thái workspace khớp với hợp đồng hiện tại của khách | FR-PLATFORM-010 |
+| UC-PLATFORM-05 | Mời người quản lý đầu tiên | SUPER_ADMIN, ADMIN, CSM | Pháp nhân có người quản lý đầu tiên để tự mời đội của mình (D21) | FR-PLATFORM-011, FR-PLATFORM-035 |
+| UC-PLATFORM-06 | Mời và gán nhân viên Kaori | SUPER_ADMIN | Đúng người trong đội Kaori có tài khoản với đúng vai và đúng workspace | FR-PLATFORM-015, FR-PLATFORM-016, FR-PLATFORM-029 |
+| UC-PLATFORM-08 | Thu hồi phiên đăng nhập | SUPER_ADMIN, ADMIN, SUPPORT, CSM | Chấm dứt phiên trên thiết bị không còn dùng hoặc đáng ngờ | FR-PLATFORM-005 |
+| UC-PLATFORM-10 | Tạo SUPER_ADMIN đầu tiên | Người vận hành, SUPER_ADMIN đầu tiên | Hệ thống trống có người quản trị đầu tiên | FR-PLATFORM-028 |
+| UC-PLATFORM-11 | Phát hành phiên bản chính sách | SUPER_ADMIN | Văn bản bắt buộc mới có hiệu lực và mọi tài khoản đồng ý lại khi cần | FR-PLATFORM-026, FR-PLATFORM-037 |
+| UC-PLATFORM-12 | Đặt lại mật khẩu cho người dùng | SUPER_ADMIN, ADMIN, SUPPORT | Người dùng quên mật khẩu lấy lại được tài khoản khi chưa có kênh thư | FR-PLATFORM-034, FR-PLATFORM-033, FR-PLATFORM-042 |
+| UC-PLATFORM-13 | Xử lý hàng đợi việc lỗi | SUPER_ADMIN | Không việc nền nào bị bỏ quên trong hàng đợi lỗi | FR-PLATFORM-038 |

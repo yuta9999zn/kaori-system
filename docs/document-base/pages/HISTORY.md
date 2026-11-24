@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0040 | 2026-11-24 12:33 | Kaori | B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập | API 0.3.0→0.4.0, API-IDENTITY 0.1.0→0.2.0, API-ORG 0.1.0→0.2.0, API-PLATFORM 0.1.0→0.2.0, BA-REVIEW 0.5.0→0.6.0, BASE 0.20.0→0.21.0, BRD 0.6.0→0.7.0, DOMAIN 0.1.0→0.2.0 … (+20) |
 | CHG-0039 | 2026-11-24 12:08 | Kaori | BASE 12.6 thiết kế bảo mật B6 (đã qua rà độc lập, sửa 4 lỗi mức cao: origin riêng mỗi cổng, cookie __Host- theo kênh vào, khôi phục tài khoản theo bảng trạng thái và password_origin, ân hạn làm mới ở chế độ cookie); quyết định D18–D21; ma trận vai 12.4 bổ sung; TEST-SEC 23 ca B6-SEC | BASE 0.19.0→0.20.0, TEST-SEC 0.1.0→0.2.0 |
 | CHG-0038 | 2026-11-24 11:50 | Kaori | BASE mục 12 (B6: đối chiếu yêu cầu và kế hoạch), quyết định D12–D17; SRS-CONSENT sửa ba chỗ lệch (gộp sau #517) | BASE 0.18.0→0.19.0, SRS-CONSENT 0.3.0→0.4.0 |
 | CHG-0037 | 2026-11-24 10:48 | Kaori | Vá bảo mật Rust: jsonwebtoken 12.0.0 (GHSA-h395-gr6q-cpjc, không kéo crypto-bigint 0.5), MSRV workspace 1.85 → 1.88 | REBUILD-RUST 0.12.0→0.13.0, VERSIONS 0.10.0→0.11.0 |

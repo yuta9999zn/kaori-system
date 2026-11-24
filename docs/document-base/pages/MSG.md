@@ -2,11 +2,11 @@
 code: MSG
 title: "Thông báo dùng chung"
 doc_type: spec
-version: 0.1.0
+version: 0.2.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-24
 source: docs/source/pages/spec/MSG.md
-hash: sha256:00a3c46b8607065ae80909f711444892d4f559dc93fc6f1d602c4d314a084c9a
+hash: sha256:e342bd842abfd53f502da4635175d7ac1f0812360ba9af23d4a8e92e038a1513
 ---
 
 # Thông báo dùng chung
@@ -19,36 +19,123 @@ Mỗi thông báo hiển thị cho người dùng được định nghĩa một 
 |---|---|---|---|---|---|
 | SYS-ERR1 | Hệ thống đang trong quá trình bảo trì. Vui lòng quay lại sau ít phút. | Lỗi kết nối / mạng: không kết nối được máy chủ. | Toast |  |  |
 | SYS-ERR2 | Hệ thống đang trong quá trình bảo trì. Vui lòng quay lại sau ít phút. | Không tìm thấy tài nguyên / máy chủ quá thời gian: hết thời gian chờ tới server. | Toast |  |  |
-| SYS-ERR3 | Hệ thống đang trong quá trình bảo trì. Vui lòng quay lại sau ít phút. | Lỗi máy chủ nội bộ / timeout: máy chủ nội bộ gặp sự cố. | Toast | `SYSTEM.INTERNAL_ERROR` | 500 |
+| SYS-ERR3 | Hệ thống đang trong quá trình bảo trì. Vui lòng quay lại sau ít phút. | Lỗi máy chủ nội bộ / timeout: máy chủ nội bộ gặp sự cố. Mã `SYSTEM.INTERNAL_ERROR` là của hệ cũ; nền Rust trả `INTERNAL.UNEXPECTED` (SYS-ERR16). | Toast | `SYSTEM.INTERNAL_ERROR` | 500 |
 | SYS-ERR4 | Hệ thống đang trong quá trình bảo trì. Vui lòng quay lại sau ít phút. | Lỗi runtime: lỗi không xác định khi xử lý. | Toast |  |  |
 | SYS-ERR5 | Hệ thống đang trong quá trình bảo trì. Vui lòng quay lại sau ít phút. | Lỗi bộ nhớ / tài nguyên: cạn kiệt bộ nhớ hoặc tài nguyên. | Toast |  |  |
+| SYS-ERR6 | Có lỗi khi gửi yêu cầu. Vui lòng tải lại trang rồi thử lại. | POST thiếu header `Idempotency-Key` (lỗi của giao diện). | Toast: tải lại trang rồi thử lại. | `IDEMPOTENCY.KEY_REQUIRED` | 400 |
+| SYS-ERR7 | Có lỗi khi gửi yêu cầu. Vui lòng tải lại trang rồi thử lại. | `Idempotency-Key` sai dạng (cần 8–200 ký tự chữ, số, `_`, `.`, `:`, `-`). | Toast: tải lại trang rồi thử lại. | `IDEMPOTENCY.KEY_INVALID` | 400 |
+| SYS-ERR8 | Yêu cầu này trùng với một yêu cầu khác vừa gửi. Vui lòng tải lại trang rồi thử lại. | Khoá đã dùng cho một request khác nội dung hoặc ở pháp nhân làm việc khác. | Toast: tải lại trang rồi thử lại. | `IDEMPOTENCY.KEY_REUSED` | 422 |
+| SYS-ERR9 | Kết nối bị gián đoạn khi gửi dữ liệu. Vui lòng thử lại. | Không đọc được thân request (khách ngắt kết nối giữa chừng). | Toast: thử lại. | `HTTP.BODY_READ_FAILED` | 400 |
+| SYS-ERR10 | Có lỗi khi gửi yêu cầu. Vui lòng tải lại trang rồi thử lại. | Thân request không đọc được: 400 sai cú pháp JSON; 422 sai hình dạng (sai kiểu, thiếu trường, trường lạ); 415 thiếu `Content-Type: application/json`. Đây là lỗi của giao diện. | Toast: tải lại trang rồi thử lại. | `HTTP.INVALID_BODY` | 400 / 415 / 422 |
+| SYS-ERR11 | Đường dẫn không hợp lệ. | Tham số trên đường dẫn sai kiểu (ví dụ mã không phải UUID). | Toast: quay lại trang trước. | `HTTP.INVALID_PATH` | 400 |
+| SYS-ERR12 | Bộ lọc không hợp lệ. Vui lòng tải lại trang. | Tham số truy vấn sai kiểu. | Toast: tải lại trang. | `HTTP.INVALID_QUERY` | 400 |
+| SYS-ERR13 | Không tìm thấy trang hoặc chức năng này. | Đường dẫn API không tồn tại (lỗi của giao diện hoặc bản cũ). | Toast: tải lại trang. | `HTTP.ROUTE_NOT_FOUND` | 404 |
+| SYS-ERR14 | Chức năng này không thực hiện được theo cách vừa gọi. | Sai phương thức HTTP cho đường dẫn (lỗi của giao diện). | Toast: tải lại trang. | `HTTP.METHOD_NOT_ALLOWED` | 405 |
+| SYS-ERR15 | Yêu cầu xử lý quá lâu và đã bị dừng. Vui lòng thử lại. | Request quá `KAORI_REQUEST_TIMEOUT_S`. | Toast: thử lại sau ít phút. | `HTTP.TIMEOUT` | 504 |
+| SYS-ERR16 | Đã có lỗi xảy ra. Vui lòng thử lại; nếu vẫn lỗi, gửi mã lỗi cho bộ phận hỗ trợ. | Lỗi không lường trước của hệ thống; phản hồi kèm `error_id`, nguyên nhân chỉ vào log. | Toast: hiện kèm mã lỗi để sao chép. | `INTERNAL.UNEXPECTED` | 500 |
+| SYS-ERR17 | Hệ thống đang bận. Vui lòng thử lại sau giây lát. | Cơ sở dữ liệu không sẵn sàng; có `Retry-After`. | Toast: thử lại sau vài giây. | `DB.UNAVAILABLE` | 503 |
+| SYS-ERR18 | Thao tác bị trùng với thao tác khác. Vui lòng thử lại. | Xung đột giao dịch; có `Retry-After`. | Toast: thử lại. | `DB.RETRY` | 503 |
+| SYS-ERR19 | Thao tác mất quá nhiều thời gian. Vui lòng thử lại. | Câu lệnh cơ sở dữ liệu quá thời hạn. | Toast: thử lại sau ít phút. | `DB.TIMEOUT` | 504 |
+| SYS-ERR20 | Đã có lỗi xảy ra. Vui lòng gửi mã lỗi cho bộ phận hỗ trợ. | Việc nền do mã Kaori dựng bị sai (lớp internal, luôn báo động). | Toast: hiện kèm mã lỗi để sao chép. | `QUEUE.INVALID_JOB` | 500 |
+| SYS-ERR21 | Đã có lỗi xảy ra. Vui lòng gửi mã lỗi cho bộ phận hỗ trợ. | Giao dịch tenant xếp việc cho pháp nhân khác (lỗi lập trình hoặc dấu hiệu bị khai thác; lớp internal). | Toast: hiện kèm mã lỗi để sao chép. | `QUEUE.TENANT_MISMATCH` | 500 |
+| SYS-ERR22 | Đã có lỗi xảy ra. Vui lòng gửi mã lỗi cho bộ phận hỗ trợ. | Giao dịch tenant xếp việc của nền tảng `platform.*` (lớp internal). | Toast: hiện kèm mã lỗi để sao chép. | `QUEUE.KIND_NOT_ALLOWED` | 500 |
+| SYS-ERR23 | Việc xử lý nền chạy quá thời hạn và sẽ được thử lại. | Người xử lý chạy quá thời hạn của worker; hiện ở lý do của việc lỗi trên trang hàng đợi. | Trang hàng đợi: tra error_id trong log, sửa nguyên nhân rồi giao lại. | `JOB.TIMEOUT` | 504 |
+| SYS-ERR24 | Việc xử lý nền bị dừng giữa chừng. | Worker giữ việc ở lần thử cuối rồi không báo kết quả (tiến trình dừng); chỉ có trong lý do của việc lỗi. | Trang hàng đợi: kiểm tra tiến trình worker rồi giao lại. | `JOB.LEASE_EXPIRED` |  |
+| SYS-ERR25 | Việc xử lý nền bị lỗi. | Mã sự kiện rỗng hoặc dài quá 200 ký tự (lớp internal). | Trang hàng đợi: tra error_id trong log. | `EVENT.INVALID_ID` | 500 |
+| SYS-ERR26 | Việc xử lý nền có dữ liệu không đúng. | Nội dung việc không đúng hình dạng sự kiện; việc đi theo đường thử lại rồi hàng đợi lỗi. | Trang hàng đợi: tra error_id trong log, sửa rồi giao lại hoặc bỏ. | `EVENT.INVALID_PAYLOAD` | 422 |
+| SYS-ERR27 | Việc xử lý nền có dữ liệu không đúng. | Loại sự kiện trong nội dung việc khác loại người nhận đã đăng ký. | Trang hàng đợi: tra error_id trong log, sửa rồi giao lại hoặc bỏ. | `EVENT.KIND_MISMATCH` | 422 |
+| SYS-ERR28 | Đã có lỗi khi xử lý tệp. Vui lòng gửi mã lỗi cho bộ phận hỗ trợ. | Cổng kho tệp (`kaori-infra`): khoá tệp rỗng hoặc có ký tự, đoạn không cho phép. Mã trả lớp `validation`, nhưng khoá do mã Kaori dựng nên coi là lỗi lập trình (`internal`); chưa route nào trả mã này. | Toast: hiện kèm mã lỗi để sao chép. | `STORE.INVALID_KEY` | 422 |
+| SYS-ERR29 | Đã có lỗi khi xử lý tệp. Vui lòng gửi mã lỗi cho bộ phận hỗ trợ. | Cổng kho tệp: ghi ở chế độ chỉ tạo mới vào tệp đã có (tầng chỉ ghi thêm, K-2). Mã trả lớp `conflict`; coi là `internal`; chưa route nào trả mã này. | Toast: hiện kèm mã lỗi để sao chép. | `STORE.ALREADY_EXISTS` | 409 |
+| SYS-ERR30 | Đã có lỗi khi xử lý tệp. Vui lòng gửi mã lỗi cho bộ phận hỗ trợ. | Cổng kho tệp: đọc tệp không có. Mã trả lớp `not_found`; coi là `internal`; chưa route nào trả mã này. | Toast: hiện kèm mã lỗi để sao chép. | `STORE.NOT_FOUND` | 404 |
 ## Lỗi của người dùng
 
 | Mã | Thông báo | Xuất hiện khi | Hiển thị | Mã lỗi backend | HTTP |
 |---|---|---|---|---|---|
-| USR-ERR1 | Thông tin đăng nhập không chính xác | Lỗi xác thực: người dùng nhập sai thông tin đăng nhập. Hiện ở vùng báo lỗi của trang đăng nhập. | Inline | `AUTH.INVALID_CREDENTIALS` | 401 |
+| USR-ERR1 | Thông tin đăng nhập không chính xác | Lỗi xác thực: người dùng nhập sai thông tin đăng nhập. Hiện ở vùng báo lỗi của trang đăng nhập. Nền Rust trả mã này cho cả email không có, mật khẩu sai, tài khoản khoá tạm hay không còn hoạt động (RULE-IDENTITY-05). | Inline | `AUTH.INVALID_CREDENTIALS` | 401 |
 | USR-ERR2 | Không tìm thấy dữ liệu phù hợp. | Không tìm thấy dữ liệu: truy vấn dữ liệu không tồn tại. Nguồn ghi errcode: data.invalid. | Inline |  | 400 |
-| USR-ERR3 | Vui lòng nhập [Tên Field]. | Lỗi nhập liệu: bỏ trống trường bắt buộc. | Inline | `VALIDATION.MISSING_FIELD` | 400 |
-| USR-ERR4 | [Tên Field] Định dạng dữ liệu không hợp lệ. | Lỗi nhập liệu: sai định dạng dữ liệu. | Inline | `VALIDATION.GENERIC` | 400 |
-| USR-ERR5 | [Tên Field] phải có độ dài từ [min] đến [max] ký tự ∣ [Tên Field] không được vượt quá [max] ký tự | Độ dài ngoài phạm vi: số ký tự nằm ngoài giới hạn Min/Max. Dùng câu thứ nhất khi min > 0, câu thứ hai khi min = 0. | Inline | `VALIDATION.GENERIC` | 400 |
-| USR-ERR6 | [Tên Field] đã tồn tại trong hệ thống | Nhập trùng: dữ liệu nhập vào đã có trong hệ thống. | Inline | `RESOURCE.CONFLICT` | 409 |
-| USR-ERR7 | Giá trị nhập vào [Tên Field] nằm ngoài phạm vi cho phép. | Giá trị ngoài phạm vi cho phép. | Inline | `VALIDATION.GENERIC` | 400 |
+| USR-ERR3 | Vui lòng nhập [Tên Field]. | Lỗi nhập liệu: bỏ trống trường bắt buộc. Mã `VALIDATION.MISSING_FIELD` là của hệ cũ; nền Rust trả 422 `HTTP.INVALID_BODY` khi thân thiếu trường bắt buộc, hoặc `VALIDATION.INVALID_FIELD` kèm lỗi theo trường. | Inline | `VALIDATION.MISSING_FIELD` | 400 |
+| USR-ERR4 | [Tên Field] Định dạng dữ liệu không hợp lệ. | Lỗi nhập liệu: sai định dạng dữ liệu. Trong nền Rust, `USR-ERR4` là mã CẤP TRƯỜNG (sai định dạng) nằm trong `errors[].code` của lỗi 422 `VALIDATION.INVALID_FIELD`; thay cho mã cũ `VALIDATION.GENERIC` (400). | Inline | `VALIDATION.INVALID_FIELD` | 422 |
+| USR-ERR5 | [Tên Field] phải có độ dài từ [min] đến [max] ký tự ∣ [Tên Field] không được vượt quá [max] ký tự | Độ dài ngoài phạm vi: số ký tự nằm ngoài giới hạn Min/Max. Dùng câu thứ nhất khi min > 0, câu thứ hai khi min = 0. Trong nền Rust, `USR-ERR5` là mã CẤP TRƯỜNG (sai độ dài) nằm trong `errors[].code` của lỗi 422 `VALIDATION.INVALID_FIELD`; thay cho mã cũ `VALIDATION.GENERIC` (400). | Inline | `VALIDATION.INVALID_FIELD` | 422 |
+| USR-ERR6 | [Tên Field] đã tồn tại trong hệ thống | Nhập trùng: dữ liệu nhập vào đã có trong hệ thống. Mã `RESOURCE.CONFLICT` là của hệ cũ; nền Rust trả 409 `DB.DUPLICATE` (USR-ERR56). | Inline | `RESOURCE.CONFLICT` | 409 |
+| USR-ERR7 | Giá trị nhập vào [Tên Field] nằm ngoài phạm vi cho phép. | Giá trị ngoài phạm vi cho phép. Mã `VALIDATION.GENERIC` là của hệ cũ; nền Rust trả 422 `VALIDATION.INVALID_FIELD` hoặc `DB.CONSTRAINT`. | Inline | `VALIDATION.GENERIC` | 400 |
 | USR-ERR8 | [Tên field bắt đầu] phải diễn ra trước [Tên field kết thúc] | Lỗi khoảng ngày: ngày bắt đầu lớn hơn ngày kết thúc. | Inline |  |  |
 | USR-ERR9 | [Tên Field] đã được cập nhật! | Dữ liệu đổi trong lúc sửa: thực thể đã thay đổi trước khi người dùng bấm Lưu. Buộc người dùng tải lại. | Inline |  |  |
 | USR-ERR10 | Không được phép nhập khoảng trống | Chuỗi có khoảng trắng không được phép. | Inline |  |  |
-| BIZ-ERR1 | Quota LLM hôm nay đã dùng hết. Reset sau [X giờ]. Nâng plan để tăng quota? | Vượt quota LLM token theo ngày: tenant đã dùng hết quota LLM token hôm nay. Response kèm header Retry-After. RFC 7807 type: https://kaori.ai/errors/biz-quota-exceeded. |  | `LLM.QUOTA_EXCEEDED` | 429 |
+| USR-ERR11 | Bạn chưa đăng nhập hoặc phiên đã kết thúc. | Request cần đăng nhập mà thiếu header `Authorization: Bearer`. | Trang: chuyển về trang đăng nhập, đăng nhập lại. | `AUTH.TOKEN_MISSING` | 401 |
+| USR-ERR12 | Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại. | Chữ ký sai, sai loại token hoặc token sai hình dạng. | Trang: chuyển về trang đăng nhập, đăng nhập lại. | `AUTH.TOKEN_INVALID` | 401 |
+| USR-ERR13 | Phiên làm việc vừa hết hạn, hệ thống đang nối lại. | Access token hết hạn. Giao diện tự làm mới token rồi gửi lại request; chỉ hiện thông báo khi làm mới thất bại. | Không hiện: giao diện tự làm mới rồi gửi lại. | `AUTH.TOKEN_EXPIRED` | 401 |
+| USR-ERR14 | Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại. | Phiên đã đăng xuất, bị thu hồi, hoặc tài khoản, doanh nghiệp không còn hoạt động. | Trang: chuyển về trang đăng nhập, đăng nhập lại. | `AUTH.SESSION_REVOKED` | 401 |
+| USR-ERR15 | Phiên đăng nhập đã tới thời hạn tối đa. Vui lòng đăng nhập lại. | Làm mới token trong 60 giây cuối trước thời hạn tối đa của phiên (mặc định 30 ngày). Sau hạn, làm mới trả `AUTH.REFRESH_INVALID`, còn access token của phiên nhận `AUTH.SESSION_REVOKED`. | Trang: chuyển về trang đăng nhập, đăng nhập lại. | `AUTH.SESSION_EXPIRED` | 401 |
+| USR-ERR16 | Quyền của bạn vừa thay đổi, hệ thống đang cập nhật. | Quyền đổi sau khi cấp token (cấp, thu hồi, đổi vai, đổi trạng thái pháp nhân). Giao diện tự làm mới token để nhận quyền mới. | Không hiện: giao diện tự làm mới rồi tải lại dữ liệu. | `AUTH.TOKEN_STALE` | 401 |
+| USR-ERR17 | Hệ thống đang nhận nhiều yêu cầu đăng nhập. Vui lòng thử lại sau giây lát. | Quá nhiều lần kiểm mật khẩu cùng lúc; có `Retry-After`. | Inline: chờ vài giây rồi thử lại. | `AUTH.BUSY` | 429 |
+| USR-ERR18 | Mật khẩu hiện tại không đúng. | Nhập lại mật khẩu sai khi bật xác thực hai lớp; lần sai được tính vào bộ đếm khoá tạm. | Inline: nhập lại mật khẩu hiện tại. | `AUTH.PASSWORD_INCORRECT` | 403 |
+| USR-ERR19 | Mã xác thực không đúng hoặc đã được dùng. Kiểm tra giờ trên điện thoại rồi thử lại. | Mã TOTP sai hoặc đã dùng: 401 ở bước hai của đăng nhập (tính vào bộ đếm khoá tạm), 422 khi xác nhận bật xác thực hai lớp (không tính vào bộ đếm). | Inline: chờ mã mới trên ứng dụng xác thực rồi nhập lại. | `AUTH.MFA_INVALID` | 401 / 422 |
+| USR-ERR20 | Bạn cần bật xác thực hai lớp trước khi dùng trang quản trị. | Nhân viên Kaori chưa qua MFA gọi route quản trị (mọi vai, BASE D9). | Trang: chuyển tới trang bật xác thực hai lớp. | `AUTH.MFA_REQUIRED` | 403 |
+| USR-ERR21 | Tài khoản đã bật xác thực hai lớp. | Gọi bắt đầu bật MFA khi tài khoản đã bật. | Toast: không cần làm gì thêm. | `AUTH.MFA_ALREADY_ENABLED` | 409 |
+| USR-ERR22 | Chưa bắt đầu bật xác thực hai lớp. | Xác nhận MFA khi chưa gọi bước bắt đầu. | Inline: bắt đầu lại từ bước nhập mật khẩu. | `AUTH.MFA_NOT_STARTED` | 409 |
+| USR-ERR23 | Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại. | Refresh token không còn hiệu lực (đã thu hồi, hết hạn, tài khoản ngừng). | Trang: chuyển về trang đăng nhập, đăng nhập lại. | `AUTH.REFRESH_INVALID` | 401 |
+| USR-ERR24 | Vì an toàn, phiên đăng nhập đã bị đóng. Vui lòng đăng nhập lại. | Refresh token đã đổi bị gửi lại sau khoảng ân hạn 30 giây; cả phiên bị thu hồi. | Trang: chuyển về trang đăng nhập, đăng nhập lại. | `AUTH.REFRESH_REUSED` | 401 |
+| USR-ERR25 | Tài khoản chưa được cấp quyền ở công ty nào. Liên hệ người quản lý của doanh nghiệp. | Tài khoản không còn quyền ở pháp nhân nào đang hoạt động (đăng nhập, làm mới, nhận lời mời). | Inline: liên hệ người quản lý của doanh nghiệp. | `AUTH.NO_ENTERPRISE_ACCESS` | 403 |
+| USR-ERR26 | Bạn không có quyền làm việc ở công ty đã chọn. | Chọn pháp nhân không được cấp quyền khi đăng nhập hoặc đổi pháp nhân. | Toast: chọn công ty khác trong danh sách. | `AUTH.ENTERPRISE_NOT_GRANTED` | 403 |
+| USR-ERR27 | Tài khoản này không dùng được ở trang này. | Token người dùng doanh nghiệp ở cổng quản trị, hoặc token nhân viên Kaori ở cổng doanh nghiệp. | Trang: chuyển về cổng đúng với tài khoản. | `AUTH.WRONG_PORTAL` | 403 |
+| USR-ERR28 | Bạn không có quyền làm việc này. | Vai không có quyền; `detail` nêu mã quyền. | Toast: liên hệ người quản lý nếu cần quyền này. | `AUTH.PERMISSION_DENIED` | 403 |
+| USR-ERR29 | Lời mời hoặc đường dẫn đặt lại mật khẩu không còn dùng được. | Token lời mời hoặc đặt lại mật khẩu đã dùng, hết hạn (7 ngày, 1 giờ) hoặc bị thay bằng token mới. | Inline: xin người mời hoặc bộ phận hỗ trợ gửi lại. | `AUTH.INVITATION_INVALID` | 404 |
+| USR-ERR30 | Bạn thao tác quá nhanh. Vui lòng thử lại sau một phút. | Một địa chỉ IP gửi quá nhiều request tới đăng nhập, MFA, làm mới token, nhận lời mời hoặc đọc chính sách; có `Retry-After`. | Inline: chờ theo thời gian hệ thống báo rồi thử lại. | `AUTH.RATE_LIMITED` | 429 |
+| USR-ERR31 | Không tìm thấy công ty này. | Pháp nhân không có, không hoạt động hoặc ngoài phạm vi người gọi (không tiết lộ sự tồn tại). | Toast: tải lại trang và chọn lại công ty. | `ENTERPRISE.NOT_FOUND` | 404 |
+| USR-ERR32 | Công ty mẹ phải thuộc cùng doanh nghiệp. | Pháp nhân mẹ không thuộc cùng workspace. | Inline: chọn công ty mẹ khác. | `ENTERPRISE.PARENT_INVALID` | 422 |
+| USR-ERR33 | Vui lòng đồng ý từng văn bản bắt buộc. | Đồng ý thiếu văn bản bắt buộc; không ghi gì. | Inline: đánh dấu đồng ý tất cả văn bản. | `POLICY.CONSENT_MISSING` | 422 |
+| USR-ERR34 | Văn bản này không áp dụng cho loại tài khoản của bạn. | Đồng ý một văn bản dành cho loại tài khoản khác. | Inline: tải lại danh sách văn bản cần đồng ý. | `POLICY.NOT_APPLICABLE` | 422 |
+| USR-ERR35 | Không tải được văn bản chính sách. | Tham số `audience` không phải `enterprise` hoặc `platform` (lỗi của giao diện). | Toast: tải lại trang. | `POLICY.AUDIENCE_INVALID` | 422 |
+| USR-ERR36 | Không tìm thấy văn bản này. | Không có phiên bản chính sách này, hoặc chưa tới ngày hiệu lực. | Toast: tải lại trang. | `POLICY.NOT_FOUND` | 404 |
+| USR-ERR37 | Không có văn bản chính sách này. | Phát hành phiên bản cho mã văn bản không có. | Inline: kiểm tra lại mã văn bản. | `POLICY.DOCUMENT_NOT_FOUND` | 404 |
+| USR-ERR38 | Cần ít nhất một văn bản để phát hành. | Phát hành với danh sách rỗng. | Inline: thêm văn bản rồi phát hành. | `POLICY.NOTHING_TO_PUBLISH` | 422 |
+| USR-ERR39 | Không tìm thấy workspace này. | Workspace không có, hoặc nhân viên chưa được gán vào (D9). | Toast: quay lại danh sách workspace. | `WORKSPACE.NOT_FOUND` | 404 |
+| USR-ERR40 | Chi nhánh không thuộc công ty đã chọn. | Mời với chi nhánh không thuộc pháp nhân. | Inline: chọn lại chi nhánh. | `ORG.BRANCH_MISMATCH` | 422 |
+| USR-ERR41 | Phòng ban không thuộc công ty hoặc chi nhánh đã chọn. | Mời với phòng ban không thuộc pháp nhân hoặc chi nhánh đã chọn. | Inline: chọn lại phòng ban. | `ORG.DEPARTMENT_MISMATCH` | 422 |
+| USR-ERR42 | Chi nhánh cần có mã và tên. | Thêm chi nhánh thiếu mã hoặc tên. | Inline: nhập mã và tên chi nhánh. | `ORG.BRANCH_INVALID` | 422 |
+| USR-ERR43 | Chi nhánh hoặc phòng ban cha không thuộc công ty này. | Thêm phòng ban với chi nhánh hoặc phòng ban cha không thuộc pháp nhân. Phòng ban thiếu mã hay tên trả `DB.CONSTRAINT`. | Inline: chọn lại chi nhánh hoặc phòng ban cha. | `ORG.DEPARTMENT_INVALID` | 422 |
+| USR-ERR44 | Người này không có quyền ở công ty này. | Thu hồi một quyền không có. | Toast: tải lại danh sách người dùng. | `ORG.GRANT_NOT_FOUND` | 404 |
+| USR-ERR45 | Không tìm thấy người dùng này. | Người dùng không có hoặc ngoài workspace được gán. | Toast: tải lại danh sách. | `USER.NOT_FOUND` | 404 |
+| USR-ERR46 | Nhân viên này chưa được gán vào workspace này. | Bỏ gán một gán không có. | Toast: tải lại trang. | `PLATFORM.ASSIGNMENT_NOT_FOUND` | 404 |
+| USR-ERR47 | Không tìm thấy nhân viên này. | Phát lại lời mời hoặc gán workspace cho nhân viên không có. | Toast: tải lại trang. | `PLATFORM.ADMIN_NOT_FOUND` | 404 |
+| USR-ERR48 | Yêu cầu trước đó đang được xử lý. Vui lòng chờ giây lát. | Request cùng khoá đang chạy; có `Retry-After`. | Toast: chờ rồi kiểm tra kết quả. | `IDEMPOTENCY.IN_PROGRESS` | 409 |
+| USR-ERR49 | Thao tác này đã được thực hiện. | Gửi lại một thao tác đã xong mà kết quả chứa bí mật (ví dụ mã mời) nên không trả lại. | Toast: tải lại trang để xem kết quả; cần mã mới thì gửi lại lời mời. | `IDEMPOTENCY.ALREADY_DONE` | 409 |
+| USR-ERR50 | Chưa rõ thao tác trước đã hoàn tất hay chưa. Vui lòng kiểm tra lại trước khi làm lại. | Lần gửi trước không rõ kết quả (tiến trình dừng giữa chừng); hệ thống không chạy lại. | Dialog: kiểm tra dữ liệu, cần thì làm lại như một thao tác mới. | `IDEMPOTENCY.OUTCOME_UNKNOWN` | 409 |
+| USR-ERR51 | Dữ liệu gửi lên quá lớn. | Thân request vượt 64 KB ở đăng nhập, tài khoản, hoặc 1 MiB ở route ghi dữ liệu. | Inline: rút gọn nội dung rồi gửi lại. | `HTTP.BODY_TOO_LARGE` | 413 |
+| USR-ERR52 | Danh sách đã thay đổi. Vui lòng tải lại. | Con trỏ phân trang hỏng. | Toast: tải lại danh sách từ đầu. | `PAGE.CURSOR_INVALID` | 422 |
+| USR-ERR53 | Dữ liệu chưa hợp lệ. Vui lòng kiểm tra các ô được đánh dấu. | Lỗi kiểm dữ liệu kèm `errors[]` theo trường. Mã của từng trường là mã thông báo (USR-ERR4 sai định dạng, USR-ERR5 sai độ dài) ở kaori-core; riêng mời người dùng đang dùng `FORMAT`, `LENGTH`. | Inline: sửa từng ô theo thông báo của ô đó. | `VALIDATION.INVALID_FIELD` | 422 |
+| USR-ERR54 | Bạn chưa thay đổi gì. | Yêu cầu sửa (PATCH) không có trường nào. | Inline: sửa ít nhất một ô rồi lưu. | `VALIDATION.EMPTY_CHANGE` | 422 |
+| USR-ERR55 | Dữ liệu có ký tự không hợp lệ. | Ký tự Postgres không lưu được (byte NUL, mã hoá sai). | Inline: xoá ký tự lạ rồi gửi lại. | `DB.INVALID_TEXT` | 422 |
+| USR-ERR56 | Dữ liệu này đã tồn tại. | Trùng khoá duy nhất. | Inline: đổi giá trị bị trùng. | `DB.DUPLICATE` | 409 |
+| USR-ERR57 | Dữ liệu đang được dùng ở nơi khác, hoặc liên kết tới dữ liệu không còn. | Vi phạm khoá ngoại. | Toast: tải lại trang và kiểm tra dữ liệu liên quan. | `DB.REFERENCE` | 409 |
+| USR-ERR58 | Dữ liệu chưa đúng quy định. | Vi phạm ràng buộc CHECK. | Inline: kiểm tra lại các ô vừa nhập. | `DB.CONSTRAINT` | 422 |
+| USR-ERR59 | Không tìm thấy dữ liệu. | Không thấy dòng, kể cả khi bị RLS che (không tiết lộ dữ liệu của tenant khác). | Toast: tải lại trang. | `DB.NOT_FOUND` | 404 |
+| USR-ERR60 | Không tìm thấy mục này. | Module mẫu: không có mục ở pháp nhân đang làm việc. Module sinh từ module mẫu có mã tương ứng `<MODULE>.<ENTITY>_NOT_FOUND`. | Toast: tải lại danh sách. | `SAMPLE.ITEM_NOT_FOUND` | 404 |
+| USR-ERR61 | Việc này không còn trong danh sách lỗi. | Giao lại hoặc bỏ một việc không có trong hàng đợi lỗi (trang hàng đợi, SUPER_ADMIN). | Toast: tải lại trang hàng đợi. | `QUEUE.DEAD_JOB_NOT_FOUND` | 404 |
+| BIZ-ERR1 | Quota LLM hôm nay đã dùng hết. Reset sau [X giờ]. Nâng plan để tăng quota? | Vượt quota LLM token theo ngày: tenant đã dùng hết quota LLM token hôm nay. Response kèm header Retry-After. RFC 7807 type: https://kaori.ai/errors/biz-quota-exceeded. Mã `LLM.QUOTA_EXCEEDED` là của hệ cũ (Python); nền Rust chưa có, dựng lại cùng module AI (BASE D1, D3). |  | `LLM.QUOTA_EXCEEDED` | 429 |
 | BIZ-ERR2 | Quá nhiều workflow đang chạy. Đợi workflow hoàn tất hoặc upgrade plan. | Vượt quota workflow chạy đồng thời: quá 20 workflow chạy cùng lúc. RFC 7807 type: https://kaori.ai/errors/biz-concurrent-limit. |  |  | 429 |
 | BIZ-ERR3 | Tính năng [Y] có sẵn từ plan [Z]. [Nâng plan] | Plan không có tính năng: tính năng cần plan ENT_MID trở lên. Nguồn ghi errcode: plan.gate. RFC 7807 type: https://kaori.ai/errors/biz-plan-gated. |  |  | 403 |
 | BIZ-ERR4 | Hành động vượt ngưỡng [N] cần Manager duyệt. Đã gửi request to [Manager-name]. | Cần Manager duyệt: hành động vượt ngưỡng nên phải chờ Manager duyệt. Yêu cầu được đưa vào hàng đợi. RFC 7807 type: https://kaori.ai/errors/biz-approval-required. |  |  | 202 |
 | BIZ-ERR5 | Hành động này cần CFO duyệt do giá trị lớn. SLA: 24 giờ. | Cần CFO duyệt: giảm giá trên 25% hoặc số tiền trên 100 triệu VNĐ. RFC 7807 type: https://kaori.ai/errors/biz-cfo-approval-required. |  |  | 202 |
-| BIZ-ERR6 | Tenant chưa consent dùng AI bên ngoài. Liên hệ admin. | Vi phạm K-4: gọi LLM bên ngoài khi consent_external=false. Backend tự chuyển về Qwen local, UI hiện cảnh báo. RFC 7807 type: https://kaori.ai/errors/biz-consent-external-required. |  | `LLM.CONSENT_DENIED` | 403 |
+| BIZ-ERR6 | Tenant chưa consent dùng AI bên ngoài. Liên hệ admin. | Vi phạm K-4: gọi LLM bên ngoài khi consent_external=false. Backend tự chuyển về Qwen local, UI hiện cảnh báo. RFC 7807 type: https://kaori.ai/errors/biz-consent-external-required. Mã `LLM.CONSENT_DENIED` là của hệ cũ (Python); nền Rust chưa có, dựng lại cùng module AI (BASE D1, D3). |  | `LLM.CONSENT_DENIED` | 403 |
 | BIZ-ERR7 | Tenant này yêu cầu data residency. Mọi xử lý chạy local Qwen. | Chính sách data_residency_strict: tenant bật data_residency_strict=true nên chặn AI bên ngoài. RFC 7807 type: https://kaori.ai/errors/biz-data-residency-strict. |  |  |  |
 | BIZ-ERR8 | Workflow đã active. Tạo version mới để thay đổi. | Xung đột trạng thái workflow: gọi POST /publish trên workflow đã active. RFC 7807 type: https://kaori.ai/errors/biz-workflow-already-active. |  |  | 409 |
 | BIZ-ERR9 | Phiên bản workflow đã lưu (K-2). Tạo version mới. | Xung đột phiên bản workflow (K-2, bất biến): cố UPDATE một phiên bản snapshot. RFC 7807 type: https://kaori.ai/errors/biz-version-immutable. |  |  | 409 |
 | BIZ-ERR10 | Workflow đang được [User B] chỉnh. Vui lòng đợi hoặc liên hệ. | Xung đột khoá ở trình sửa workflow: người dùng B đang khoá workflow, người dùng A cố sửa. RFC 7807 type: https://kaori.ai/errors/biz-edit-locked. |  |  | 423 |
 | BIZ-ERR11 | Workspace đã được tạo từ ngành [X]. Để đổi: tạo Change Request hoặc force redo (destructive). | Đã bootstrap rồi: tenant đã bootstrap theo ngành và chạy lại mà không có force. RFC 7807 type: https://kaori.ai/errors/biz-already-bootstrapped. |  |  | 409 |
-| BIZ-ERR13 | Phải có ≥1 MANAGER active. Cấp role mới cho user khác trước. | Bảo vệ MANAGER cuối cùng: cố hạ quyền hoặc vô hiệu hoá user MANAGER cuối cùng. RFC 7807 type: https://kaori.ai/errors/biz-last-manager-protection. |  |  | 409 |
+| BIZ-ERR13 | Mỗi công ty phải còn ít nhất một người quản lý đang hoạt động. Hãy mời người quản lý khác và chờ họ nhận lời mời trước. | Bảo vệ người quản lý cuối cùng: thu hồi quyền của MANAGER cuối cùng có tài khoản đang hoạt động của pháp nhân. Người quản lý đã mời mà chưa nhận lời mời không được tính (RULE-ORG-01). | Dialog: mời một người quản lý khác, chờ họ nhận lời mời rồi thử lại. | `ORG.LAST_MANAGER` | 409 |
 | BIZ-ERR14 | Workflow YAML không hợp lệ: [chi tiết]. Xem CLAUDE.md §4 K-17. | Workflow YAML không hợp lệ: file YAML import không qua kiểm tra schema (ví dụ thiếu side_effect_class theo K-17). RFC 7807 type: https://kaori.ai/errors/biz-workflow-yaml-invalid. |  |  | 422 |
+| BIZ-ERR16 | Doanh nghiệp này đang tạm ngừng. Liên hệ người quản lý của doanh nghiệp. | Nhận lời mời khi workspace không hoạt động; lời mời còn nguyên. | Inline: liên hệ người quản lý của doanh nghiệp. | `AUTH.WORKSPACE_INACTIVE` | 403 |
+| BIZ-ERR17 | Bạn cần đồng ý điều khoản và chính sách hiện hành để tiếp tục. | Tài khoản chưa đồng ý bản chính sách hiện hành (SRS-CONSENT CS-08). | Trang: chuyển tới màn đồng ý chính sách. | `POLICY.CONSENT_REQUIRED` | 403 |
+| BIZ-ERR18 | Văn bản vừa có phiên bản mới. Vui lòng đọc bản mới nhất. | Đồng ý một phiên bản không còn hiện hành. | Inline: tải lại văn bản, đọc và đồng ý lại. | `POLICY.VERSION_OUTDATED` | 409 |
+| BIZ-ERR19 | Người này đã có quyền ở công ty này. | Mời người đã có quyền còn hiệu lực ở pháp nhân. Đổi vai thì thu hồi rồi mời lại. | Inline: đổi vai bằng cách thu hồi quyền rồi mời lại. | `ORG.ALREADY_GRANTED` | 409 |
+| BIZ-ERR20 | Quyền của bạn chỉ ở một chi nhánh hoặc phòng ban; quản lý người dùng cần quyền ở cả công ty. | Quản lý có quyền giới hạn ở chi nhánh hoặc phòng ban muốn xem, mời, thu hồi người dùng. | Toast: nhờ người quản lý của cả công ty làm việc này. | `ORG.SCOPE_LIMITED` | 403 |
+| BIZ-ERR21 | Tài khoản này không còn chờ nhận lời mời nên không gửi lại lời mời được. | Phát lại lời mời cho tài khoản không ở trạng thái `invited`: đã kích hoạt, bị vô hiệu hoá, hoặc đã rút đồng ý. | Toast: xem trạng thái tài khoản trước khi làm tiếp. | `USER.ALREADY_ACTIVE` | 409 |
+| BIZ-ERR22 | Tài khoản chưa bật xác thực hai lớp nên không đặt lại mật khẩu được từ đây. | Nhân viên Kaori đặt lại mật khẩu cho tài khoản chưa bật MFA (D10). | Dialog: nhờ người quản lý của doanh nghiệp hỗ trợ trực tiếp. | `USER.MFA_REQUIRED_FOR_RESET` | 409 |
+| BIZ-ERR23 | Không mời được email này. Nếu người này đã có tài khoản ở nơi khác, liên hệ bộ phận hỗ trợ. | Email đã thuộc workspace khác; câu trả lời không nói thêm. Mã này vẫn cho người mời biết email đã có tài khoản ở nơi khác: rủi ro đã chấp nhận, kèm giới hạn tần suất lời mời (BASE 12.6 E). | Inline: dùng email khác hoặc liên hệ bộ phận hỗ trợ. | `USER.EMAIL_UNAVAILABLE` | 409 |
+| BIZ-ERR24 | Tài khoản này không ở trạng thái hoạt động nên không đặt lại mật khẩu được. Nếu người này chưa nhận lời mời, hãy gửi lại lời mời. | Đặt lại mật khẩu cho tài khoản không `active`: chưa nhận lời mời, bị vô hiệu hoá, hoặc đã rút đồng ý. | Dialog: xem trạng thái tài khoản; chưa nhận lời mời thì gửi lại lời mời. | `USER.NOT_ACTIVE` | 409 |
+| BIZ-ERR25 | Quản trị viên cao nhất đã thấy mọi workspace nên không cần gán workspace. | Mời SUPER_ADMIN kèm danh sách workspace (vai này thấy mọi workspace). Route gán workspace hiện chưa chặn gán cho SUPER_ADMIN. | Inline: bỏ chọn workspace hoặc chọn vai khác. | `PLATFORM.ASSIGNMENT_INVALID` | 422 |
+| BIZ-ERR26 | Hệ thống đã có quản trị viên cao nhất. Mời nhân viên mới qua trang quản trị. | Chạy lệnh tạo SUPER_ADMIN đầu tiên khi đã có SUPER_ADMIN hoạt động (chỉ ở dòng lệnh). | Dòng lệnh: mời nhân viên qua cổng quản trị. | `PLATFORM.ALREADY_BOOTSTRAPPED` | 409 |
 ## Xác nhận
 
 | Mã | Thông báo | Xuất hiện khi | Hiển thị | Mã lỗi backend | HTTP |

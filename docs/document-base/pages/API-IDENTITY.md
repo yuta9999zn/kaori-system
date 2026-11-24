@@ -2,11 +2,11 @@
 code: API-IDENTITY
 title: "API: Định danh và truy cập"
 doc_type: registry
-version: 0.1.0
+version: 0.2.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-24
 source: docs/source/templates/api.md + docs/source/data/modules/IDENTITY.json
-hash: sha256:024a6ad8b5b7ea49004ca55e868a873943427558ea0d2eedc05eded988faf506
+hash: sha256:4ab9b78a4e50fe6a4aad89986fb020c02d74f0fb6aa6d9723e34d09b469b96a7
 ---
 
 # API: Định danh và truy cập
@@ -16,25 +16,4 @@ hash: sha256:024a6ad8b5b7ea49004ca55e868a873943427558ea0d2eedc05eded988faf506
 | Phân hệ | Định danh và truy cập (IDENTITY) |
 | Tài liệu liên quan | [API](API.md) · [FDD-IDENTITY](FDD-IDENTITY.md) · [ERR-LOG](ERR-LOG.md) |
 
-Có **11** endpoint trong 2 nhóm.
-
-### SSO
-
-| Method | Path | Tóm tắt | Service hiện tại |
-|---|---|---|---|
-| `POST` | `/p2/auth/sso/exchange-info` | Sso Exchange Info | AI Orchestrator |
-| `GET` | `/p2/auth/sso/{provider}/callback` | Sso Callback | AI Orchestrator |
-| `GET` | `/p2/auth/sso/{provider}/start` | Sso Start | AI Orchestrator |
-
-### Auth Security
-
-| Method | Path | Tóm tắt | Service hiện tại |
-|---|---|---|---|
-| `POST` | `/p2/auth/field-key/reencrypt` | Trigger Reencrypt | AI Orchestrator |
-| `GET` | `/p2/auth/field-key/reencrypt/status` | Get Reencrypt Status | AI Orchestrator |
-| `POST` | `/p2/auth/field-key/rotate` | Rotate Field Key | AI Orchestrator |
-| `GET` | `/p2/auth/field-key/status` | Field Key Status | AI Orchestrator |
-| `DELETE` | `/p2/auth/mfa` | Disable Mfa | AI Orchestrator |
-| `POST` | `/p2/auth/mfa/enroll` | Enroll Mfa | AI Orchestrator |
-| `GET` | `/p2/auth/mfa/status` | Get Mfa Status | AI Orchestrator |
-| `POST` | `/p2/auth/mfa/verify` | Verify Mfa | AI Orchestrator |
+_Phân hệ chưa có endpoint nào trong đặc tả OpenAPI (endpoint của auth-service và llm-gateway chưa xuất đặc tả)._

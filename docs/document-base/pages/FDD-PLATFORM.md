@@ -2,11 +2,11 @@
 code: FDD-PLATFORM
 title: "Thiết kế chức năng: Quản trị nền tảng"
 doc_type: fdd
-version: 0.4.0
+version: 0.5.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-11-24
 source: docs/source/templates/fdd.md + docs/source/data/modules/PLATFORM.json
-hash: sha256:eff2282c9254c74acdf57c369614d2b001482c29b253ab097e042f0192d13fcb
+hash: sha256:b30ec5dc25b4740bf63b3d274fc6b7d9c748aae0b4e29d250669e2ea691bf436
 ---
 
 # Thiết kế chức năng: Quản trị nền tảng
@@ -18,54 +18,53 @@ hash: sha256:eff2282c9254c74acdf57c369614d2b001482c29b253ab097e042f0192d13fcb
 
 ## 1. Mục đích và phạm vi
 
-Cổng /platform dành cho nhân viên Kaori: đăng nhập có MFA, tạo và quản lý workspace của khách hàng, cấp activation key, quản lý tài khoản admin, theo dõi billing và quota, quản lý phiên đăng nhập và tinh chỉnh tham số AI của nền tảng.
+Phân hệ cho nhân viên Kaori: đăng nhập cổng quản trị bắt buộc MFA, dựng cơ cấu doanh nghiệp (workspace, pháp nhân, chi nhánh, phòng ban), mời người quản lý đầu tiên, quản lý nhân viên và phân công workspace, đặt lại mật khẩu, phát hành chính sách, xử lý hàng đợi việc nền. Mã ở `kaori-admin` (`platform.rs`, `queue.rs`, lệnh tạo admin đầu tiên), route `/api/v1/platform/*`; màn hình của khuôn mới dựng ở bước B6, giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào.
 
-Kaori bán theo mô hình có nhân viên hỗ trợ: khách hàng không tự đăng ký mà được nhân viên Kaori tạo workspace, chọn gói và gửi activation key. Phân hệ này là công cụ để đội vận hành làm việc đó, đồng thời theo dõi mức dùng so với hạn mức của từng doanh nghiệp để nhắc nâng cấp và xuất số liệu tính phí. Vì tài khoản admin nhìn được dữ liệu của mọi khách hàng, cổng này tách hẳn khỏi cổng doanh nghiệp: bảng tài khoản riêng, token riêng (token_kind=platform), phiên có thời hạn và thu hồi được, MFA TOTP. Tham số AI dùng chung (RAG, bộ nhớ, embedding) cũng được chỉnh tại đây để không phải triển khai lại khi cần thay ngưỡng.
+Kaori đưa một doanh nghiệp vào dùng trong dưới một giờ (tiêu chí N1): nhân viên Kaori dựng sẵn cơ cấu, mời người quản lý đầu tiên, rồi doanh nghiệp tự mời đội của mình; theo D21 nhân viên chỉ mời được người quản lý đầu tiên (mã chưa ép, T-22). Vì nhân viên đọc được dữ liệu của khách, mọi vai đều phải qua MFA và chỉ thấy workspace được gán (D9); mỗi thao tác lên dữ liệu khách để lại dấu vết mà quản lý doanh nghiệp đọc được. Khi chưa có kênh gửi thư, nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA (D10), nên không ai đăng nhập được dưới tên khách. Hàng đợi việc nền trong Postgres thay Kafka và có trang quản trị riêng. Dữ liệu nằm ở các bảng `workspaces`, `enterprises`, `branches`, `departments`, `platform_admins`, `platform_admin_workspaces`, `invitations`, `policy_documents`, `policy_versions`, `audit_log`, `job_queue` (migration 0152–0158); ảnh chụp schema mà tài liệu ENT đọc vẫn là schema cũ nên mục bảng để trống.
 
 **Trong phạm vi**
 
-- Đăng nhập cổng platform bằng email và mật khẩu, bước hai MFA TOTP khi tài khoản đã bật MFA
-- Bật MFA, xem và thu hồi phiên đăng nhập của chính mình
-- Tạo, xem, sửa, ngừng workspace; xem billing và nhật ký audit của từng workspace
-- Mời, đổi vai trò, gỡ thành viên doanh nghiệp của một workspace từ phía platform
-- Sinh và thu hồi activation key cho workspace
-- Mời platform admin, đổi vai trò, vô hiệu hoá, gửi email đặt lại mật khẩu
-- Tổng quan billing toàn nền tảng, danh sách quota theo doanh nghiệp, chi tiết một doanh nghiệp, xuất CSV
-- Bảng số liệu tổng hợp của nền tảng trên trang chủ /platform
-- Xem và sửa tham số AI trong bảng platform_ai_config
+- Đăng nhập cổng nền tảng, MFA bắt buộc với mọi vai nhân viên, phiên và làm mới token
+- Lệnh tạo SUPER_ADMIN đầu tiên trên hệ thống trống
+- Tạo và liệt kê workspace; tạo và liệt kê pháp nhân kèm trụ sở; thêm chi nhánh, phòng ban
+- Mời người quản lý đầu tiên của pháp nhân (D21; mã chưa giới hạn, T-22), phát lại lời mời, đặt lại mật khẩu (D10)
+- Mời nhân viên Kaori, phát lại lời mời, gán và bỏ gán workspace (D9)
+- Phát hành phiên bản chính sách bắt buộc
+- Trang hàng đợi việc nền: số liệu, việc lỗi, giao lại, bỏ
+- Chưa có, thuộc nền (BASE 12.2): danh sách người dùng (T-01), sửa và đình chỉ workspace (T-02), liệt kê chi nhánh và phòng ban (T-03), thư mục nhân viên (T-04), phiên (T-05), tra cứu kiểm toán (T-09), đặt lại MFA và khôi phục khi mất cả hai yếu tố (T-14, D19), lịch sử chính sách (T-16), xuất bằng chứng đồng ý (T-17), đình chỉ pháp nhân (T-20), phiên nhân viên ngắn hơn (T-21), chỉ mời người quản lý đầu tiên (T-22)
 
 **Ngoài phạm vi**
 
-- Đăng nhập và phân quyền của người dùng doanh nghiệp (thuộc phân hệ IDENTITY)
-- Màn hình gói cước, hạn mức và yêu cầu nâng cấp phía doanh nghiệp (thuộc phân hệ ORG)
-- Pilot Conversion Tracking (FR-PLT-04) và Subscription Plan Config (FR-PLT-06): có trong tài liệu BA, chưa có mã nguồn
-- Danh mục khách hàng cho CSM (FR-PLT-07): vai trò CSM chưa có trong mã nguồn, gateway chỉ nhận SUPER_ADMIN, ADMIN, SUPPORT
-- Thanh toán và hoá đơn điện tử (FR-BIL-01, FR-BIL-02): chưa có mã nguồn
-- Quản lý nhà cung cấp LLM và API key theo tenant: endpoint /platform/llm/api-keys và /platform/llm/catalog/providers không có màn hình trong /platform
-- Giám sát hạ tầng, DLQ console, observability: không nằm trong cây route /platform hiện tại
+- Đăng nhập, MFA, đồng ý chính sách của người dùng doanh nghiệp (thuộc phân hệ IDENTITY; nhân viên dùng chung cơ chế)
+- Người quản lý doanh nghiệp mời, thu hồi người dùng (thuộc phân hệ ORG)
+- Khoá kích hoạt (Hoãn, BASE D12)
+- Billing, quota, gói cước, theo dõi pilot (Hoãn, BASE D17)
+- Bảng số liệu nền tảng ngoài ô hàng đợi và /ready (Hoãn, BASE 12.3)
+- Tinh chỉnh tham số AI, quản lý nhà cung cấp LLM (Hoãn: module AI dựng lại, D1, D3)
+- Chặn `/api/v1/platform/*` theo mạng nội bộ ở ALB: làm ở tầng biên khi triển khai (B7)
 ## 2. Quy trình nghiệp vụ
 
 | # | Tác nhân | Bước | Tham chiếu |
 |---|---|---|---|
-| 1 | Người dùng | Admin đăng nhập tại cổng platform; nếu tài khoản đã bật MFA thì nhập thêm mã TOTP 6 chữ số | UC-PLATFORM-01 |
-| 2 | Người dùng | Admin tạo workspace cho khách hàng mới với tên, gói cước và ngành | `/platform/workspaces/new` |
-| 3 | Hệ thống | Lưu workspace ở trạng thái active và tạo bản ghi doanh nghiệp gắn với workspace khi có khai báo ngành | UC-PLATFORM-03 |
-| 4 | Người dùng | Admin sinh activation key cho workspace và gửi key cho khách hàng | `/platform/workspaces/[id]/keys` |
-| 5 | Hệ thống | Hiện key gốc đúng một lần, chỉ lưu băm SHA-256 và ghi sự kiện vào nhật ký audit của workspace | UC-PLATFORM-03 |
-| 6 | Người dùng | Khách hàng dùng key để kích hoạt workspace và tạo tài khoản MANAGER đầu tiên (luồng của phân hệ IDENTITY) | UC-PLATFORM-03 |
-| 7 | Hệ thống | Hằng ngày tổng hợp số khách hàng duy nhất theo tháng của từng doanh nghiệp và phân loại mức dùng normal, warn, critical, overage | UC-PLATFORM-07 |
-| 8 | Người dùng | Admin theo dõi doanh nghiệp sắp chạm hạn mức và xuất CSV billing của tháng | `/platform/billing/quota` |
+| 1 | Người dùng | Người vận hành tạo SUPER_ADMIN đầu tiên; SUPER_ADMIN nhận lời mời, bật MFA | UC-PLATFORM-10 |
+| 2 | Người dùng | SUPER_ADMIN phát hành hai văn bản bắt buộc trong một request rồi tự đồng ý | UC-PLATFORM-11 |
+| 3 | Người dùng | SUPER_ADMIN mời nhân viên và gán workspace | UC-PLATFORM-06 |
+| 4 | Người dùng | SUPER_ADMIN hoặc ADMIN tạo workspace, pháp nhân, công ty con, chi nhánh, phòng ban cho khách mới | UC-PLATFORM-03 |
+| 5 | Người dùng | Nhân viên mời người quản lý đầu tiên và chuyển token lời mời | UC-PLATFORM-05 |
+| 6 | Hệ thống | Người quản lý nhận lời mời và tự mời đội của mình (phân hệ IDENTITY, ORG) | UC-ORG-10 |
+| 7 | Người dùng | Khi người dùng quên mật khẩu, nhân viên phát token đặt lại sau khi xác minh danh tính | UC-PLATFORM-12 |
+| 8 | Người dùng | SUPER_ADMIN theo dõi và xử lý việc lỗi của hàng đợi | UC-PLATFORM-13 |
 
 ```mermaid
 flowchart TB
-    s1["1. Người dùng: Admin đăng nhập tại cổng platform  nếu tài khoản đã bật MF"]
-    s2["2. Người dùng: Admin tạo workspace cho khách hàng mới với tên, gói cước v"]
-    s3["3. Hệ thống: Lưu workspace ở trạng thái active và tạo bản ghi doanh nghiệ"]
-    s4["4. Người dùng: Admin sinh activation key cho workspace và gửi key cho khá"]
-    s5["5. Hệ thống: Hiện key gốc đúng một lần, chỉ lưu băm SHA-256 và ghi sự kiệ"]
-    s6["6. Người dùng: Khách hàng dùng key để kích hoạt workspace và tạo tài khoả"]
-    s7["7. Hệ thống: Hằng ngày tổng hợp số khách hàng duy nhất theo tháng của từn"]
-    s8["8. Người dùng: Admin theo dõi doanh nghiệp sắp chạm hạn mức và xuất CSV b"]
+    s1["1. Người dùng: Người vận hành tạo SUPER_ADMIN đầu tiên  SUPER_ADMIN nhận "]
+    s2["2. Người dùng: SUPER_ADMIN phát hành hai văn bản bắt buộc trong một reque"]
+    s3["3. Người dùng: SUPER_ADMIN mời nhân viên và gán workspace"]
+    s4["4. Người dùng: SUPER_ADMIN hoặc ADMIN tạo workspace, pháp nhân, công ty c"]
+    s5["5. Người dùng: Nhân viên mời người quản lý đầu tiên và chuyển token lời m"]
+    s6["6. Hệ thống: Người quản lý nhận lời mời và tự mời đội của mình  phân hệ I"]
+    s7["7. Người dùng: Khi người dùng quên mật khẩu, nhân viên phát token đặt lại"]
+    s8["8. Người dùng: SUPER_ADMIN theo dõi và xử lý việc lỗi của hàng đợi"]
     s1 --> s2
     s2 --> s3
     s3 --> s4
@@ -78,173 +77,104 @@ flowchart TB
 
 | Vai trò | Làm được gì trong phân hệ |
 |---|---|
-| `SUPER_ADMIN` | Dùng toàn bộ cổng platform; là vai trò được hiện mục tạo workspace, quản lý admin và tinh chỉnh AI trên sidebar |
-| `ADMIN` | Gọi được mọi API /api/v1/platform/** và sửa tham số AI; sidebar ẩn các mục gắn nhãn SUPER_ADMIN |
-| `SUPPORT` | Đăng nhập cổng platform và gọi được API /api/v1/platform/** ở tầng gateway; không sửa được tham số AI |
-| `Hệ thống (auth-service, api-gateway)` | Kiểm tra vai trò và token_kind ở gateway, kiểm tra hạn phiên ở mỗi request, chạy tổng hợp billing hằng ngày |
+| `SUPER_ADMIN` | Mọi việc ở cổng nền tảng, thấy mọi workspace; riêng vai này mời, gán nhân viên, phát hành chính sách, xử lý hàng đợi |
+| `ADMIN` | Ở workspace được gán: dựng cơ cấu, mời người quản lý đầu tiên (D21, T-22), phát lại lời mời, đặt lại mật khẩu, duyệt yêu cầu khôi phục (khi có); tạo workspace mới thì tự được gán |
+| `SUPPORT` | Ở workspace được gán: xem workspace và pháp nhân, đặt lại mật khẩu cho tài khoản đã bật MFA, tạo yêu cầu đặt lại MFA (khi có, T-14) |
+| `CSM` | Ở workspace được gán: xem workspace và pháp nhân, mời người quản lý đầu tiên và phát lại lời mời đó (D21; mã hiện chưa giới hạn vào người quản lý đầu tiên, T-22) |
+| `Người vận hành` | Chạy lệnh kaori-server bootstrap-admin, migrate, gen-secrets trên máy chủ |
+| `Hệ thống (kaori-server)` | Kiểm vai, MFA và phân công workspace ở mỗi route quản trị; ghi nhật ký kiểm toán trong cùng giao dịch |
 ## 4. Phân rã chức năng
 
 Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, là điểm xuất phát của bản xây lại ([REBUILD-RUST](REBUILD-RUST.md)).
 
 | Mã | Tính năng | Yêu cầu | Ưu tiên | Hiện trạng | Nguồn |
 |---|---|---|---|---|---|
-| FR-PLATFORM-001 | **Đăng nhập riêng cho platform admin** | Hệ thống phải xác thực platform admin qua POST /auth/platform/login trên bảng platform_admins, tạo một phiên trong admin_sessions và cấp token mang token_kind=platform cùng session_id. | Must | Đã có | `backend/crates/kaori-auth/src/service.rs` |
-| FR-PLATFORM-002 | **Bước hai MFA khi đăng nhập** | Hệ thống phải trả mfa_challenge_token thay cho phiên khi admin đã bật MFA, và chỉ tạo phiên sau khi POST /auth/platform/mfa/verify nhận đúng mã TOTP 6 chữ số. | Must | Đã có | `backend/crates/kaori-auth/src/service.rs` |
-| FR-PLATFORM-003 | **Bật MFA TOTP cho admin** | Hệ thống phải sinh secret TOTP cùng otpauth URL, và chỉ bật MFA sau khi admin xác minh một mã đúng; sau 5 lần sai phải khoá xác minh 900 giây và trả mã 423. | Must | Đã có | `backend/crates/kaori-auth/src/service.rs` |
-| FR-PLATFORM-004 | **Bắt buộc MFA với SUPER_ADMIN** | Hệ thống phải từ chối phiên của SUPER_ADMIN chưa bật MFA (FR-PLT-02); mã nguồn hiện chỉ hỏi MFA khi admin đã tự bật, tài khoản mới mời có mfa_enabled=false vẫn đăng nhập được. | Must | Đã có | `backend/crates/kaori-auth/src/extract.rs` |
-| FR-PLATFORM-005 | **Xem và thu hồi phiên đăng nhập** | Hệ thống phải cho admin liệt kê các phiên đang hoạt động của mình, thu hồi một phiên và thu hồi mọi phiên khác ngoài phiên hiện tại. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| FR-PLATFORM-006 | **Phiên tự hết hạn** | Hệ thống phải tự thu hồi phiên admin không hoạt động quá 1800 giây hoặc tồn tại quá 86400 giây, và trả 401 cho request dùng phiên đã thu hồi. | Must | Đã có | `backend/crates/kaori-auth/src/service.rs` |
-| FR-PLATFORM-007 | **Làm mới token platform có xoay vòng** | Hệ thống phải cấp cặp token mới qua POST /auth/platform/refresh khi phiên còn sống, và trả mã AUTH.TOKEN_REPLAYED khi cùng một refresh token được dùng lần thứ hai. | Must | Đã có | `backend/crates/kaori-auth/src/service.rs` |
-| FR-PLATFORM-008 | **Chặn API platform theo vai trò** | Hệ thống phải trả 403 cho mọi request tới /api/v1/platform/** khi vai trò không thuộc SUPER_ADMIN, ADMIN, SUPPORT hoặc token không có token_kind=platform. | Must | Đã có | `backend/crates/kaori-admin/src/platform.rs` |
-| FR-PLATFORM-009 | **Tạo và liệt kê workspace** | Hệ thống phải cho tạo workspace với name, plan_code, industry và liệt kê workspace theo cursor với limit tối đa 500. | Must | Đã có | `backend/crates/kaori-admin/src/platform.rs` |
-| FR-PLATFORM-010 | **Sửa và ngừng workspace** | Hệ thống phải cho đổi tên, gói cước, trạng thái của workspace, và xử lý lệnh xoá bằng cách chuyển trạng thái sang inactive thay vì xoá dữ liệu. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| FR-PLATFORM-011 | **Quản lý thành viên workspace** | Hệ thống phải cho admin liệt kê, mời, đổi vai trò và gỡ người dùng doanh nghiệp của một workspace; giao diện hiện có liệt kê, mời và gỡ, chưa có thao tác đổi vai trò. | Should | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
-| FR-PLATFORM-012 | **Sinh và thu hồi activation key** | Hệ thống phải sinh key dạng KAORI-XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX, trả key gốc đúng một lần, chỉ lưu băm SHA-256, và cho thu hồi key theo workspace. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| FR-PLATFORM-013 | **Nhật ký audit của workspace** | Hệ thống phải ghi sự kiện mời, đổi vai trò, gỡ thành viên, sinh và thu hồi key vào workspace_audit_log và cho xem theo cursor. | Should | Một phần | `backend/crates/kaori-db/src/audit.rs` |
-| FR-PLATFORM-014 | **Billing theo từng workspace** | Hệ thống phải trả tóm tắt mức dùng, hạn mức, overage và trạng thái của workspace trong tháng qua GET /api/v1/platform/workspaces/{id}/billing. | Should | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/WorkspaceController.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| FR-PLATFORM-015 | **Mời và quản lý platform admin** | Hệ thống phải cho liệt kê, xem, mời admin mới với vai trò SUPER_ADMIN, ADMIN hoặc SUPPORT, đổi tên, đổi vai trò và bật tắt trạng thái hoạt động. | Must | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
-| FR-PLATFORM-016 | **Admin đặt mật khẩu qua email** | Hệ thống phải cho admin được mời hoặc được reset đặt mật khẩu qua liên kết email; hiện token được ghi vào platform_admin_password_resets và email được gửi, nhưng không có endpoint nào tiêu thụ token này. | Must | Một phần | `backend/crates/kaori-auth/src/invitation.rs` |
-| FR-PLATFORM-017 | **Tổng quan billing nền tảng** | Hệ thống phải trả số liệu billing tổng hợp của tháng hiện tại cho toàn nền tảng qua GET /api/v1/platform/billing/overview. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| FR-PLATFORM-018 | **Danh sách quota theo doanh nghiệp** | Hệ thống phải liệt kê mức dùng của từng doanh nghiệp theo cursor, lọc được theo plan và status, và cho xem chi tiết một doanh nghiệp. | Must | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformBillingService.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| FR-PLATFORM-019 | **Xuất CSV billing** | Hệ thống phải xuất billing của một tháng thành tệp CSV UTF-8 có BOM, xuống dòng CRLF, tên tệp kaori-billing-<tháng>.csv, lọc được theo plan và status. | Should | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| FR-PLATFORM-020 | **Chạy tổng hợp billing thủ công** | Hệ thống phải cho chạy ngay phép tổng hợp billing hằng ngày qua POST /api/v1/platform/billing/aggregate-now và trả 409 khi một lượt khác đang chạy; chưa có nút trên giao diện. | Could | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformBillingController.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| FR-PLATFORM-021 | **Bảng số liệu nền tảng** | Hệ thống phải trả tổng số workspace, workspace active, người dùng, lượt chạy, lượt chạy hôm nay và trạng thái Ollama; hai trường kafka_lag và p95_latency_ms hiện là giá trị cố định. | Should | Chưa có | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformStatsService.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| FR-PLATFORM-022 | **Tinh chỉnh tham số AI** | Hệ thống phải cho SUPER_ADMIN hoặc ADMIN xem và sửa từng tham số trong platform_ai_config, kiểm tra kiểu và khoảng giá trị khai báo trên chính dòng tham số. | Should | Đã có | `PATCH /platform/llm/config/{config_key}` |
-| FR-PLATFORM-023 | **Ghi audit hành động của admin** | Hệ thống phải ghi sự kiện bật MFA, xác minh MFA, thách thức MFA khi đăng nhập và thu hồi phiên vào platform_admin_audit_log; chưa có endpoint hay màn hình để đọc nhật ký này. | Should | Đã có | `backend/crates/kaori-db/src/audit.rs` |
-| FR-PLATFORM-024 | **Cấu hình gói cước** | Hệ thống phải cho tạo và sửa gói cước mà vẫn giữ lịch sử (FR-PLT-06); mã nguồn chỉ đọc bảng subscription_plans, không có API ghi. | Could | Chưa có | `docs/ba/2.2_FRD_Functional_Requirements_Document.md` |
-| FR-PLATFORM-025 | **Theo dõi chuyển đổi pilot** | Hệ thống phải hiện danh sách khách pilot, nhắc ngày 25, đề nghị nâng cấp ngày 30 và nâng cấp một bước (FR-PLT-04); chưa có API hay màn hình. | Could | Chưa có | `docs/ba/2.2_FRD_Functional_Requirements_Document.md` |
-| FR-PLATFORM-026 | **Phát hành phiên bản chính sách** | Hệ thống phải cho SUPER_ADMIN phát hành phiên bản mới của một văn bản chính sách, kèm tóm tắt thay đổi và lựa chọn có bắt đồng ý lại hay không; phiên bản đã phát hành không sửa được. | Must | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
-| FR-PLATFORM-027 | **Xuất bằng chứng đồng ý** | Hệ thống phải cho nhân viên Kaori có thẩm quyền xuất bằng chứng đồng ý của một người dùng khi có yêu cầu hợp lệ. | Should | Chưa có | `docs/source/pages/spec/SRS-CONSENT.md` |
+| FR-PLATFORM-001 | **Đăng nhập riêng cho nhân viên Kaori** | Hệ thống phải cho nhân viên Kaori đăng nhập ở `POST /api/v1/auth/platform/login` bằng email và mật khẩu, cùng thuật toán, khoá tạm, giới hạn tần suất và mã lỗi với người dùng doanh nghiệp (FR-IDENTITY-001, 002). Tài khoản đã bật MFA nhận `status: mfa_required`; chưa bật thì nhận token nhưng không dùng được cổng quản trị cho tới khi bật MFA (FR-PLATFORM-004). Token nhân viên không mang pháp nhân, mang vai quản trị. API có (`POST /api/v1/auth/platform/login`), giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-auth/src/routes.rs` |
+| FR-PLATFORM-002 | **Bước hai MFA khi đăng nhập** | Hệ thống phải nhận mã TOTP kèm phiếu MFA ở `POST /api/v1/auth/mfa/verify` (dùng chung với người dùng doanh nghiệp). Phiếu sống 5 phút, `aud` `kaori-mfa`; mã sai hoặc đã dùng trả 401 `AUTH.MFA_INVALID` và tính vào bộ đếm khoá tạm. Thành công thì phiên được đánh dấu đã qua MFA. API có (`POST /api/v1/auth/mfa/verify`), giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-auth/src/service.rs` |
+| FR-PLATFORM-003 | **Bật MFA TOTP cho nhân viên** | Hệ thống phải cho nhân viên bật MFA ở `POST /api/v1/auth/mfa/enroll` và `/confirm` (FR-IDENTITY-019). Hai route này dùng bộ trích `ActiveSession`, nên nhân viên chưa qua MFA vẫn gọi được để tự bật. Sau khi xác nhận, phiên được tính là đã qua MFA từ lần làm mới token kế tiếp. API có (`POST /api/v1/auth/mfa/enroll`, `POST /api/v1/auth/mfa/confirm`), giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-auth/src/service.rs` |
+| FR-PLATFORM-004 | **Bắt buộc MFA với mọi nhân viên Kaori** | Hệ thống phải từ chối mọi route `/api/v1/platform/*` với 403 `AUTH.MFA_REQUIRED` khi token của nhân viên chưa qua MFA, áp cho cả bốn vai SUPER_ADMIN, ADMIN, SUPPORT, CSM (BASE D9). Token người dùng doanh nghiệp nhận 403 `AUTH.WRONG_PORTAL`. | Must | Đã có | `backend/crates/kaori-auth/src/extract.rs` |
+| FR-PLATFORM-005 | **Xem và thu hồi phiên đăng nhập** | Hệ thống phải cho nhân viên xem, thu hồi phiên của mình (`GET /api/v1/auth/sessions`, `DELETE /api/v1/auth/sessions/{id}`, `POST /api/v1/auth/sessions/revoke-others`) và thu hồi phiên của người khác (`DELETE /api/v1/platform/{admins,users}/{id}/sessions`), lọc theo cả chủ thể lẫn phiên, chỉ qua dịch vụ xác thực (D8). Chưa làm: T-05 (BASE 12.2, nhóm P1). | Should | Chưa có | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-006 | **Phiên tự hết hạn** | Hệ thống phải cho phiên hết hạn khi bỏ quên 3 ngày hoặc tới thời hạn tối đa (`KAORI_AUTH_SESSION_MAX_H`, mặc định 720 giờ, 1–2160), áp như nhau cho người dùng và nhân viên; access token sống 15 phút. Phiên ngắn hơn cho nhân viên là FR-PLATFORM-039. | Must | Đã có | `backend/crates/kaori-auth/src/service.rs` |
+| FR-PLATFORM-007 | **Làm mới token có xoay vòng** | Hệ thống phải làm mới token nhân viên ở route riêng `POST /api/v1/auth/platform/refresh`, đọc cookie `__Host-kaori_prt`, chỉ nhận `Origin` của cổng nền tảng và kiểm `subject_kind` của phiên là nhân viên (BASE D18, 12.6 A), cùng cơ chế xoay vòng, ân hạn và thu hồi khi dùng lại như FR-IDENTITY-004; cờ đã qua MFA của phiên được giữ qua các lần làm mới. Một phần: hiện nhân viên làm mới qua `POST /api/v1/auth/refresh` dùng chung với người dùng doanh nghiệp, refresh token đi trong thân; route riêng và cookie chưa có (T-19, FR-IDENTITY-043); giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-auth/src/service.rs` |
+| FR-PLATFORM-008 | **Chặn API quản trị theo vai** | Hệ thống phải kiểm vai ở từng route `/api/v1/platform/*` (`require_role`) theo ma trận BASE 12.4; vai không được phép nhận 403 `AUTH.PERMISSION_DENIED`. Đã có: tạo workspace, pháp nhân, chi nhánh, phòng ban chỉ SUPER_ADMIN, ADMIN; mời người dùng và phát lại lời mời SUPER_ADMIN, ADMIN, CSM; đặt lại mật khẩu SUPER_ADMIN, ADMIN, SUPPORT; quản lý nhân viên, phát hành chính sách, hàng đợi chỉ SUPER_ADMIN. Một phần: dòng "mời người quản lý đầu tiên, phát lại lời mời đó" của 12.4 mới kiểm vai người gọi. D21 chưa ép (T-22, lỗ hổng hiện tại): mã cho nhân viên mời người dùng với mọi vai, cả khi pháp nhân đã có MANAGER đang hoạt động, cấp thêm quyền cho tài khoản đang hoạt động, và trả token lời mời cho tài khoản đang chờ sẵn dù tài khoản đó có vai khác; nên SUPER_ADMIN, ADMIN, CSM có thể tự tạo tài khoản trong doanh nghiệp của khách và tự nhận token. Đích: chỉ mời được vai MANAGER khi pháp nhân chưa có MANAGER đang hoạt động (kiểm trong cùng giao dịch, khoá dòng), và chỉ phát lại lời mời của chính người quản lý đầu tiên đó. Các dòng khác của 12.4 (đình chỉ, đóng workspace, đổi vai, vô hiệu hoá, thu hồi phiên, khôi phục, tra cứu kiểm toán) chưa có route. | Must | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
+| FR-PLATFORM-009 | **Tạo và liệt kê workspace** | Hệ thống phải cho SUPER_ADMIN, ADMIN tạo workspace ở `POST /api/v1/platform/workspaces` (tên 1–200 ký tự, trạng thái khởi đầu `active`, 201, cần `Idempotency-Key`); ADMIN tạo thì tự được gán vào workspace đó. `GET /api/v1/platform/workspaces` trả workspace nhân viên được gán (SUPER_ADMIN thấy mọi workspace), phân trang theo con trỏ, xếp theo thời điểm tạo. Ghi nhật ký `platform.workspace_create`. API có (`POST`, `GET /api/v1/platform/workspaces`), giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
+| FR-PLATFORM-010 | **Sửa, đình chỉ, đóng workspace** | Hệ thống phải cho xem chi tiết, sửa, đình chỉ, đóng workspace (`GET`, `PATCH /api/v1/platform/workspaces/{ws}`); chỉ SUPER_ADMIN, ADMIN đổi trạng thái; phiên của người dùng bị cắt ở request kế tiếp; đóng không xoá dữ liệu. Chưa làm: T-02 (BASE 12.2, nhóm P0). Bảng đã có trạng thái `active`, `suspended`, `closed`. | Must | Chưa có | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-011 | **Quản lý thành viên workspace** | Hệ thống phải cho nhân viên Kaori mời người quản lý đầu tiên của một pháp nhân (D21) và hỗ trợ người dùng của workspace. Một phần: đã có mời ở `POST /api/v1/platform/workspaces/{ws}/invitations` (SUPER_ADMIN, ADMIN, CSM: email, tên, vai, pháp nhân, chi nhánh và phòng ban tuỳ chọn; trả token lời mời một lần), phát lại lời mời (FR-PLATFORM-035), đặt lại mật khẩu (FR-PLATFORM-034). D21 chưa ép (T-22, lỗ hổng hiện tại): mã cho nhân viên mời người dùng với mọi vai, cả khi pháp nhân đã có MANAGER đang hoạt động, cấp thêm quyền cho tài khoản đang hoạt động, và trả token lời mời cho tài khoản đang chờ sẵn dù tài khoản đó có vai khác; nên SUPER_ADMIN, ADMIN, CSM có thể tự tạo tài khoản trong doanh nghiệp của khách và tự nhận token. Đích: chỉ mời được vai MANAGER khi pháp nhân chưa có MANAGER đang hoạt động (kiểm trong cùng giao dịch, khoá dòng), và chỉ phát lại lời mời của chính người quản lý đầu tiên đó. Chưa có danh sách, chi tiết (T-01), đổi vai (T-06), vô hiệu hoá (T-07) ở cổng nền tảng. Giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
+| FR-PLATFORM-012 | **Sinh và thu hồi activation key** | Sinh khoá kích hoạt cho workspace. Hoãn theo BASE D12: doanh nghiệp vào bằng lời mời; ba màn Platform Key của khuôn ẩn ở B6. | Could | Hoãn | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-013 | **Nhật ký kiểm toán của workspace** | Hệ thống phải cho nhân viên tra cứu nhật ký kiểm toán (`GET /api/v1/platform/audit`, `GET .../audit/{id}`): bắt buộc khoảng thời gian, tối đa 31 ngày, mỗi trang tối đa 200 dòng; tra cứu xuyên tenant tự ghi một dòng kiểm toán; SUPER_ADMIN mọi workspace, ADMIN và SUPPORT chỉ `workspace_id` được gán (không kèm dòng không có workspace), CSM không (BASE 12.4, 12.6 D). Chưa làm: T-09 (BASE 12.2, nhóm P1). Nhật ký đã được ghi (FR-PLATFORM-023). | Should | Chưa có | `backend/crates/kaori-db/src/audit.rs` |
+| FR-PLATFORM-014 | **Billing theo từng workspace** | Mức dùng và hạn mức của workspace. Hoãn (BASE D17, mục 3): thanh toán và gói cước nằm ngoài nền; tab Billing của workspace ẩn ở B6. | Could | Hoãn | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-015 | **Mời và quản lý nhân viên Kaori** | Hệ thống phải cho SUPER_ADMIN quản lý nhân viên Kaori. Một phần: đã có mời (`POST /api/v1/platform/admins/invitations`: email, tên, vai, danh sách workspace được gán; SUPER_ADMIN không gán workspace được, trả 422 `PLATFORM.ASSIGNMENT_INVALID`), phát lại lời mời, gán và bỏ gán workspace. Chưa có danh sách, chi tiết, đổi vai, vô hiệu hoá nhân viên: T-04 (`GET /api/v1/platform/admins`, `GET`, `PATCH /api/v1/platform/admins/{admin}`; BASE 12.2, nhóm P0). Giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
+| FR-PLATFORM-016 | **Nhân viên đặt mật khẩu bằng lời mời** | Hệ thống phải cho nhân viên được mời tự đặt mật khẩu ở `POST /api/v1/auth/invitations/accept` bằng token lời mời (7 ngày). Một phần: chưa có kênh gửi thư, SUPER_ADMIN chuyển token tay; chưa có đường đặt lại mật khẩu cho chính nhân viên Kaori (route đặt lại mật khẩu chỉ nhận người dùng doanh nghiệp). Giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-auth/src/service.rs` |
+| FR-PLATFORM-017 | **Tổng quan billing nền tảng** | Số liệu billing toàn nền tảng. Hoãn (BASE D17, mục 3); năm màn Billing của khuôn ẩn ở B6. | Could | Hoãn | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-018 | **Danh sách quota theo doanh nghiệp** | Hạn mức và trạng thái mức dùng theo doanh nghiệp. Hoãn (BASE D17). | Could | Hoãn | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-019 | **Xuất CSV billing** | Xuất tệp billing theo tháng. Hoãn (BASE D17). | Could | Hoãn | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-020 | **Chạy tổng hợp billing thủ công** | Kích hoạt tay việc tổng hợp billing. Hoãn (BASE D17). | Could | Hoãn | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-021 | **Bảng số liệu nền tảng** | Bảng số liệu tổng hợp trên trang chủ cổng nền tảng. Hoãn (BASE 12.3): Platform Health chỉ giữ ô hàng đợi (FR-PLATFORM-038) và `/ready`; các số liệu khác nằm ngoài nền. | Could | Hoãn | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-022 | **Tinh chỉnh tham số AI** | Sửa tham số AI dùng chung (bảng `platform_ai_config` của hệ cũ). Hoãn (BASE D1, D3): phần AI là module dựng lại khi khách cần; nền không chuyển tiếp tới động cơ Python cũ. | Could | Hoãn | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-023 | **Ghi kiểm toán hành động của nhân viên** | Hệ thống phải ghi nhật ký kiểm toán (K-6) trong cùng giao dịch cho mọi thao tác ghi của nhân viên: `platform.bootstrap`, `platform.workspace_create`, `platform.enterprise_create`, `platform.branch_create`, `platform.department_create`, `platform.admin_invite`, `platform.admin_assign`, `platform.admin_unassign`, `org.user_invite` (khi nhân viên mời), `platform.invitation_resend`, `platform.admin_invitation_resend`, `platform.password_reset`, `policy.publish`, giao lại và bỏ việc lỗi của hàng đợi; và việc đọc danh sách pháp nhân của khách (`platform.enterprise_list`). Thao tác lên một người dùng ghi một dòng cho mỗi pháp nhân người đó có quyền. Chưa ghi: đọc danh sách workspace, đọc tổng quan hàng đợi; ghi mọi việc đọc dữ liệu khách theo D20 là phần của T-01, T-09 (BASE 12.6 D). | Must | Đã có | `backend/crates/kaori-admin/src/platform.rs` |
+| FR-PLATFORM-024 | **Cấu hình gói cước** | Định nghĩa gói cước. Hoãn (BASE D17). | Could | Hoãn | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-025 | **Theo dõi chuyển đổi pilot** | Theo dõi khách pilot chuyển sang trả phí. Hoãn (BASE D17, D1). | Could | Hoãn | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-026 | **Phát hành phiên bản chính sách** | Hệ thống phải cho SUPER_ADMIN phát hành một hoặc nhiều phiên bản văn bản bắt buộc trong một giao dịch ở `POST /api/v1/platform/policies/versions`: mã văn bản, số phiên bản, ngôn ngữ, nội dung Markdown, ngày hiệu lực (bỏ trống là ngay), tóm tắt thay đổi, `requires_reconsent` (mặc định đúng). Hệ thống tính băm `content_sha256`, ghi nhật ký `policy.publish`. Văn bản không có trả 404 `POLICY.DOCUMENT_NOT_FOUND`; danh sách rỗng trả 422 `POLICY.NOTHING_TO_PUBLISH`. API có (`POST /api/v1/platform/policies/versions`), giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
+| FR-PLATFORM-027 | **Xuất bằng chứng đồng ý** | Hệ thống phải cho nhân viên Kaori xuất bằng chứng đồng ý của một người dùng khi có yêu cầu hợp lệ (SRS-CONSENT CS-10), giữ D9, ghi kiểm toán. Chưa làm: T-17 (BASE 12.2, nhóm P2). T-17 hiện chỉ dự kiến route phía doanh nghiệp (`GET /api/v1/org/users/{user}/policy-consents`, FR-ORG-029); route cho nhân viên Kaori cần được thêm vào BASE 12.2. | Should | Chưa có | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-028 | **Tạo SUPER_ADMIN đầu tiên** | Hệ thống phải có lệnh `kaori-server bootstrap-admin <email> <tên> [--token-file <tệp>]` tạo SUPER_ADMIN ở trạng thái chờ trên hệ thống chưa có SUPER_ADMIN hoạt động, và giao token lời mời sống 1 giờ: in ra màn hình chỉ khi chạy trong terminal, còn lại phải ghi vào tệp. Chạy lại cùng email thì phát token mới; email khác thì tài khoản chờ cũ bị vô hiệu. Đã có SUPER_ADMIN hoạt động thì từ chối với `PLATFORM.ALREADY_BOOTSTRAPPED`. | Must | Đã có | `backend/crates/kaori-admin/src/lib.rs` |
+| FR-PLATFORM-029 | **Gán nhân viên vào workspace** | Hệ thống phải cho SUPER_ADMIN gán nhân viên vào workspace (`POST /api/v1/platform/admins/{admin}/workspaces`) và bỏ gán (`DELETE /api/v1/platform/admins/{admin}/workspaces/{ws}`) (BASE D9). Nhân viên không có trả 404 `PLATFORM.ADMIN_NOT_FOUND`; workspace không có trả 404 `WORKSPACE.NOT_FOUND`; bỏ gán không có trả 404 `PLATFORM.ASSIGNMENT_NOT_FOUND`. Khi mời, SUPER_ADMIN không nhận danh sách workspace (422 `PLATFORM.ASSIGNMENT_INVALID`); route gán hiện chưa chặn gán cho SUPER_ADMIN (vô hại vì vai này đã thấy mọi workspace). API có (hai route trên), giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
+| FR-PLATFORM-030 | **Tạo và liệt kê pháp nhân** | Hệ thống phải cho SUPER_ADMIN, ADMIN tạo pháp nhân ở `POST /api/v1/platform/workspaces/{ws}/enterprises`: tên pháp lý, tên ngắn, mã số thuế, mã quốc gia, đồng tiền gốc, ngôn ngữ (mặc định `vi-VN`), múi giờ (mặc định `Asia/Ho_Chi_Minh`), pháp nhân mẹ tuỳ chọn (công ty con ở nước khác), và tự tạo trụ sở (mặc định mã `HQ`, tên "Trụ sở chính"). `GET /api/v1/platform/workspaces/{ws}/enterprises` liệt kê pháp nhân, phân trang, và ghi dấu vết `platform.enterprise_list`. Giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
+| FR-PLATFORM-031 | **Thêm chi nhánh, phòng ban** | Hệ thống phải cho SUPER_ADMIN, ADMIN thêm chi nhánh (`POST /api/v1/platform/enterprises/{ent}/branches`: mã, tên, quốc gia, múi giờ, ngôn ngữ; bỏ trống thì theo pháp nhân) và phòng ban (`POST /api/v1/platform/enterprises/{ent}/departments`: mã, tên, chi nhánh và phòng ban cha tuỳ chọn). Chi nhánh thiếu mã hoặc tên trả 422 `ORG.BRANCH_INVALID`; chi nhánh hay phòng ban cha của phòng ban không thuộc pháp nhân trả 422 `ORG.DEPARTMENT_INVALID`; mã sai khuôn hay tên rỗng mà qua được bước trên trả 422 `DB.CONSTRAINT`; mã trùng trong pháp nhân trả 409 `DB.DUPLICATE`. API có (hai route trên), giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
+| FR-PLATFORM-032 | **Liệt kê chi nhánh, phòng ban** | Hệ thống phải cho nhân viên liệt kê chi nhánh và phòng ban của một pháp nhân (`GET /api/v1/platform/enterprises/{ent}/branches`, `.../departments`). Chưa làm: T-03 (BASE 12.2, nhóm P0). | Must | Chưa có | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-033 | **Danh sách, chi tiết người dùng** | Hệ thống phải cho nhân viên xem người dùng của một workspace và chi tiết một người (`GET /api/v1/platform/workspaces/{ws}/users`, `GET /api/v1/platform/users/{user}`): giữ D9, ghi kiểm toán việc đọc dữ liệu khách, không ghi chuỗi tìm vào log, không trả bí mật MFA. Đây cũng là cách tra mã người dùng cho đặt lại mật khẩu và phát lại lời mời. Chưa làm: T-01 (BASE 12.2, nhóm P0). | Must | Chưa có | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-034 | **Đặt lại mật khẩu người dùng** | Hệ thống phải cho SUPER_ADMIN, ADMIN, SUPPORT phát token đặt lại mật khẩu (1 giờ) cho người dùng doanh nghiệp ở `POST /api/v1/platform/users/{user}/password-reset`, chỉ khi tài khoản đang hoạt động và đã bật MFA (BASE D10). Chưa bật MFA trả 409 `USER.MFA_REQUIRED_FOR_RESET`; chưa kích hoạt trả 409 `USER.NOT_ACTIVE`; không có hoặc ngoài workspace được gán trả 404 `USER.NOT_FOUND`. Khi có quy trình khôi phục (12.6 C), hệ thống sẽ không phát token đặt lại mật khẩu lúc còn yêu cầu khôi phục đang mở (409 `PLATFORM.RECOVERY_CONFLICT`). API có (`POST /api/v1/platform/users/{user}/password-reset`), giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
+| FR-PLATFORM-035 | **Phát lại lời mời** | Hệ thống phải cho phát lại lời mời cho người chưa nhận: người dùng doanh nghiệp ở `POST /api/v1/platform/users/{user}/invitation` (SUPER_ADMIN, ADMIN, CSM), nhân viên ở `POST /api/v1/platform/admins/{admin}/invitation` (SUPER_ADMIN). Token cũ hết hiệu lực. Tài khoản không ở trạng thái chờ (đã kích hoạt, bị vô hiệu hoá hay đã rút đồng ý) trả 409 `USER.ALREADY_ACTIVE`. Một phần: với người dùng doanh nghiệp, D21 chỉ cho phát lại lời mời của người quản lý đầu tiên; mã hiện phát lại cho mọi tài khoản đang chờ ở workspace được gán, bất kể vai (T-22, lỗ hổng hiện tại). Giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/platform.rs` |
+| FR-PLATFORM-036 | **Đặt lại MFA khi mất điện thoại** | Hệ thống phải cho nhân viên đặt lại MFA của một tài khoản mất điện thoại (`POST /api/v1/platform/users/{user}/mfa-reset`, BASE D14, 12.6 C): bảng `account_recovery` là máy trạng thái (`requested`, `approved`, `rejected`, `expired`), loại `mfa_reset`; người tạo (SUPER_ADMIN, ADMIN, SUPPORT) chọn cách xác minh danh tính từ danh sách cố định kèm mã tham chiếu; người duyệt (chỉ SUPER_ADMIN, ADMIN) khác người tạo, tài khoản đã có ít nhất 7 ngày, không do người tạo mời trong 30 ngày, được gán workspace đó; cả hai bước đòi nhập mã TOTP mới; yêu cầu hết hạn sau 24 giờ. Không tạo hay duyệt được khi mật khẩu do nhân viên đặt mà người dùng chưa tự đổi (`users.password_origin`); tạo yêu cầu thì thu hồi mọi token đặt lại mật khẩu đang mở; mọi bước khoá dòng `users`. Kiểm toán ghi theo từng pháp nhân của người dùng (D20). Chưa làm: T-14 (BASE 12.2, nhóm P0). | Must | Chưa có | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-037 | **Lịch sử phiên bản chính sách** | Hệ thống phải cho SUPER_ADMIN xem các phiên bản chính sách đã phát hành (`GET /api/v1/platform/policies`). Chưa làm: T-16 (BASE 12.2, nhóm P1). | Should | Chưa có | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-038 | **Hàng đợi việc nền** | Hệ thống phải cho SUPER_ADMIN xem số liệu hàng đợi (việc chờ, hẹn giờ, đang chạy, lỗi, tuổi việc chờ lâu nhất) và tối đa 200 việc lỗi cũ nhất ở `GET /api/v1/platform/queue`; giao lại một việc lỗi với lượt thử mới (`POST /api/v1/platform/queue/dead/{job}/requeue`) hoặc bỏ hẳn (`DELETE /api/v1/platform/queue/dead/{job}`). Không trả nội dung việc. Việc không có trả 404 `QUEUE.DEAD_JOB_NOT_FOUND`. API có (`GET /api/v1/platform/queue`, `POST .../dead/{job}/requeue`, `DELETE .../dead/{job}`), giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/queue.rs` |
+| FR-PLATFORM-039 | **Phiên nhân viên ngắn hơn** | Hệ thống phải cho phiên của nhân viên Kaori hết khi không có lần làm mới nào trong 30 phút và tối đa 12 giờ, bằng biến cấu hình riêng cho `platform_admin` (BASE D16, Product Owner duyệt ngày 25/11/2026); giao diện cổng nền tảng ngừng làm mới khi người dùng không thao tác 30 phút. Chưa làm: T-21 (BASE 12.2, nhóm P1). Hiện nhân viên dùng cùng mức với người dùng doanh nghiệp (3 ngày, 30 ngày). | Should | Chưa có | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-040 | **Đình chỉ pháp nhân** | Hệ thống phải cho SUPER_ADMIN, ADMIN đình chỉ một pháp nhân (`PATCH /api/v1/platform/enterprises/{ent}`). Chưa làm: T-20 (BASE 12.2, nhóm P2). Cơ chế đã sẵn: đổi trạng thái pháp nhân làm tăng phiên bản quyền, token cấp trước đó nhận `AUTH.TOKEN_STALE`; người còn quyền ở pháp nhân khác làm mới vẫn được (phản hồi có `enterprise_changed`), người hết quyền nhận 403 `AUTH.NO_ENTERPRISE_ACCESS` và mất phiên. | Could | Chưa có | `docs/source/pages/architecture/BASE.md` |
+| FR-PLATFORM-041 | **Đặc tả API đầy đủ cho nhân viên** | Hệ thống phải phục vụ đặc tả OpenAPI đầy đủ, kể cả vùng `/platform`, ở `GET /api/v1/platform/openapi.json` chỉ cho nhân viên đã qua MFA; đặc tả công khai `GET /api/v1/openapi.json` không có vùng quản trị. | Could | Đã có | `backend/crates/kaori-server/src/routes.rs` |
+| FR-PLATFORM-042 | **Khôi phục khi mất cả hai yếu tố** | Hệ thống phải có quy trình ngoại lệ cho người dùng mất cả điện thoại lẫn mật khẩu khi chưa có kênh thư (BASE D19, 12.6 C): yêu cầu loại `full_reset` trong bảng `account_recovery`, chỉ SUPER_ADMIN mở, kèm mã tham chiếu xác nhận của người quản lý bên khách; một nhân viên khác (SUPER_ADMIN, ADMIN) duyệt, cùng điều kiện và cùng bước nhập lại TOTP như FR-PLATFORM-036; đặt lại cả mật khẩu lẫn MFA; `users.password_origin='staff_reset'` buộc người dùng tự đổi mật khẩu ngay ở lần đăng nhập đầu; ghi chú tự do để ở bảng riêng chỉ SUPER_ADMIN đọc, không vào kiểm toán (K-5). Chưa làm: cùng nhóm với T-14 (BASE 12.2, nhóm P0), làm ở B6.3. | Must | Chưa có | `docs/source/pages/architecture/BASE.md` |
 ## 5. Quy tắc nghiệp vụ
 
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
-| RULE-PLATFORM-01 | Mọi đường dẫn /api/v1/platform/** chỉ nhận JWT có vai trò SUPER_ADMIN, ADMIN hoặc SUPPORT và token_kind=platform; token của người dùng doanh nghiệp bị từ chối với mã AUTH.FORBIDDEN_ROLE hoặc AUTH.WRONG_TOKEN_KIND. | `services/api-gateway/src/main/java/com/kaorisystem/gateway/filter/JwtAuthFilter.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| RULE-PLATFORM-02 | Activation key gốc chỉ hiển thị một lần khi sinh; hệ thống chỉ lưu băm SHA-256 nên không thể xem lại key. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| RULE-PLATFORM-03 | Mỗi workspace sinh tối đa 20 activation key trong một giờ; vượt ngưỡng trả mã 429. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformKeyService.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| RULE-PLATFORM-04 | Workspace chỉ có ba trạng thái active, inactive, suspended. Xoá workspace là xoá mềm: trạng thái chuyển sang inactive, dữ liệu giữ nguyên. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| RULE-PLATFORM-05 | plan_code của workspace phải tồn tại trong bảng subscription_plans; mã không tồn tại bị từ chối với lỗi invalid-plan-code. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| RULE-PLATFORM-06 | Bản ghi doanh nghiệp chỉ được tạo cùng workspace khi có khai báo ngành. Workspace chưa có bản ghi doanh nghiệp thì không mời được thành viên (409 enterprise-not-provisioned) và activation key của nó không kích hoạt được. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceService.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| RULE-PLATFORM-07 | MFA challenge token có hiệu lực 5 phút, cho tối đa 5 lần nhập mã và chỉ dùng được một lần; hết hạn hoặc hết lượt thì admin phải đăng nhập lại từ đầu. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/PlatformAuthService.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| RULE-PLATFORM-08 | Admin chỉ xem và thu hồi được phiên của chính mình; lệnh thu hồi lọc theo cả session_id và admin_id. | `services/auth-service/src/main/java/com/kaorisystem/auth/controller/PlatformSecurityController.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| RULE-PLATFORM-09 | Trạng thái mức dùng xếp theo thứ tự: có overage thì là overage; từ 95% hạn mức là critical; từ 80% là warn; còn lại là normal. Cùng một hàm dùng cho trang billing nền tảng và tab billing của workspace. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/BillingMath.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| RULE-PLATFORM-10 | Không gỡ hoặc hạ vai trò MANAGER cuối cùng của một workspace từ phía platform; hệ thống trả 409 last-manager. | `services/auth-service/src/main/java/com/kaorisystem/auth/service/WorkspaceMemberService.java` (đã gỡ, xem commit `20003d49d6e3`) |
-| RULE-PLATFORM-11 | Phiên bản chính sách đã phát hành chỉ ghi thêm; sửa nội dung là phát hành phiên bản mới. | `docs/source/pages/spec/SRS-CONSENT.md` |
+| RULE-PLATFORM-01 | Mọi route `/api/v1/platform/*` dùng bộ trích `PlatformAuth`, kiểm theo thứ tự: token và phiên hợp lệ; đã đồng ý bản chính sách hiện hành (khác thì 403 `POLICY.CONSENT_REQUIRED`); token là của nhân viên Kaori (khác thì 403 `AUTH.WRONG_PORTAL`); phiên đã qua MFA (khác thì 403 `AUTH.MFA_REQUIRED`); rồi handler kiểm vai (khác thì 403 `AUTH.PERMISSION_DENIED`). | `backend/crates/kaori-auth/src/extract.rs` |
+| RULE-PLATFORM-02 | Token lời mời và đặt lại mật khẩu chỉ trả cho người phát đúng một lần; hệ thống chỉ lưu băm nên không xem lại được. Phản hồi chứa token không được lưu vào kho chống gửi trùng: gửi lại cùng `Idempotency-Key` nhận 409 `IDEMPOTENCY.ALREADY_DONE`. | `backend/crates/kaori-auth/src/invitation.rs` |
+| RULE-PLATFORM-04 | Workspace và pháp nhân có ba trạng thái `active`, `suspended`, `closed`; đóng không xoá dữ liệu (route đổi trạng thái chưa có, T-02, T-20). Workspace không còn `active` thì phiên của mọi người dùng trong đó bị cắt ở request kế tiếp (cổng phiên). Pháp nhân đổi trạng thái thì phiên bản quyền tăng: token cũ nhận `AUTH.TOKEN_STALE`; người còn quyền ở pháp nhân khác làm mới vẫn được, người hết quyền mới mất phiên (403 `AUTH.NO_ENTERPRISE_ACCESS`). | `backend/migrations/0153_core_org_identity.sql` |
+| RULE-PLATFORM-06 | Mời người dùng cần một pháp nhân đang hoạt động thuộc đúng workspace (sai trả 404 `ENTERPRISE.NOT_FOUND`). Mỗi pháp nhân tự có trụ sở tạo cùng lúc, nên luôn có ít nhất một chi nhánh. | `backend/crates/kaori-admin/src/invite.rs` |
+| RULE-PLATFORM-07 | Phiếu MFA sống 5 phút và chỉ dùng cho bước MFA. Mã sai được tính vào cùng bộ đếm khoá tạm với mật khẩu: 5 lần sai liên tiếp thì khoá 15 phút; hết hạn phiếu thì đăng nhập lại từ đầu. | `backend/crates/kaori-auth/src/service.rs` |
+| RULE-PLATFORM-08 | Thao tác trên phiên luôn lọc theo cả chủ thể lẫn mã phiên: đăng xuất chỉ thu hồi phiên của token; đổi pháp nhân chỉ sửa phiên thuộc đúng chủ thể, không tin cặp (người, phiên) do người gọi đưa. | `backend/crates/kaori-auth/src/service.rs` |
+| RULE-PLATFORM-11 | Phiên bản chính sách đã phát hành không sửa, không xoá được (trigger chặn); sửa nội dung là phát hành phiên bản mới. | `backend/migrations/0153_core_org_identity.sql` |
+| RULE-PLATFORM-12 | D9: chỉ SUPER_ADMIN thấy mọi workspace. Vai khác chạm workspace không được gán nhận 404 `WORKSPACE.NOT_FOUND`, như thể không tồn tại. ADMIN tạo workspace thì tự được gán. Khi mời, SUPER_ADMIN không nhận danh sách workspace (422 `PLATFORM.ASSIGNMENT_INVALID`); route gán hiện chưa chặn gán cho SUPER_ADMIN. D9 giữ bằng quy ước mỗi handler gọi `ensure_workspace` cộng kiểm thử `d9_*`, chưa bằng RLS. | `backend/crates/kaori-admin/src/platform.rs` |
+| RULE-PLATFORM-13 | D10: nhân viên chỉ phát token đặt lại mật khẩu cho tài khoản đang hoạt động và đã bật MFA. Nhận token xong thì mọi phiên cũ kết thúc và không đăng nhập luôn, nên người cầm token vẫn cần mã MFA trên điện thoại của chủ tài khoản. | `backend/crates/kaori-admin/src/platform.rs` |
+| RULE-PLATFORM-14 | Lệnh tạo SUPER_ADMIN đầu tiên chỉ chạy khi chưa có SUPER_ADMIN đang hoạt động; hai lần chạy đồng thời xếp hàng bằng khoá advisory. Token chỉ in ra terminal, chạy như việc trên máy chủ phải dùng `--token-file` để token không lọt vào log. | `backend/crates/kaori-admin/src/lib.rs` |
+| RULE-PLATFORM-15 | Các văn bản bắt buộc phải phát hành trong MỘT request: phát hành lần lượt thì sau văn bản đầu, chính người phát hành thành "chưa đồng ý" và bị chặn. | `backend/crates/kaori-admin/src/platform.rs` |
+| RULE-PLATFORM-16 | Trang hàng đợi chỉ cho SUPER_ADMIN vì chứa việc của mọi tenant; không trả nội dung việc, lý do lỗi chỉ gồm mã lỗi và `error_id`. Giao lại hay bỏ một việc ghi kiểm toán (tenant, loại việc, số lần thử) trong cùng giao dịch với thao tác. | `backend/crates/kaori-admin/src/queue.rs` |
+| RULE-PLATFORM-17 | Thao tác của nhân viên lên một người dùng (đặt lại mật khẩu, phát lại lời mời) ghi một dòng nhật ký cho mỗi pháp nhân người đó có quyền, để quản lý doanh nghiệp đọc được; đọc danh sách pháp nhân của khách cũng để lại dấu vết. | `backend/crates/kaori-admin/src/platform.rs` |
 ## 6. Dữ liệu
 
-| Bảng | Số cột | RLS | Khoá chính | Tham chiếu tới |
-|---|---|---|---|---|
-| `workspaces` | 6 | Không | workspace_id | `subscription_plans` |
-| `workspace_keys` | 6 | Không | key_id | `workspaces` |
-| `workspace_audit_log` | 10 | Không | event_id | `workspaces` |
-| `platform_admins` | 14 | Không | admin_id | — |
-| `platform_admin_password_resets` | 6 | Không | token_id | `platform_admins` |
-| `platform_admin_audit_log` | 10 | Không | event_id | `platform_admins` |
-| `admin_sessions` | 9 | Không | session_id | `platform_admins` |
-| `mfa_challenges` | 9 | Không | challenge_id | `platform_admins` |
-| `subscription_plans` | 5 | Không | plan_code | — |
-| `enterprise_monthly_billing` | 11 | Có | billing_id | `enterprises` |
-| `platform_ai_config` | 9 | Không | config_key | — |
-```mermaid
-erDiagram
-    platform_admins ||--o{ admin_sessions : ""
-    enterprises ||--o{ enterprise_monthly_billing : ""
-    platform_admins ||--o{ mfa_challenges : ""
-    platform_admins ||--o{ platform_admin_audit_log : ""
-    platform_admins ||--o{ platform_admin_password_resets : ""
-    workspaces ||--o{ workspace_audit_log : ""
-    workspaces ||--o{ workspace_keys : ""
-    subscription_plans ||--o{ workspaces : ""
-```
+_Chưa có dữ liệu._
+
 Chi tiết từng cột: [ENT-PLATFORM](ENT-PLATFORM.md).
 
 ## 7. Use case
 
 | Mã | Use case | Tác nhân | Mục tiêu | Yêu cầu |
 |---|---|---|---|---|
-| UC-PLATFORM-01 | Đăng nhập cổng platform | SUPER_ADMIN, ADMIN, SUPPORT | Vào được cổng /platform với một phiên có thể thu hồi | FR-PLATFORM-001, FR-PLATFORM-002, FR-PLATFORM-008 |
-| UC-PLATFORM-02 | Bật MFA cho tài khoản admin | SUPER_ADMIN, ADMIN, SUPPORT | Tài khoản của mình yêu cầu mã TOTP ở các lần đăng nhập sau | FR-PLATFORM-003, FR-PLATFORM-004, FR-PLATFORM-023 |
-| UC-PLATFORM-03 | Tạo workspace và cấp activation key | SUPER_ADMIN, ADMIN | Khách hàng mới có workspace và một key để tự kích hoạt | FR-PLATFORM-009, FR-PLATFORM-012, FR-PLATFORM-013 |
-| UC-PLATFORM-04 | Cập nhật hoặc ngừng workspace | SUPER_ADMIN, ADMIN | Thông tin và trạng thái workspace khớp với hợp đồng hiện tại của khách hàng | FR-PLATFORM-010 |
-| UC-PLATFORM-05 | Quản lý thành viên workspace | SUPER_ADMIN, ADMIN | Hỗ trợ khách hàng thêm hoặc gỡ người dùng khi họ không tự làm được | FR-PLATFORM-011, FR-PLATFORM-013 |
-| UC-PLATFORM-06 | Mời và quản lý platform admin | SUPER_ADMIN | Đúng người trong đội Kaori có tài khoản admin với đúng vai trò | FR-PLATFORM-015, FR-PLATFORM-016 |
-| UC-PLATFORM-07 | Theo dõi quota và xuất billing | SUPER_ADMIN, ADMIN, SUPPORT | Biết doanh nghiệp nào sắp chạm hoặc đã vượt hạn mức và có số liệu để tính phí | FR-PLATFORM-014, FR-PLATFORM-017, FR-PLATFORM-018, FR-PLATFORM-019 |
-| UC-PLATFORM-08 | Thu hồi phiên đăng nhập | SUPER_ADMIN, ADMIN, SUPPORT | Chấm dứt phiên trên thiết bị không còn dùng hoặc đáng ngờ | FR-PLATFORM-005, FR-PLATFORM-006 |
-| UC-PLATFORM-09 | Tinh chỉnh tham số AI | SUPER_ADMIN, ADMIN | Đổi một ngưỡng AI dùng chung mà không phải triển khai lại | FR-PLATFORM-022 |
+| UC-PLATFORM-01 | Đăng nhập cổng nền tảng | SUPER_ADMIN, ADMIN, SUPPORT, CSM | Vào cổng quản trị với một phiên đã qua MFA | FR-PLATFORM-001, FR-PLATFORM-002, FR-PLATFORM-004 |
+| UC-PLATFORM-02 | Bật MFA cho tài khoản nhân viên | SUPER_ADMIN, ADMIN, SUPPORT, CSM | Dùng được cổng quản trị | FR-PLATFORM-003, FR-PLATFORM-004 |
+| UC-PLATFORM-03 | Dựng cơ cấu doanh nghiệp | SUPER_ADMIN, ADMIN | Khách mới có workspace, pháp nhân, chi nhánh và phòng ban sẵn sàng trước khi mời người quản lý (D13) | FR-PLATFORM-009, FR-PLATFORM-030, FR-PLATFORM-031 |
+| UC-PLATFORM-04 | Đình chỉ hoặc đóng workspace | SUPER_ADMIN, ADMIN | Trạng thái workspace khớp với hợp đồng hiện tại của khách | FR-PLATFORM-010 |
+| UC-PLATFORM-05 | Mời người quản lý đầu tiên | SUPER_ADMIN, ADMIN, CSM | Pháp nhân có người quản lý đầu tiên để tự mời đội của mình (D21) | FR-PLATFORM-011, FR-PLATFORM-035 |
+| UC-PLATFORM-06 | Mời và gán nhân viên Kaori | SUPER_ADMIN | Đúng người trong đội Kaori có tài khoản với đúng vai và đúng workspace | FR-PLATFORM-015, FR-PLATFORM-016, FR-PLATFORM-029 |
+| UC-PLATFORM-08 | Thu hồi phiên đăng nhập | SUPER_ADMIN, ADMIN, SUPPORT, CSM | Chấm dứt phiên trên thiết bị không còn dùng hoặc đáng ngờ | FR-PLATFORM-005 |
+| UC-PLATFORM-10 | Tạo SUPER_ADMIN đầu tiên | Người vận hành, SUPER_ADMIN đầu tiên | Hệ thống trống có người quản trị đầu tiên | FR-PLATFORM-028 |
+| UC-PLATFORM-11 | Phát hành phiên bản chính sách | SUPER_ADMIN | Văn bản bắt buộc mới có hiệu lực và mọi tài khoản đồng ý lại khi cần | FR-PLATFORM-026, FR-PLATFORM-037 |
+| UC-PLATFORM-12 | Đặt lại mật khẩu cho người dùng | SUPER_ADMIN, ADMIN, SUPPORT | Người dùng quên mật khẩu lấy lại được tài khoản khi chưa có kênh thư | FR-PLATFORM-034, FR-PLATFORM-033, FR-PLATFORM-042 |
+| UC-PLATFORM-13 | Xử lý hàng đợi việc lỗi | SUPER_ADMIN | Không việc nền nào bị bỏ quên trong hàng đợi lỗi | FR-PLATFORM-038 |
 Luồng chi tiết của từng use case: [PRD-PLATFORM](PRD-PLATFORM.md).
 
 ## 8. Bản đồ màn hình
 
-```mermaid
-flowchart LR
-    n0["Bảng điều khiển nền tảng"]
-    n1["Danh sách platform admin"]
-    n2["Chi tiết platform admin"]
-    n3["Đặt lại mật khẩu admin"]
-    n4["Mời platform admin"]
-    n5["Billing của một doanh nghiệp"]
-    n6["Xuất CSV billing"]
-    n7["Tổng quan billing"]
-    n8["Hạn mức theo doanh nghiệp"]
-    n9["Tinh chỉnh AI"]
-    n10["Đăng nhập platform"]
-    n11["Xác minh MFA khi đăng nhập"]
-    n12["Thiết lập MFA"]
-    n13["Phiên đăng nhập"]
-    n14["Danh sách workspace"]
-    n15["Tổng quan workspace"]
-    n16["Nhật ký audit của workspace"]
-    n17["Billing của workspace"]
-    n18["Sửa workspace"]
-    n19["Activation key của workspace"]
-    n20["Thành viên workspace"]
-    n21["Tạo workspace"]
-    n0 --> n1
-    n1 --> n2
-    n2 --> n3
-    n1 --> n4
-    n0 --> n5
-    n0 --> n6
-    n0 --> n7
-    n0 --> n8
-    n0 --> n9
-    n0 --> n10
-    n10 --> n11
-    n0 --> n12
-    n0 --> n13
-    n0 --> n14
-    n14 --> n15
-    n15 --> n16
-    n15 --> n17
-    n15 --> n18
-    n15 --> n19
-    n15 --> n20
-    n14 --> n21
-```
-| Mã | Địa chỉ | Màn hình | Tác nhân | Hiện trạng | Số API |
-|---|---|---|---|---|---|
-| SRD-PLATFORM-1 | `/platform/login` | Đăng nhập platform | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-2 | `/platform/login/mfa` | Xác minh MFA khi đăng nhập | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-3 | `/platform` | Bảng điều khiển nền tảng | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-4 | `/platform/workspaces` | Danh sách workspace | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-5 | `/platform/workspaces/new` | Tạo workspace | SUPER_ADMIN | Đã nối API | 1 |
-| SRD-PLATFORM-6 | `/platform/workspaces/[id]` | Tổng quan workspace | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-7 | `/platform/workspaces/[id]/edit` | Sửa workspace | SUPER_ADMIN, ADMIN | Đã nối API | 3 |
-| SRD-PLATFORM-8 | `/platform/workspaces/[id]/members` | Thành viên workspace | SUPER_ADMIN, ADMIN | Đã nối API | 3 |
-| SRD-PLATFORM-9 | `/platform/workspaces/[id]/keys` | Activation key của workspace | SUPER_ADMIN, ADMIN | Đã nối API | 3 |
-| SRD-PLATFORM-10 | `/platform/workspaces/[id]/billing` | Billing của workspace | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-11 | `/platform/workspaces/[id]/audit` | Nhật ký audit của workspace | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-12 | `/platform/admins` | Danh sách platform admin | SUPER_ADMIN | Đã nối API | 1 |
-| SRD-PLATFORM-13 | `/platform/admins/invite` | Mời platform admin | SUPER_ADMIN | Đã nối API | 1 |
-| SRD-PLATFORM-14 | `/platform/admins/[id]` | Chi tiết platform admin | SUPER_ADMIN | Đã nối API | 2 |
-| SRD-PLATFORM-15 | `/platform/admins/[id]/reset-password` | Đặt lại mật khẩu admin | SUPER_ADMIN | Đã nối API | 2 |
-| SRD-PLATFORM-16 | `/platform/billing/overview` | Tổng quan billing | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-17 | `/platform/billing/quota` | Hạn mức theo doanh nghiệp | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-18 | `/platform/billing/enterprises/[id]` | Billing của một doanh nghiệp | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-19 | `/platform/billing/export` | Xuất CSV billing | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 1 |
-| SRD-PLATFORM-20 | `/platform/security/mfa` | Thiết lập MFA | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 2 |
-| SRD-PLATFORM-21 | `/platform/security/sessions` | Phiên đăng nhập | SUPER_ADMIN, ADMIN, SUPPORT | Đã nối API | 3 |
-| SRD-PLATFORM-22 | `/platform/llm-config` | Tinh chỉnh AI | SUPER_ADMIN, ADMIN | Đã nối API | 2 |
+_Chưa có màn hình._
+_Chưa có dữ liệu._
 ## 9. Khoảng trống và giải pháp
 
 Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm giải pháp đề xuất và lát cắt sẽ làm. Sổ đầy đủ: [GAPS](GAPS.md).
@@ -252,11 +182,6 @@ Những chỗ phân hệ còn thiếu so với yêu cầu, mỗi chỗ kèm gi�
 _Chưa ghi nhận khoảng trống nào cho phạm vi này._
 ## 10. Câu hỏi mở
 
-- Tài liệu BA yêu cầu bắt buộc MFA với SUPER_ADMIN, nhưng mã nguồn chỉ hỏi MFA khi admin đã tự bật. Có chặn đăng nhập của SUPER_ADMIN chưa bật MFA không, và từ khi nào?
-- Admin được mời hoặc được reset nhận email có liên kết /reset-password?token=...&platform=1, nhưng không có endpoint nào tiêu thụ token trong platform_admin_password_resets. Admin mới đặt mật khẩu bằng cách nào?
-- Gateway và SecurityConfig cho cả ba vai trò SUPER_ADMIN, ADMIN, SUPPORT gọi mọi API /api/v1/platform/**, trong khi ghi chú trong mã nguồn nói SUPPORT chỉ đọc và quản lý admin chỉ dành cho SUPER_ADMIN. Ma trận quyền chính thức theo vai trò là gì?
-- Sửa platform admin không có kiểm tra tự vô hiệu hoá chính mình hay hạ vai trò SUPER_ADMIN cuối cùng. Có cần ràng buộc tương tự quy tắc MANAGER cuối cùng không?
-- Workspace tạo không có ngành thì không có bản ghi doanh nghiệp, nên activation key của nó không kích hoạt được. Ngành có nên là trường bắt buộc khi tạo workspace?
-- workspace_audit_log lấy email người thực hiện từ header X-User-Email, nhưng gateway không sinh header này. Người thực hiện cần được ghi nhận bằng thông tin nào?
-- Vai trò CSM có trong tài liệu BA và danh mục màn hình nhưng không có trong mã nguồn. CSM có phải một vai trò platform riêng không?
-- Đăng xuất trên giao diện /platform chỉ xoá token ở trình duyệt, không gọi POST /auth/logout nên phiên trong admin_sessions vẫn sống tới khi hết hạn idle. Có cần thu hồi phiên ngay khi đăng xuất không?
+- Nhân viên Kaori quên mật khẩu (còn điện thoại): route đặt lại mật khẩu chỉ nhận người dùng doanh nghiệp, còn phát lại lời mời không dùng được vì tài khoản đã active. Làm theo cách nào?
+- Đóng workspace thì email người dùng bị giữ mãi và chưa có đường xoá dữ liệu theo Nghị định 13 (BASE 12.6 E). Cần quyết định riêng trước khách production: giữ bao lâu, ai yêu cầu xoá?
+- T-17: thêm route xuất bằng chứng đồng ý cho nhân viên Kaori (`/api/v1/platform/users/{user}/policy-consents`) vào BASE 12.2, hay nhân viên dùng chung route phía doanh nghiệp?

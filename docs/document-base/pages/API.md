@@ -2,11 +2,11 @@
 code: API
 title: "Danh mục API"
 doc_type: registry
-version: 0.3.0
+version: 0.4.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-11-24
 source: docs/source/pages/contracts/API.md
-hash: sha256:26c7892f9d10179617a54ff498bd91a6babcbed47b72aef76f0611839c013cfa
+hash: sha256:0bf08aac08e9a34d24be9ab877f2ef082946eaa8e7f0477a7e8be2ae83b63ee9
 ---
 
 # Danh mục API
@@ -24,8 +24,8 @@ Quy ước chung: đường dẫn gốc `/api/v1`; xác thực bằng JWT trong 
 
 | Mã | Tài liệu | Phiên bản | Trạng thái |
 |---|---|---|---|
-| [API-IDENTITY](API-IDENTITY.md) | API: Định danh và truy cập | 0.1.0 | Đang duyệt |
-| [API-ORG](API-ORG.md) | API: Tổ chức doanh nghiệp | 0.1.0 | Đang duyệt |
+| [API-IDENTITY](API-IDENTITY.md) | API: Định danh và truy cập | 0.2.0 | Đang duyệt |
+| [API-ORG](API-ORG.md) | API: Tổ chức doanh nghiệp | 0.2.0 | Đang duyệt |
 | [API-DATA](API-DATA.md) | API: Dữ liệu và pipeline | 0.1.0 | Đang duyệt |
 | [API-ANALYSIS](API-ANALYSIS.md) | API: Phân tích và insight | 0.1.0 | Đang duyệt |
 | [API-AI](API-AI.md) | API: Trợ lý AI và cửa LLM | 0.1.0 | Đang duyệt |
@@ -34,7 +34,7 @@ Quy ước chung: đường dẫn gốc `/api/v1`; xác thực bằng JWT trong 
 | [API-DECISION](API-DECISION.md) | API: Quyết định, rủi ro, chiến lược và báo cáo | 0.1.0 | Đang duyệt |
 | [API-CUSTOMER](API-CUSTOMER.md) | API: Khách hàng và đối tác | 0.1.0 | Đang duyệt |
 | [API-COMPLIANCE](API-COMPLIANCE.md) | API: Tuân thủ và kiểm toán | 0.1.0 | Đang duyệt |
-| [API-PLATFORM](API-PLATFORM.md) | API: Quản trị nền tảng | 0.1.0 | Đang duyệt |
+| [API-PLATFORM](API-PLATFORM.md) | API: Quản trị nền tảng | 0.2.0 | Đang duyệt |
 ## Nhóm API chưa gán phân hệ
 
 | Nhóm API chưa gán phân hệ | Số endpoint |
@@ -45,11 +45,15 @@ Quy ước chung: đường dẫn gốc `/api/v1`; xác thực bằng JWT trong 
 | `Agent Studio Builder` | 1 |
 | `Agents` | 2 |
 | `CDFL Planner` | 1 |
+| `Corporate Tree` | 11 |
+| `Enterprise Users` | 2 |
 | `Health` | 1 |
 | `Industry Compare (RAG)` | 1 |
 | `Observability` | 6 |
 | `Process Mining` | 9 |
 | `ROI Billing` | 7 |
+| `Role Templates` | 2 |
+| `SSO` | 3 |
 | `Strategy & AI` | 3 |
 | `Workflow` | 1 |
 :::warning Chưa có trong sổ

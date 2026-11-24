@@ -2,11 +2,11 @@
 code: RTM
 title: "Ma trận truy vết yêu cầu"
 doc_type: test
-version: 0.4.0
+version: 0.5.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-11-24
 source: docs/source/pages/test/RTM.md
-hash: sha256:a139f37c43a559a600273e84c02e2703abae7b9327d5a6c699e5c3ae6b4f1f3e
+hash: sha256:436e4f54017f52b17012f3b068f7cd76475d16f6e1651613095778540deb2644
 ---
 
 # Ma trận truy vết yêu cầu
@@ -67,67 +67,84 @@ Mỗi yêu cầu nghiệp vụ, phi chức năng và ràng buộc được nối
 
 | Yêu cầu | Tính năng | Hiện trạng | Use case | Màn hình | Số ca kiểm thử |
 |---|---|---|---|---|---|
-| FR-IDENTITY-001 | Đăng nhập bằng email và mật khẩu | Đã có | UC-IDENTITY-01 | `/login` | 6 |
-| FR-IDENTITY-002 | Khoá tạm khi đăng nhập sai | Đã có | UC-IDENTITY-01 | `/login` | 6 |
-| FR-IDENTITY-003 | Cấp JWT có thời hạn (EdDSA, BASE D5) | Đã có | UC-IDENTITY-01 | `/login` | 6 |
-| FR-IDENTITY-004 | Làm mới token có xoay vòng | Đã có | UC-IDENTITY-05 | `/login` | 4 |
-| FR-IDENTITY-005 | Đăng xuất thu hồi token | Đã có | UC-IDENTITY-05 | `/login` | 4 |
-| FR-IDENTITY-006 | Yêu cầu đặt lại mật khẩu | Chưa có | UC-IDENTITY-03 | `/forgot-password`<br>`/reset-password` | 5 |
-| FR-IDENTITY-007 | Đặt lại mật khẩu bằng token | Đã có | UC-IDENTITY-03 | `/forgot-password`<br>`/reset-password` | 5 |
-| FR-IDENTITY-008 | Đổi mật khẩu khi đang đăng nhập | Chưa có | UC-IDENTITY-07 | — | 4 |
-| FR-IDENTITY-009 | Bắt buộc đổi mật khẩu lần đầu | Một phần | UC-IDENTITY-01, UC-IDENTITY-07 | `/login` | 10 |
-| FR-IDENTITY-010 | Kích hoạt workspace bằng activation key | Chưa có | UC-IDENTITY-04 | `/register` | 4 |
-| FR-IDENTITY-011 | Đăng nhập SSO qua Google | Đã có | UC-IDENTITY-02 | `/login`<br>`/sso-callback` | 6 |
-| FR-IDENTITY-012 | SSO chỉ cho người đã được mời | Đã có | UC-IDENTITY-02 | `/login`<br>`/sso-callback` | 6 |
-| FR-IDENTITY-013 | Đăng nhập SSO qua Microsoft | Một phần | UC-IDENTITY-02 | `/login`<br>`/sso-callback` | 6 |
-| FR-IDENTITY-014 | Gateway kiểm tra JWT mọi request | Đã có | UC-IDENTITY-05 | `/login` | 4 |
-| FR-IDENTITY-015 | Chuyển danh tính qua header tin cậy | Chưa có | UC-IDENTITY-05 | `/login` | 4 |
+| FR-IDENTITY-001 | Đăng nhập bằng email và mật khẩu | Một phần | UC-IDENTITY-01 | — | 6 |
+| FR-IDENTITY-002 | Khoá tạm khi đăng nhập sai | Đã có | UC-IDENTITY-01, UC-IDENTITY-10 | — | 11 |
+| FR-IDENTITY-003 | Cấp JWT có thời hạn (EdDSA) | Đã có | UC-IDENTITY-01 | — | 6 |
+| FR-IDENTITY-004 | Làm mới token có xoay vòng | Một phần | UC-IDENTITY-05 | — | 7 |
+| FR-IDENTITY-005 | Đăng xuất thu hồi phiên | Một phần | UC-IDENTITY-05 | — | 7 |
+| FR-IDENTITY-006 | Yêu cầu đặt lại mật khẩu | Chưa có | UC-IDENTITY-03 | — | 6 |
+| FR-IDENTITY-007 | Đặt lại mật khẩu bằng token | Một phần | UC-IDENTITY-03 | — | 6 |
+| FR-IDENTITY-008 | Đổi mật khẩu khi đang đăng nhập | Chưa có | UC-IDENTITY-07 | — | 3 |
+| FR-IDENTITY-009 | Đặt mật khẩu lần đầu khi nhận lời mời | Một phần | UC-IDENTITY-04 | — | 6 |
+| FR-IDENTITY-010 | Kích hoạt workspace bằng activation key | Hoãn | **chưa có use case** | — | — |
+| FR-IDENTITY-011 | Đăng nhập SSO qua Google | Hoãn | **chưa có use case** | — | — |
+| FR-IDENTITY-012 | SSO chỉ cho người đã được mời | Hoãn | **chưa có use case** | — | — |
+| FR-IDENTITY-013 | Đăng nhập SSO qua Microsoft | Hoãn | **chưa có use case** | — | — |
+| FR-IDENTITY-014 | Kiểm token và phiên mỗi request | Đã có | **chưa có use case** | — | — |
+| FR-IDENTITY-015 | Danh tính chỉ lấy từ token đã kiểm | Đã có | **chưa có use case** | — | — |
 | FR-IDENTITY-016 | Lỗi xác thực theo RFC 7807 | Đã có | **chưa có use case** | — | — |
-| FR-IDENTITY-017 | RBAC bốn vai trò doanh nghiệp | Đã có | UC-IDENTITY-06 | `/p2/authz/rbac` | 7 |
-| FR-IDENTITY-018 | Màn hình quản lý vai trò thành viên | Đã có | UC-IDENTITY-06 | `/p2/authz/rbac` | 7 |
-| FR-IDENTITY-019 | MFA TOTP cho người dùng doanh nghiệp | Một phần | **chưa có use case** | — | — |
-| FR-IDENTITY-020 | Xoay khoá mã hoá trường dữ liệu | Một phần | **chưa có use case** | — | — |
-| FR-IDENTITY-021 | Vai trò chức năng theo phòng ban | Đã có | **chưa có use case** | — | — |
-| FR-IDENTITY-022 | ABAC và mô phỏng chính sách | Chưa có | **chưa có use case** | — | — |
-| FR-IDENTITY-023 | Vai trò tuỳ chỉnh | Chưa có | **chưa có use case** | — | — |
+| FR-IDENTITY-017 | RBAC bốn vai trò doanh nghiệp | Đã có | UC-IDENTITY-06 | — | 4 |
+| FR-IDENTITY-018 | Màn hình quản lý vai trò thành viên | Một phần | UC-IDENTITY-06 | — | 4 |
+| FR-IDENTITY-019 | MFA TOTP cho người dùng doanh nghiệp | Một phần | UC-IDENTITY-10 | — | 5 |
+| FR-IDENTITY-020 | Xoay khoá mã hoá trường dữ liệu | Hoãn | **chưa có use case** | — | — |
+| FR-IDENTITY-021 | Vai trò chức năng theo phòng ban | Hoãn | **chưa có use case** | — | — |
+| FR-IDENTITY-022 | ABAC và mô phỏng chính sách | Hoãn | **chưa có use case** | — | — |
+| FR-IDENTITY-023 | Vai trò tuỳ chỉnh | Hoãn | **chưa có use case** | — | — |
 | FR-IDENTITY-024 | Nhật ký sự kiện phân quyền | Chưa có | **chưa có use case** | — | — |
-| FR-IDENTITY-025 | Permission Claims trong JWT | Chưa có | **chưa có use case** | — | — |
-| FR-IDENTITY-026 | Đồng ý chính sách khi đăng ký | Chưa có | UC-IDENTITY-08 | `/register` | 4 |
-| FR-IDENTITY-027 | Đồng ý ở lần đăng nhập đầu | Chưa có | UC-IDENTITY-09 | `/login` | 4 |
-| FR-IDENTITY-028 | Chặn tài khoản chưa đồng ý | Chưa có | UC-IDENTITY-09 | `/login` | 4 |
-| FR-IDENTITY-029 | Đồng ý lại khi chính sách đổi | Chưa có | UC-IDENTITY-09 | `/login` | 4 |
-| FR-IDENTITY-030 | Lưu bằng chứng đồng ý | Chưa có | UC-IDENTITY-08, UC-IDENTITY-09 | `/login`<br>`/register` | 8 |
+| FR-IDENTITY-025 | Quyền đi trong token theo pháp nhân | Đã có | **chưa có use case** | — | — |
+| FR-IDENTITY-026 | Đồng ý chính sách khi nhận lời mời | Một phần | UC-IDENTITY-04, UC-IDENTITY-08 | — | 10 |
+| FR-IDENTITY-027 | Đồng ý ở lần đăng nhập đầu | Một phần | UC-IDENTITY-09 | — | 5 |
+| FR-IDENTITY-028 | Chặn tài khoản chưa đồng ý | Đã có | UC-IDENTITY-09 | — | 5 |
+| FR-IDENTITY-029 | Đồng ý lại khi chính sách đổi | Đã có | UC-IDENTITY-09 | — | 5 |
+| FR-IDENTITY-030 | Lưu bằng chứng đồng ý | Đã có | UC-IDENTITY-08, UC-IDENTITY-09 | — | 9 |
 | FR-IDENTITY-031 | Rút lại sự đồng ý | Chưa có | **chưa có use case** | — | — |
-| FR-IDENTITY-032 | Xem toàn văn chính sách công khai | Chưa có | UC-IDENTITY-08 | `/register` | 4 |
+| FR-IDENTITY-032 | Xem toàn văn chính sách công khai | Một phần | UC-IDENTITY-08 | — | 4 |
+| FR-IDENTITY-033 | Đổi pháp nhân làm việc | Một phần | UC-IDENTITY-11 | — | 3 |
+| FR-IDENTITY-034 | Xem hồ sơ và quyền của mình | Một phần | UC-IDENTITY-11 | — | 3 |
+| FR-IDENTITY-035 | Sửa hồ sơ của mình | Chưa có | **chưa có use case** | — | — |
+| FR-IDENTITY-036 | Xem và thu hồi phiên của mình | Chưa có | **chưa có use case** | — | — |
+| FR-IDENTITY-037 | Refresh token trong cookie | Chưa có | UC-IDENTITY-05 | — | 7 |
+| FR-IDENTITY-038 | Bắt buộc bật MFA lần đầu | Chưa có | UC-IDENTITY-10 | — | 5 |
+| FR-IDENTITY-039 | Đổi quyền có hiệu lực ngay | Đã có | UC-IDENTITY-05 | — | 7 |
+| FR-IDENTITY-040 | Giới hạn tần suất route xác thực | Đã có | UC-IDENTITY-01 | — | 6 |
+| FR-IDENTITY-041 | Ghi nhật ký xác thực | Đã có | **chưa có use case** | — | — |
+| FR-IDENTITY-042 | Ghi kiểm toán lần bị từ chối quyền | Chưa có | **chưa có use case** | — | — |
+| FR-IDENTITY-043 | Route xác thực theo origin của cổng | Chưa có | **chưa có use case** | — | — |
 
 ### ORG · Tổ chức doanh nghiệp
 
 | Yêu cầu | Tính năng | Hiện trạng | Use case | Màn hình | Số ca kiểm thử |
 |---|---|---|---|---|---|
-| FR-ORG-001 | Xem cây tổ chức nhiều cấp | Đã có | UC-ORG-01 | `/p2/departments/[deptId]/workflows`<br>`/p2/org-tree` | 4 |
-| FR-ORG-002 | Quản lý tập đoàn | Một phần | **chưa có use case** | — | — |
-| FR-ORG-003 | Quản lý mảng kinh doanh | Một phần | **chưa có use case** | — | — |
-| FR-ORG-004 | Chuyển doanh nghiệp sang nút cha khác | Đã có | UC-ORG-02 | `/p2/org-tree` | 6 |
-| FR-ORG-005 | Xem chi nhánh và phòng ban | Đã có | UC-ORG-01 | `/p2/departments/[deptId]/workflows`<br>`/p2/org-tree` | 4 |
-| FR-ORG-006 | Quản lý chi nhánh | Chưa có | **chưa có use case** | — | — |
-| FR-ORG-007 | Liệt kê phòng ban | Đã có | UC-ORG-03 | `/p2/departments` | 4 |
-| FR-ORG-008 | Tạo phòng ban | Đã có | UC-ORG-03 | `/p2/departments` | 4 |
-| FR-ORG-009 | Sửa và ngừng phòng ban | Chưa có | **chưa có use case** | — | — |
-| FR-ORG-010 | Liệt kê người dùng doanh nghiệp | Đã có | UC-ORG-05 | `/p2/users/manager` | 6 |
-| FR-ORG-011 | Mời người dùng qua email | Một phần | UC-ORG-04 | `/p2/users/invite` | 6 |
-| FR-ORG-012 | Đổi vai trò và trạng thái | Một phần | UC-ORG-05 | `/p2/users/manager` | 6 |
-| FR-ORG-013 | Xoá mềm người dùng | Chưa có | UC-ORG-05 | `/p2/users/manager` | 6 |
+| FR-ORG-001 | Xem cơ cấu pháp nhân | Một phần | UC-ORG-01 | — | 3 |
+| FR-ORG-002 | Quản lý tập đoàn | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-003 | Quản lý mảng kinh doanh | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-004 | Chuyển pháp nhân sang nút cha khác | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-005 | Xem chi nhánh và phòng ban | Chưa có | UC-ORG-01 | — | 3 |
+| FR-ORG-006 | Quản lý chi nhánh | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-008 | Tạo phòng ban | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-009 | Sửa và ngừng phòng ban | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-010 | Liệt kê người dùng doanh nghiệp | Một phần | UC-ORG-09 | — | 4 |
+| FR-ORG-011 | Mời người dùng | Một phần | UC-ORG-04, UC-ORG-10 | — | 14 |
+| FR-ORG-012 | Đổi vai trò người dùng | Chưa có | UC-ORG-05 | — | 7 |
+| FR-ORG-013 | Vô hiệu hoá và kích hoạt lại tài khoản | Chưa có | **chưa có use case** | — | — |
 | FR-ORG-014 | Trang chi tiết người dùng | Chưa có | **chưa có use case** | — | — |
-| FR-ORG-015 | Gợi ý vai trò theo phòng ban | Một phần | UC-ORG-05 | `/p2/users/manager` | 6 |
-| FR-ORG-016 | Onboard nhân viên từ CSV | Một phần | **chưa có use case** | — | — |
-| FR-ORG-017 | Xem và sửa cài đặt doanh nghiệp | Chưa có | UC-ORG-07 | `/p2/settings` | 5 |
-| FR-ORG-018 | Thương hiệu doanh nghiệp | Chưa có | UC-ORG-07 | `/p2/settings` | 5 |
-| FR-ORG-019 | Mẫu email theo thương hiệu | Chưa có | **chưa có use case** | — | — |
-| FR-ORG-020 | Xem gói cước và mức dùng | Chưa có | UC-ORG-08 | `/p2/subscription/quota-screen`<br>`/p2/subscription/upgrade` | 6 |
-| FR-ORG-021 | Gửi yêu cầu nâng cấp gói | Chưa có | UC-ORG-08 | `/p2/subscription/quota-screen`<br>`/p2/subscription/upgrade` | 6 |
-| FR-ORG-022 | Danh mục mẫu ngành | Đã có | UC-ORG-06 | `/p2/onboarding/bootstrap-preview` | 6 |
-| FR-ORG-023 | Khởi tạo tổ chức theo ngành | Đã có | UC-ORG-06 | `/p2/onboarding/bootstrap-preview` | 6 |
-| FR-ORG-024 | Kiểm tra trạng thái bootstrap | Một phần | UC-ORG-06 | `/p2/onboarding/bootstrap-preview` | 6 |
+| FR-ORG-015 | Gợi ý vai trò theo phòng ban | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-016 | Onboard nhân viên từ CSV | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-017 | Xem và sửa cài đặt doanh nghiệp | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-018 | Thương hiệu doanh nghiệp | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-019 | Mẫu email theo thương hiệu | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-020 | Xem gói cước và mức dùng | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-021 | Gửi yêu cầu nâng cấp gói | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-022 | Danh mục mẫu ngành | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-023 | Khởi tạo tổ chức theo ngành | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-024 | Kiểm tra trạng thái bootstrap | Hoãn | **chưa có use case** | — | — |
+| FR-ORG-025 | Thu hồi quyền ở một pháp nhân | Một phần | UC-ORG-05 | — | 7 |
+| FR-ORG-026 | Danh mục quyền theo vai | Một phần | UC-ORG-11 | — | 2 |
+| FR-ORG-027 | Tra cứu nhật ký kiểm toán doanh nghiệp | Chưa có | **chưa có use case** | — | — |
+| FR-ORG-028 | Ghi kiểm toán thao tác tổ chức | Đã có | UC-ORG-04, UC-ORG-05 | — | 18 |
+| FR-ORG-029 | Xuất bằng chứng đồng ý của người dùng | Chưa có | **chưa có use case** | — | — |
+| FR-ORG-030 | Onboarding phía doanh nghiệp | Một phần | UC-ORG-10 | — | 3 |
+| FR-ORG-031 | Giới hạn quyền theo chi nhánh, phòng ban | Một phần | UC-ORG-04 | — | 11 |
 
 ### DATA · Dữ liệu và pipeline
 
@@ -363,30 +380,45 @@ Mỗi yêu cầu nghiệp vụ, phi chức năng và ràng buộc được nối
 
 | Yêu cầu | Tính năng | Hiện trạng | Use case | Màn hình | Số ca kiểm thử |
 |---|---|---|---|---|---|
-| FR-PLATFORM-001 | Đăng nhập riêng cho platform admin | Đã có | UC-PLATFORM-01 | `/platform/login`<br>`/platform/login/mfa` | 7 |
-| FR-PLATFORM-002 | Bước hai MFA khi đăng nhập | Đã có | UC-PLATFORM-01 | `/platform/login`<br>`/platform/login/mfa` | 7 |
-| FR-PLATFORM-003 | Bật MFA TOTP cho admin | Đã có | UC-PLATFORM-02 | `/platform/security/mfa` | 5 |
-| FR-PLATFORM-004 | Bắt buộc MFA với SUPER_ADMIN | Đã có | UC-PLATFORM-02 | `/platform/security/mfa` | 5 |
-| FR-PLATFORM-005 | Xem và thu hồi phiên đăng nhập | Chưa có | UC-PLATFORM-08 | `/platform/security/sessions` | 4 |
-| FR-PLATFORM-006 | Phiên tự hết hạn | Đã có | UC-PLATFORM-08 | `/platform/security/sessions` | 4 |
-| FR-PLATFORM-007 | Làm mới token platform có xoay vòng | Đã có | **chưa có use case** | — | — |
-| FR-PLATFORM-008 | Chặn API platform theo vai trò | Đã có | UC-PLATFORM-01 | `/platform/login`<br>`/platform/login/mfa` | 7 |
-| FR-PLATFORM-009 | Tạo và liệt kê workspace | Đã có | UC-PLATFORM-03 | `/platform/workspaces/[id]`<br>`/platform/workspaces/[id]/keys`<br>`/platform/workspaces/new` | 6 |
-| FR-PLATFORM-010 | Sửa và ngừng workspace | Chưa có | UC-PLATFORM-04 | `/platform/workspaces`<br>`/platform/workspaces/[id]/edit` | 5 |
-| FR-PLATFORM-011 | Quản lý thành viên workspace | Một phần | UC-PLATFORM-05 | `/platform/workspaces/[id]/audit`<br>`/platform/workspaces/[id]/members` | 6 |
-| FR-PLATFORM-012 | Sinh và thu hồi activation key | Chưa có | UC-PLATFORM-03 | `/platform/workspaces/[id]`<br>`/platform/workspaces/[id]/keys`<br>`/platform/workspaces/new` | 6 |
-| FR-PLATFORM-013 | Nhật ký audit của workspace | Một phần | UC-PLATFORM-03, UC-PLATFORM-05 | `/platform/workspaces/[id]`<br>`/platform/workspaces/[id]/audit`<br>`/platform/workspaces/[id]/keys`<br>`/platform/workspaces/[id]/members`<br>`/platform/workspaces/new` | 12 |
-| FR-PLATFORM-014 | Billing theo từng workspace | Chưa có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
-| FR-PLATFORM-015 | Mời và quản lý platform admin | Một phần | UC-PLATFORM-06 | `/platform/admins`<br>`/platform/admins/[id]`<br>`/platform/admins/[id]/reset-password`<br>`/platform/admins/invite` | 6 |
-| FR-PLATFORM-016 | Admin đặt mật khẩu qua email | Một phần | UC-PLATFORM-06 | `/platform/admins`<br>`/platform/admins/[id]`<br>`/platform/admins/[id]/reset-password`<br>`/platform/admins/invite` | 6 |
-| FR-PLATFORM-017 | Tổng quan billing nền tảng | Chưa có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
-| FR-PLATFORM-018 | Danh sách quota theo doanh nghiệp | Chưa có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
-| FR-PLATFORM-019 | Xuất CSV billing | Chưa có | UC-PLATFORM-07 | `/platform/billing/enterprises/[id]`<br>`/platform/billing/export`<br>`/platform/billing/overview`<br>`/platform/billing/quota`<br>`/platform/workspaces/[id]/billing` | 5 |
-| FR-PLATFORM-020 | Chạy tổng hợp billing thủ công | Chưa có | **chưa có use case** | — | — |
-| FR-PLATFORM-021 | Bảng số liệu nền tảng | Chưa có | **chưa có use case** | — | — |
-| FR-PLATFORM-022 | Tinh chỉnh tham số AI | Đã có | UC-PLATFORM-09 | `/platform/llm-config` | 4 |
-| FR-PLATFORM-023 | Ghi audit hành động của admin | Đã có | UC-PLATFORM-02 | `/platform/security/mfa` | 5 |
-| FR-PLATFORM-024 | Cấu hình gói cước | Chưa có | **chưa có use case** | — | — |
-| FR-PLATFORM-025 | Theo dõi chuyển đổi pilot | Chưa có | **chưa có use case** | — | — |
-| FR-PLATFORM-026 | Phát hành phiên bản chính sách | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-001 | Đăng nhập riêng cho nhân viên Kaori | Một phần | UC-PLATFORM-01 | — | 5 |
+| FR-PLATFORM-002 | Bước hai MFA khi đăng nhập | Một phần | UC-PLATFORM-01 | — | 5 |
+| FR-PLATFORM-003 | Bật MFA TOTP cho nhân viên | Một phần | UC-PLATFORM-02 | — | 3 |
+| FR-PLATFORM-004 | Bắt buộc MFA với mọi nhân viên Kaori | Đã có | UC-PLATFORM-01, UC-PLATFORM-02 | — | 8 |
+| FR-PLATFORM-005 | Xem và thu hồi phiên đăng nhập | Chưa có | UC-PLATFORM-08 | — | 2 |
+| FR-PLATFORM-006 | Phiên tự hết hạn | Đã có | **chưa có use case** | — | — |
+| FR-PLATFORM-007 | Làm mới token có xoay vòng | Một phần | **chưa có use case** | — | — |
+| FR-PLATFORM-008 | Chặn API quản trị theo vai | Một phần | **chưa có use case** | — | — |
+| FR-PLATFORM-009 | Tạo và liệt kê workspace | Một phần | UC-PLATFORM-03 | — | 7 |
+| FR-PLATFORM-010 | Sửa, đình chỉ, đóng workspace | Chưa có | UC-PLATFORM-04 | — | 3 |
+| FR-PLATFORM-011 | Quản lý thành viên workspace | Một phần | UC-PLATFORM-05 | — | 7 |
+| FR-PLATFORM-012 | Sinh và thu hồi activation key | Hoãn | **chưa có use case** | — | — |
+| FR-PLATFORM-013 | Nhật ký kiểm toán của workspace | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-014 | Billing theo từng workspace | Hoãn | **chưa có use case** | — | — |
+| FR-PLATFORM-015 | Mời và quản lý nhân viên Kaori | Một phần | UC-PLATFORM-06 | — | 6 |
+| FR-PLATFORM-016 | Nhân viên đặt mật khẩu bằng lời mời | Một phần | UC-PLATFORM-06 | — | 6 |
+| FR-PLATFORM-017 | Tổng quan billing nền tảng | Hoãn | **chưa có use case** | — | — |
+| FR-PLATFORM-018 | Danh sách quota theo doanh nghiệp | Hoãn | **chưa có use case** | — | — |
+| FR-PLATFORM-019 | Xuất CSV billing | Hoãn | **chưa có use case** | — | — |
+| FR-PLATFORM-020 | Chạy tổng hợp billing thủ công | Hoãn | **chưa có use case** | — | — |
+| FR-PLATFORM-021 | Bảng số liệu nền tảng | Hoãn | **chưa có use case** | — | — |
+| FR-PLATFORM-022 | Tinh chỉnh tham số AI | Hoãn | **chưa có use case** | — | — |
+| FR-PLATFORM-023 | Ghi kiểm toán hành động của nhân viên | Đã có | **chưa có use case** | — | — |
+| FR-PLATFORM-024 | Cấu hình gói cước | Hoãn | **chưa có use case** | — | — |
+| FR-PLATFORM-025 | Theo dõi chuyển đổi pilot | Hoãn | **chưa có use case** | — | — |
+| FR-PLATFORM-026 | Phát hành phiên bản chính sách | Một phần | UC-PLATFORM-11 | — | 4 |
 | FR-PLATFORM-027 | Xuất bằng chứng đồng ý | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-028 | Tạo SUPER_ADMIN đầu tiên | Đã có | UC-PLATFORM-10 | — | 4 |
+| FR-PLATFORM-029 | Gán nhân viên vào workspace | Một phần | UC-PLATFORM-06 | — | 6 |
+| FR-PLATFORM-030 | Tạo và liệt kê pháp nhân | Một phần | UC-PLATFORM-03 | — | 7 |
+| FR-PLATFORM-031 | Thêm chi nhánh, phòng ban | Một phần | UC-PLATFORM-03 | — | 7 |
+| FR-PLATFORM-032 | Liệt kê chi nhánh, phòng ban | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-033 | Danh sách, chi tiết người dùng | Chưa có | UC-PLATFORM-12 | — | 6 |
+| FR-PLATFORM-034 | Đặt lại mật khẩu người dùng | Một phần | UC-PLATFORM-12 | — | 6 |
+| FR-PLATFORM-035 | Phát lại lời mời | Một phần | UC-PLATFORM-05 | — | 7 |
+| FR-PLATFORM-036 | Đặt lại MFA khi mất điện thoại | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-037 | Lịch sử phiên bản chính sách | Chưa có | UC-PLATFORM-11 | — | 4 |
+| FR-PLATFORM-038 | Hàng đợi việc nền | Một phần | UC-PLATFORM-13 | — | 3 |
+| FR-PLATFORM-039 | Phiên nhân viên ngắn hơn | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-040 | Đình chỉ pháp nhân | Chưa có | **chưa có use case** | — | — |
+| FR-PLATFORM-041 | Đặc tả API đầy đủ cho nhân viên | Đã có | **chưa có use case** | — | — |
+| FR-PLATFORM-042 | Khôi phục khi mất cả hai yếu tố | Chưa có | UC-PLATFORM-12 | — | 6 |

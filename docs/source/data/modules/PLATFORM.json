@@ -767,7 +767,7 @@
     "EX-02: Chưa nhận lời mời → 409 USER.NOT_ACTIVE",
     "EX-03: Ngoài workspace được gán → 404 USER.NOT_FOUND",
     "EX-04: Vai CSM → 403 AUTH.PERMISSION_DENIED",
-    "EX-05: Người dùng mất cả điện thoại lẫn mật khẩu → không đặt lại mật khẩu được; dùng quy trình full_reset (D19, FR-PLATFORM-042, chưa có)"
+    "EX-05: Người dùng mất cả điện thoại lẫn mật khẩu → đặt lại mật khẩu không giúp được vì vẫn cần mã MFA; dùng quy trình full_reset (D19, FR-PLATFORM-042, chưa có)"
    ],
    "requirements": [
     "FR-PLATFORM-034",

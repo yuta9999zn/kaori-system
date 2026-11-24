@@ -1,6 +1,6 @@
 {
- "source_state": "ec2cf6b582eaf85a9b4e7ab1ee7d10b6e7e0cfaeacdf569482899debc90317b6",
- "outputs": "849c4ec5ed91644197279f63787737aa0cf835f8ad6c22d0835d3453629ffd97",
+ "source_state": "d3f0f2c3dc05c2202c245dedb0d0d1fa07100aaaba16f31c24c4359e96264371",
+ "outputs": "17b93f57b8f4b40ad3f7d8e763ce4668a5ba329040e512418a0f4823a57ae71c",
  "count": 170,
  "note": "Bản HTML dựng từ nguồn; lệnh check so băm này với nguồn hiện tại."
 }

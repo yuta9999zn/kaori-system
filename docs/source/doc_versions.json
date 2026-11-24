@@ -1032,12 +1032,20 @@
     "by": "Kaori",
     "note": "BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được (gộp sau hai PR vá bảo mật)",
     "change": "CHG-0033"
+   },
+   {
+    "version": "0.8.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B7 môi trường máy lập trình: docker-compose.kaori.yml, CI compose-smoke (gộp sau B5b)",
+    "change": "CHG-0035"
    }
   ],
-  "version": "0.7.0",
+  "version": "0.8.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "d9f34dda9f6fb0b17c2a871004446fb8bed9ee423c95d1693a01bf6cd22cf718"
+  "hash": "3a56e41dbae8383fe6eb03f4f1446b8c963eab6e00879545c82594467937d83b"
  },
  "ARCH-DOCS-PROPOSAL": {
   "history": [
@@ -3928,12 +3936,20 @@
     "by": "Kaori",
     "note": "BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được (gộp sau hai PR vá bảo mật)",
     "change": "CHG-0033"
+   },
+   {
+    "version": "0.9.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE B7 môi trường máy lập trình: docker-compose.kaori.yml, CI compose-smoke (gộp sau B5b)",
+    "change": "CHG-0035"
    }
   ],
-  "version": "0.8.0",
+  "version": "0.9.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "b788bee322b8b94514ecbe16c7eb966c1a76a7a2a6f3971a784564b5b63a197a"
+  "hash": "9cbcf347a81847b7d5be9ef14a30ed6e1907980445eff25692910a97e6d0c71f"
  },
  "VR": {
   "history": [

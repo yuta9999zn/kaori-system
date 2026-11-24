@@ -14,6 +14,9 @@ Hiện có lát S0 và nền dựng module tới bước B2 (trang `BASE`):
 | `kaori-admin` | Quản trị nền tảng `/platform/*` (workspace, pháp nhân, chi nhánh, phòng ban, mời người dùng và nhân viên, gán nhân viên vào workspace, đặt lại mật khẩu, phát hành chính sách) và quản trị tổ chức `/org/*` (mời, danh sách, thu hồi quyền) |
 | `kaori-module` | Bộ dựng module (BASE mục 10): trait `Module`, sổ đăng ký `Registry` (kiểm quy ước, ghép route, đặc tả, quyền, migration), `ModuleState` không có `AdminGrant`; feature `testkit` cho kiểm thử của module |
 | `modules/sample` | Module mẫu `kaori-mod-sample`: `/sample/items` CRUD, khuôn cho `tools/new-module` |
+
+**Thêm một module nghiệp vụ:** `python tools/new_module.py <tên> --entity <số ít> --title "<tên tiếng Việt>"` (chạy ở gốc repo). Lệnh chép module mẫu, đổi tên, đăng ký vào `kaori-server` và sinh khung tài liệu; quy ước và các bước tiếp theo ở BASE mục 10.
+
 | `kaori-server` | Tiến trình: chọn bộ nối, ghép router, sổ đăng ký module (`src/modules.rs`), `GET /api/v1/org/permissions`, `GET /health`, `GET /ready`; dưới `/api/v1`: `GET /openapi.json` (công khai), `GET /platform/openapi.json` (nhân viên Kaori), route `/auth/*`, `/platform/*`, `/org/*`; lệnh `migrate`, `gen-secrets`, `bootstrap-admin`, `openapi` |
 
 ```text

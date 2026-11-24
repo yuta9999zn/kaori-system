@@ -5,10 +5,10 @@ name: backend
 on:
   push:
     branches: [main]
-    paths: ["backend/**", "docs/api-specs/kaori.openapi.json", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "docs/api-specs/kaori.openapi.json", ".github/workflows/backend.yml", "tools/new_module.py"]
   pull_request:
     branches: [main]
-    paths: ["backend/**", "docs/api-specs/kaori.openapi.json", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "docs/api-specs/kaori.openapi.json", ".github/workflows/backend.yml", "tools/new_module.py"]
 
 permissions:
   contents: read
@@ -58,3 +58,10 @@ jobs:
         # Kiểm thử cần Postgres mang `#[ignore]` để máy không có Postgres báo "bỏ qua";
         # CI có Postgres nên chạy cả chúng.
         run: cargo test --workspace --locked -- --include-ignored
+      # Tiêu chí N2 (BASE mục 10): sinh một module mới bằng `tools/new-module` rồi chạy
+      # kiểm thử sinh sẵn của nó (cách ly, phân quyền, chống gửi trùng, nhật ký, N3).
+      # Bước cuối của job: nó sửa sổ đăng ký và Cargo.lock trong bản checkout này.
+      - name: Sinh thử một module và chạy kiểm thử của nó
+        run: |
+          python3 ../tools/new_module.py gentest --entity thing --title "Module sinh thử ở CI"
+          cargo test -p kaori-mod-gentest -- --include-ignored

@@ -359,7 +359,7 @@
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "574d77b5b737e763fc1accae72fc1e6f9c9e8a66421d9df29689ad395a4fcaf5"
+   "hash": "e08226ad67bc8d26b6fe9dfe50d8ac72087b462d0050b52f62bc2b3e7f234ff4"
   },
   {
    "code": "DEPLOY-AWS",

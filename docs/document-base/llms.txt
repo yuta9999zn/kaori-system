@@ -156,7 +156,7 @@
 - [TC-COMPLIANCE · Ca kiểm thử: Tuân thủ và kiểm toán](pages/TC-COMPLIANCE.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TC-PLATFORM · Ca kiểm thử: Quản trị nền tảng](pages/TC-PLATFORM.md): Kiểm thử, v0.1.0, Đang duyệt
 - [SEC · An ninh](pages/SEC.md): An ninh, v0.5.0, Đang duyệt
-- [VERSIONS · Phiên bản ngôn ngữ, công cụ và thư viện](pages/VERSIONS.md): An ninh, v0.5.0, Đang duyệt
+- [VERSIONS · Phiên bản ngôn ngữ, công cụ và thư viện](pages/VERSIONS.md): An ninh, v0.8.0, Đang duyệt
 - [VULN · Danh mục lỗ hổng theo lớp tấn công](pages/VULN.md): An ninh, v0.2.0, Đang duyệt
 - [ROLLOUT · Kế hoạch triển khai theo vòng](pages/ROLLOUT.md): Hướng dẫn vận hành, v0.1.0, Đang duyệt
 - [AGENT-OPS · Quy tắc làm việc cho agent AI viết mã](pages/AGENT-OPS.md): Hướng dẫn, v0.2.0, Đang duyệt

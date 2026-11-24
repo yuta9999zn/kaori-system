@@ -1879,11 +1879,11 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.5.0",
+   "version": "0.8.0",
    "status": "in_review",
    "path": "pages/VERSIONS.md",
    "source": "docs/source/pages/ops/VERSIONS.md",
-   "hash": "d4b884e5b922f35b3cb094803dc13bbdb906b3bc94bf0199cef8115b71473225"
+   "hash": "b788bee322b8b94514ecbe16c7eb966c1a76a7a2a6f3971a784564b5b63a197a"
   },
   {
    "code": "VULN",

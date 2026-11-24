@@ -1091,7 +1091,7 @@ version = "0.1.0"
 dependencies = [
  "argon2",
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "http-body-util",
  "jsonwebtoken",
@@ -1145,7 +1145,7 @@ name = "kaori-http"
 version = "0.1.0"
 dependencies = [
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "kaori-core",
  "serde",

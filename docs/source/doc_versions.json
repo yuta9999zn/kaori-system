@@ -3920,12 +3920,20 @@
     "by": "Kaori",
     "note": "BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được (gộp sau hai PR vá bảo mật)",
     "change": "CHG-0033"
+   },
+   {
+    "version": "0.9.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "Vá bảo mật Rust: jsonwebtoken 9.3.1 → 10.4.0 (GHSA-h395-gr6q-cpjc), backend mật mã rust_crypto",
+    "change": "CHG-0034"
    }
   ],
-  "version": "0.8.0",
+  "version": "0.9.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "b788bee322b8b94514ecbe16c7eb966c1a76a7a2a6f3971a784564b5b63a197a"
+  "hash": "283b5e0a47e8ff8d1898af1b17f10a99c64872859a9710fac575a6eb70453cb3"
  },
  "VR": {
   "history": [

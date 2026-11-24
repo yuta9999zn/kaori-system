@@ -201,7 +201,7 @@
  "rust|backend/Cargo.toml|base64": "0.22.1",
  "rust|backend/Cargo.toml|chrono": "0.4.45",
  "rust|backend/Cargo.toml|http-body-util": "0.1.5",
- "rust|backend/Cargo.toml|jsonwebtoken": "9.3.1",
+ "rust|backend/Cargo.toml|jsonwebtoken": "10.4.0",
  "rust|backend/Cargo.toml|regex": "1.13.2",
  "rust|backend/Cargo.toml|ring": "0.17.14",
  "rust|backend/Cargo.toml|serde": "1.0.229",

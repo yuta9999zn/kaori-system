@@ -276,4 +276,21 @@ mod tests {
             base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(format!(r#"{{"alg":"none","kid":"{}"}}"#, k.kid()));
         assert!(k.verify::<Claims>(&format!("{header}.{body}."), AUD_ACCESS).is_err());
     }
+
+    #[test]
+    fn a_signed_token_whose_time_claims_have_the_wrong_type_is_refused() {
+        // GHSA-h395-gr6q-cpjc: jsonwebtoken < 10.3 bỏ qua kiểm hạn khi `exp` sai
+        // kiểu. Token ở đây còn được ký bằng chính khoá của hệ thống mà vẫn phải bị
+        // từ chối. (`nbf` không dùng và không bật kiểm, nên không thuộc phạm vi.)
+        let k = keys();
+        let mut c = serde_json::to_value(claims(AUD_ACCESS, -3600)).unwrap_or_default();
+        c["exp"] = serde_json::json!("99999999999");
+        let token = k.sign(&c).unwrap_or_else(|e| panic!("{e:?}"));
+        assert!(k.verify::<Claims>(&token, AUD_ACCESS).is_err(), "exp dạng chuỗi");
+        // Đọc vào kiểu tự do (không có struct che chắn): chỉ còn bản vá của thư viện.
+        assert!(
+            k.verify::<serde_json::Value>(&token, AUD_ACCESS).is_err(),
+            "exp dạng chuỗi, đọc vào kiểu tự do"
+        );
+    }
 }

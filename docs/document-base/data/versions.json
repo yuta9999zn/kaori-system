@@ -89,8 +89,8 @@
   "file": "backend/Cargo.toml",
   "component": "backend",
   "name": "jsonwebtoken",
-  "spec": "9",
-  "version": "9.3.1",
+  "spec": "10.3",
+  "version": "10.4.0",
   "pin": "lock",
   "dev": false,
   "note": ""
@@ -258,7 +258,7 @@
   "component": "backend",
   "name": "Cargo.lock",
   "spec": "",
-  "version": "239",
+  "version": "258",
   "pin": "lock",
   "dev": false,
   "note": ""

@@ -27,7 +27,7 @@ base64 = "0.22"
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "matched-path"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 http-body-util = "0.1"
-jsonwebtoken = { version = "9", default-features = false }
+jsonwebtoken = { version = "10.3", default-features = false, features = ["rust_crypto"] }
 regex = "1"
 ring = "0.17"
 serde = { version = "1", features = ["derive"] }

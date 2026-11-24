@@ -1272,12 +1272,20 @@
     "by": "Kaori",
     "note": "BASE mục 12 (B6: đối chiếu yêu cầu và kế hoạch), quyết định D12–D17; SRS-CONSENT sửa ba chỗ lệch (gộp sau #517)",
     "change": "CHG-0038"
+   },
+   {
+    "version": "0.20.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE 12.6 thiết kế bảo mật B6 (đã qua rà độc lập, sửa 4 lỗi mức cao: origin riêng mỗi cổng, cookie __Host- theo kênh vào, khôi phục tài khoản theo bảng trạng thái và password_origin, ân hạn làm mới ở chế độ cookie); quyết định D18–D21; ma trận vai 12.4 bổ sung; TEST-SEC 23 ca B6-SEC",
+    "change": "CHG-0039"
    }
   ],
-  "version": "0.19.0",
+  "version": "0.20.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "3a048b7b033f3230b17902ef9b6342baea39458555684761db0a802eb76cb0f6"
+  "hash": "0934327c7cc98695e9ed1bbd59b97907b6721428e688575ed04bd7e261e4a3f2"
  },
  "BRD": {
   "history": [
@@ -3824,12 +3832,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "BASE 12.6 thiết kế bảo mật B6 (đã qua rà độc lập, sửa 4 lỗi mức cao: origin riêng mỗi cổng, cookie __Host- theo kênh vào, khôi phục tài khoản theo bảng trạng thái và password_origin, ân hạn làm mới ở chế độ cookie); quyết định D18–D21; ma trận vai 12.4 bổ sung; TEST-SEC 23 ca B6-SEC",
+    "change": "CHG-0039"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "2ae31e0e9c86531c572f4d67ca2c31b5c5ab5887a0203c911fc0d4937cc491f3"
+  "updated": "2026-11-24",
+  "hash": "9e2d86b40429d49f8ee05a366232f635c12e96e6cb8a785bca3bdb3515bc9322"
  },
  "TEST-UNIT": {
   "history": [

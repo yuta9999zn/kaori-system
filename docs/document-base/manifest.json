@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.19.0",
+   "version": "0.20.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "3a048b7b033f3230b17902ef9b6342baea39458555684761db0a802eb76cb0f6"
+   "hash": "0934327c7cc98695e9ed1bbd59b97907b6721428e688575ed04bd7e261e4a3f2"
   },
   {
    "code": "DEPLOY-AWS",
@@ -1699,11 +1699,11 @@
    "doc_type": "test",
    "section": "6",
    "parent": "TEST",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "status": "in_review",
    "path": "pages/TEST-SEC.md",
    "source": "docs/source/pages/test/TEST-SEC.md",
-   "hash": "2ae31e0e9c86531c572f4d67ca2c31b5c5ab5887a0203c911fc0d4937cc491f3"
+   "hash": "9e2d86b40429d49f8ee05a366232f635c12e96e6cb8a785bca3bdb3515bc9322"
   },
   {
    "code": "RTM",

@@ -1,755 +1,551 @@
 {
-  "code": "ORG",
-  "name": "Tổ chức doanh nghiệp",
-  "name_en": "Enterprise Organization",
-  "description": "Phân hệ mô tả cấu trúc của doanh nghiệp trong Kaori (tập đoàn, mảng kinh doanh, doanh nghiệp, chi nhánh, phòng ban), quản lý người dùng của doanh nghiệp, cài đặt, thương hiệu, gói cước và bước khởi tạo tổ chức theo mẫu ngành.",
-  "purpose": "Dữ liệu, workflow và quyền truy cập trong Kaori đều gắn với một doanh nghiệp và một phòng ban, nên trước khi đưa dữ liệu lên, doanh nghiệp phải khai báo được mình gồm những đơn vị nào và ai làm việc ở đó. Phân hệ này cho MANAGER dựng cấu trúc đó nhanh bằng mẫu ngành thay vì nhập tay từng phòng ban, rồi mời đồng nghiệp với vai trò phù hợp. Cây tổ chức nhiều cấp phục vụ khách hàng dạng tập đoàn có nhiều công ty con dùng chung một workspace. Phần cài đặt giữ các lựa chọn cấp doanh nghiệp, trong đó có việc đồng ý dùng AI bên ngoài. Phần gói cước cho doanh nghiệp thấy mức dùng so với hạn mức và gửi yêu cầu nâng cấp.",
-  "scope_in": [
-    "Cây tổ chức: tập đoàn, mảng kinh doanh, doanh nghiệp, doanh nghiệp con; xem chi nhánh và phòng ban của từng doanh nghiệp",
-    "Tạo, sửa, lưu trữ tập đoàn và mảng kinh doanh; chuyển doanh nghiệp sang nút cha khác",
-    "Liệt kê và tạo phòng ban của doanh nghiệp",
-    "Liệt kê, mời, đổi vai trò, tạm ngừng, xoá mềm người dùng doanh nghiệp",
-    "Gợi ý vai trò theo loại phòng ban và cấp bậc; onboard nhân viên hàng loạt từ CSV",
-    "Cài đặt doanh nghiệp: giao diện sáng tối, đồng ý dùng AI bên ngoài, nhận email thông báo, logo và màu nhấn",
-    "Xem gói cước, mức dùng trong tháng, dự báo cuối tháng và gửi yêu cầu nâng cấp",
-    "Danh mục mẫu ngành và khởi tạo phòng ban, workflow từ mẫu ngành (bootstrap)"
-  ],
-  "scope_out": [
-    "Tạo workspace, gán gói cước và cấp activation key (thuộc phân hệ PLATFORM)",
-    "Đăng nhập, JWT, SSO và màn hình phân quyền /p2/authz/* (thuộc phân hệ IDENTITY)",
-    "Soạn và chạy workflow của phòng ban (thuộc phân hệ workflow; màn hình /p2/departments/[deptId]/workflows chỉ là điểm vào)",
-    "Quản lý chi nhánh: bảng branches đã có nhưng chưa có API tạo hay sửa",
-    "Thanh toán trực tuyến và hoá đơn: yêu cầu nâng cấp hiện chỉ ghi nhận ý định, chưa có bước thanh toán",
-    "Tên miền riêng và trình soạn mẫu email theo thương hiệu: kế hoạch Phase 2, chưa có backend",
-    "Cài đặt AI theo doanh nghiệp tại /p2/settings/ai (thuộc phân hệ AI)"
-  ],
-  "actors": [
-    {
-      "role": "MANAGER",
-      "can": "Dựng cây tổ chức, tạo phòng ban, chạy bootstrap theo ngành, mời và quản lý người dùng, sửa cài đặt doanh nghiệp, gửi yêu cầu nâng cấp gói"
-    },
-    {
-      "role": "OPERATOR",
-      "can": "Xem cây tổ chức, phòng ban, danh sách người dùng, cài đặt và gói cước; không sửa được người dùng, cài đặt hay gói cước"
-    },
-    {
-      "role": "ANALYST",
-      "can": "Xem cây tổ chức, phòng ban, danh sách người dùng, cài đặt và gói cước"
-    },
-    {
-      "role": "VIEWER",
-      "can": "Xem cây tổ chức, phòng ban, danh sách người dùng, cài đặt và gói cước"
-    },
-    {
-      "role": "Hệ thống",
-      "can": "Giới hạn dữ liệu theo doanh nghiệp bằng RLS, gửi email mời, tính dự báo mức dùng cuối tháng"
-    }
-  ],
-  "process": [
-    {
-      "actor": "Người dùng",
-      "step": "MANAGER chọn một mẫu ngành và mở trang xem trước để thấy các phòng ban và workflow sẽ được tạo",
-      "ref": "/p2/onboarding/bootstrap-preview"
-    },
-    {
-      "actor": "Hệ thống",
-      "step": "Chạy thử (dry_run) và trả danh sách phòng ban, workflow dự kiến mà không ghi dữ liệu",
-      "ref": "UC-ORG-06"
-    },
-    {
-      "actor": "Người dùng",
-      "step": "MANAGER bỏ chọn các phòng ban không bắt buộc rồi xác nhận áp dụng",
-      "ref": "UC-ORG-06"
-    },
-    {
-      "actor": "Hệ thống",
-      "step": "Tạo phòng ban và workflow lõi của ngành cho doanh nghiệp, ghi nhận doanh nghiệp đã bootstrap",
-      "ref": "UC-ORG-06"
-    },
-    {
-      "actor": "Người dùng",
-      "step": "MANAGER thêm các phòng ban còn thiếu và đặt mức nhạy cảm dữ liệu cá nhân cho từng phòng ban",
-      "ref": "/p2/departments"
-    },
-    {
-      "actor": "Người dùng",
-      "step": "MANAGER mời đồng nghiệp bằng email và gán vai trò",
-      "ref": "/p2/users/invite"
-    },
-    {
-      "actor": "Hệ thống",
-      "step": "Tạo tài khoản với mật khẩu ngẫu nhiên, bật cờ phải đổi mật khẩu và gửi email mời kèm liên kết đặt mật khẩu",
-      "ref": "UC-ORG-04"
-    },
-    {
-      "actor": "Người dùng",
-      "step": "Với khách hàng dạng tập đoàn, MANAGER xem cây tổ chức và chuyển doanh nghiệp về đúng mảng kinh doanh",
-      "ref": "/p2/org-tree"
-    },
-    {
-      "actor": "Người dùng",
-      "step": "MANAGER rà cài đặt doanh nghiệp và theo dõi mức dùng so với hạn mức của gói",
-      "ref": "/p2/settings"
-    }
-  ],
-  "requirements": [
-    {
-      "code": "FR-ORG-001",
-      "title": "Xem cây tổ chức nhiều cấp",
-      "description": "Hệ thống phải trả cây tập đoàn, mảng kinh doanh, doanh nghiệp trong cùng workspace với người gọi ở dạng lồng nhau.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "API: GET /corporate-tree/nested"
-    },
-    {
-      "code": "FR-ORG-002",
-      "title": "Quản lý tập đoàn",
-      "description": "Hệ thống phải cho tạo, xem, sửa và lưu trữ tập đoàn trong workspace của người gọi; API đã có, màn hình /p2/org-tree chưa có biểu mẫu tạo hay sửa.",
-      "priority": "Should",
-      "status": "Một phần",
-      "source": "API: POST /corporate-groups"
-    },
-    {
-      "code": "FR-ORG-003",
-      "title": "Quản lý mảng kinh doanh",
-      "description": "Hệ thống phải cho tạo, sửa và xoá mảng kinh doanh thuộc một tập đoàn; API đã có, màn hình /p2/org-tree chưa có biểu mẫu tạo hay sửa.",
-      "priority": "Should",
-      "status": "Một phần",
-      "source": "API: POST /business-divisions"
-    },
-    {
-      "code": "FR-ORG-004",
-      "title": "Chuyển doanh nghiệp sang nút cha khác",
-      "description": "Hệ thống phải cho gắn một doanh nghiệp vào một tập đoàn, một mảng kinh doanh hoặc một doanh nghiệp cha trong cùng workspace; màn hình hiện chỉ cho chuyển sang một mảng kinh doanh.",
-      "priority": "Should",
-      "status": "Đã có",
-      "source": "API: PUT /enterprises/{enterprise_id}/parent"
-    },
-    {
-      "code": "FR-ORG-005",
-      "title": "Xem chi nhánh và phòng ban",
-      "description": "Hệ thống phải trả danh sách chi nhánh và phòng ban của một doanh nghiệp cùng workspace với người gọi.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "API: GET /enterprises/{enterprise_id}/org-detail"
-    },
-    {
-      "code": "FR-ORG-006",
-      "title": "Quản lý chi nhánh",
-      "description": "Hệ thống phải cho tạo và sửa chi nhánh của doanh nghiệp; hiện chỉ có bảng branches và chi nhánh mặc định do migration tạo, chưa có API hay màn hình.",
-      "priority": "Could",
-      "status": "Chưa có",
-      "source": "infrastructure/postgres/migrations/046_org_hierarchy.sql"
-    },
-    {
-      "code": "FR-ORG-007",
-      "title": "Liệt kê phòng ban",
-      "description": "Hệ thống phải liệt kê phòng ban của doanh nghiệp kèm loại phòng ban, mức nhạy cảm dữ liệu cá nhân và số workflow.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "API: GET /departments"
-    },
-    {
-      "code": "FR-ORG-008",
-      "title": "Tạo phòng ban",
-      "description": "Hệ thống phải cho tạo phòng ban với tên, loại, mô tả, mức nhạy cảm dữ liệu cá nhân, và tự tạo nguồn dữ liệu Manual upload cho phòng ban đó.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "API: POST /departments"
-    },
-    {
-      "code": "FR-ORG-009",
-      "title": "Sửa và ngừng phòng ban",
-      "description": "Hệ thống phải cho đổi tên, đổi loại hoặc ngừng một phòng ban; hiện router chỉ có liệt kê, xem và tạo.",
-      "priority": "Should",
-      "status": "Chưa có",
-      "source": "services/ai-orchestrator/routers/workflow_builder.py"
-    },
-    {
-      "code": "FR-ORG-010",
-      "title": "Liệt kê người dùng doanh nghiệp",
-      "description": "Hệ thống phải liệt kê người dùng của doanh nghiệp theo trang (tối đa 200 dòng mỗi trang), lọc được theo vai trò và trạng thái, cho mọi vai trò doanh nghiệp.",
-      "priority": "Must",
-      "status": "Đã có",
-      "source": "backend/crates/kaori-admin/src/org.rs"
-    },
-    {
-      "code": "FR-ORG-011",
-      "title": "Mời người dùng qua email",
-      "description": "Hệ thống phải tạo người dùng với mật khẩu ngẫu nhiên, bật cờ must_change_password và gửi email mời chứa liên kết đặt mật khẩu khi MANAGER mời bằng email và vai trò.",
-      "priority": "Must",
-      "status": "Một phần",
-      "source": "backend/crates/kaori-admin/src/org.rs"
-    },
-    {
-      "code": "FR-ORG-012",
-      "title": "Đổi vai trò và trạng thái",
-      "description": "Hệ thống phải cho MANAGER đổi vai trò của người dùng trong bốn vai trò và đổi trạng thái giữa active và inactive.",
-      "priority": "Must",
-      "status": "Một phần",
-      "source": "backend/crates/kaori-admin/src/org.rs"
-    },
-    {
-      "code": "FR-ORG-013",
-      "title": "Xoá mềm người dùng",
-      "description": "Hệ thống phải xử lý lệnh xoá người dùng bằng cách đặt trạng thái deleted, và gọi lại lệnh xoá trên người dùng đã xoá không gây lỗi.",
-      "priority": "Must",
-      "status": "Chưa có",
-      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java"
-    },
-    {
-      "code": "FR-ORG-014",
-      "title": "Trang chi tiết người dùng",
-      "description": "Hệ thống phải hiện hồ sơ, lịch sử hoạt động và nút gửi lại email đặt mật khẩu của một người dùng; màn hình gọi GET /api/v1/enterprises/users/{id}, /activity và /reset-password, cả ba chưa có ở backend.",
-      "priority": "Could",
-      "status": "Chưa có",
-      "source": "frontend/components/p2/templates/13-user-id-detail.tsx"
-    },
-    {
-      "code": "FR-ORG-015",
-      "title": "Gợi ý vai trò theo phòng ban",
-      "description": "Hệ thống phải gợi ý vai trò mặc định theo loại phòng ban và cấp bậc, và cho MANAGER áp dụng gợi ý hoặc ghi đè, có ghi audit; API đã có, giao diện /p2 chưa dùng.",
-      "priority": "Should",
-      "status": "Một phần",
-      "source": "API: GET /departments/{department_id}/role-template"
-    },
-    {
-      "code": "FR-ORG-016",
-      "title": "Onboard nhân viên từ CSV",
-      "description": "Hệ thống phải tạo hàng loạt người dùng trạng thái pending từ tệp CSV nhân sự đã tải lên, không tạo trùng email trong cùng doanh nghiệp; API đã có, giao diện /p2 chưa dùng.",
-      "priority": "Could",
-      "status": "Một phần",
-      "source": "API: POST /enterprise-users/onboard-from-csv"
-    },
-    {
-      "code": "FR-ORG-017",
-      "title": "Xem và sửa cài đặt doanh nghiệp",
-      "description": "Hệ thống phải trả cài đặt của doanh nghiệp cho mọi vai trò và chỉ cho MANAGER sửa theme, consent_external_ai, notification_email, branding_logo_url, branding_accent_color.",
-      "priority": "Must",
-      "status": "Chưa có",
-      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java"
-    },
-    {
-      "code": "FR-ORG-018",
-      "title": "Thương hiệu doanh nghiệp",
-      "description": "Hệ thống phải cho doanh nghiệp đặt logo, màu, khẩu hiệu trang đăng nhập và tên người gửi email; backend mới lưu URL logo và màu nhấn qua cài đặt, còn màn hình /p2/branding gọi /api/v1/branding chưa tồn tại.",
-      "priority": "Should",
-      "status": "Chưa có",
-      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java"
-    },
-    {
-      "code": "FR-ORG-019",
-      "title": "Mẫu email theo thương hiệu",
-      "description": "Hệ thống phải cho sửa tiêu đề, nội dung các mẫu email và gửi thử; hiện chỉ có màn hình khung với danh sách mẫu viết cứng, chưa có backend.",
-      "priority": "Could",
-      "status": "Chưa có",
-      "source": "frontend/components/p2/templates/74-branding-email.tsx"
-    },
-    {
-      "code": "FR-ORG-020",
-      "title": "Xem gói cước và mức dùng",
-      "description": "Hệ thống phải trả gói hiện tại, mức dùng tháng này, dự báo cuối tháng, cờ cảnh báo 80% và 95%, và yêu cầu nâng cấp đang chờ; backend đã có, màn hình /p2/subscription/quota-screen gọi /api/v1/subscription/* chưa tồn tại.",
-      "priority": "Must",
-      "status": "Chưa có",
-      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java"
-    },
-    {
-      "code": "FR-ORG-021",
-      "title": "Gửi yêu cầu nâng cấp gói",
-      "description": "Hệ thống phải ghi nhận yêu cầu nâng cấp của MANAGER khi gói đích tồn tại, khác gói hiện tại và chưa có yêu cầu nào đang chờ; backend đã có, màn hình /p2/subscription/upgrade gọi /api/v1/subscription/upgrade chưa tồn tại.",
-      "priority": "Should",
-      "status": "Chưa có",
-      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSubscriptionController.java"
-    },
-    {
-      "code": "FR-ORG-022",
-      "title": "Danh mục mẫu ngành",
-      "description": "Hệ thống phải liệt kê các mẫu ngành và trả chi tiết một ngành gồm phòng ban mẫu, workflow gợi ý, KPI, lược đồ dữ liệu và quyền theo vai trò.",
-      "priority": "Should",
-      "status": "Đã có",
-      "source": "API: GET /industries/{industry_id}"
-    },
-    {
-      "code": "FR-ORG-023",
-      "title": "Khởi tạo tổ chức theo ngành",
-      "description": "Hệ thống phải tạo phòng ban và workflow lõi của mẫu ngành cho doanh nghiệp, hỗ trợ chạy thử không ghi dữ liệu và bỏ qua phòng ban không bắt buộc.",
-      "priority": "Should",
-      "status": "Đã có",
-      "source": "API: POST /enterprises/{enterprise_id}/bootstrap-from-industry"
-    },
-    {
-      "code": "FR-ORG-024",
-      "title": "Kiểm tra trạng thái bootstrap",
-      "description": "Hệ thống phải cho biết doanh nghiệp đã bootstrap chưa và theo ngành nào; endpoint đã có ở ai-orchestrator nhưng gateway chưa định tuyến đường dẫn này và chưa có màn hình dùng.",
-      "priority": "Could",
-      "status": "Một phần",
-      "source": "API: GET /enterprises/{enterprise_id}/bootstrap-status"
-    }
-  ],
-  "rules": [
-    {
-      "code": "RULE-ORG-01",
-      "rule": "Mỗi doanh nghiệp luôn có ít nhất một MANAGER đang active. Hạ vai trò, tạm ngừng hoặc xoá MANAGER cuối cùng bị từ chối với mã 409 last-manager.",
-      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java"
-    },
-    {
-      "code": "RULE-ORG-02",
-      "rule": "Chỉ MANAGER được mời, sửa, xoá người dùng, sửa cài đặt doanh nghiệp và gửi yêu cầu nâng cấp. Các vai trò khác chỉ đọc và nhận 403 khi ghi.",
-      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/controller/EnterpriseSettingsController.java"
-    },
-    {
-      "code": "RULE-ORG-03",
-      "rule": "Doanh nghiệp của người gọi lấy từ header X-Enterprise-ID do gateway ghi từ JWT, không nhận từ query hay body. Với bootstrap, enterprise_id trên đường dẫn phải trùng header, sai thì 403.",
-      "source": "services/ai-orchestrator/routers/industry_bootstrap.py"
-    },
-    {
-      "code": "RULE-ORG-04",
-      "rule": "Email người dùng là duy nhất trong một doanh nghiệp; mời trùng email trả 409 user-already-exists.",
-      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/EnterpriseUserService.java"
-    },
-    {
-      "code": "RULE-ORG-05",
-      "rule": "Khi chuyển doanh nghiệp, phải chỉ định đúng một trong ba nút cha (tập đoàn, mảng kinh doanh, doanh nghiệp cha); nút cha phải cùng workspace, không tạo vòng lặp và chuỗi cha không sâu quá 16 cấp.",
-      "source": "services/ai-orchestrator/routers/corporate_tree.py"
-    },
-    {
-      "code": "RULE-ORG-06",
-      "rule": "Không xoá được mảng kinh doanh còn doanh nghiệp đang hoạt động; hệ thống trả 409 kèm số doanh nghiệp còn gắn.",
-      "source": "services/ai-orchestrator/routers/corporate_tree.py"
-    },
-    {
-      "code": "RULE-ORG-07",
-      "rule": "Loại phòng ban thuộc một trong bảy giá trị marketing, sales, customer_service, warehouse, hr, finance, custom. Mức nhạy cảm dữ liệu cá nhân thuộc low, normal, high, restricted và mặc định là normal.",
-      "source": "services/ai-orchestrator/routers/workflow_builder.py"
-    },
-    {
-      "code": "RULE-ORG-08",
-      "rule": "Mỗi doanh nghiệp chỉ bootstrap theo ngành một lần; gọi lại trả 409 trừ khi truyền force=true, khi đó lần bootstrap cũ bị thay thế. Phòng ban bắt buộc của mẫu ngành không bỏ qua được.",
-      "source": "services/ai-orchestrator/routers/industry_bootstrap.py"
-    },
-    {
-      "code": "RULE-ORG-09",
-      "rule": "Mỗi doanh nghiệp chỉ có một yêu cầu nâng cấp đang chờ; gói đích phải có trong subscription_plans và khác gói hiện tại.",
-      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/SubscriptionService.java"
-    },
-    {
-      "code": "RULE-ORG-10",
-      "rule": "Cài đặt đồng ý dùng AI bên ngoài (consent_external_ai) mặc định là tắt; bản ghi cài đặt được tạo với giá trị mặc định ở lần đọc đầu tiên.",
-      "source": "GIT:20003d49d6e3:services/auth-service/src/main/java/com/kaorisystem/auth/service/TenantSettingsService.java"
-    }
-  ],
-  "use_cases": [
-    {
-      "code": "UC-ORG-01",
-      "name": "Xem cây tổ chức",
-      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
-      "goal": "Thấy doanh nghiệp của mình nằm ở đâu trong tập đoàn và gồm những chi nhánh, phòng ban nào",
-      "trigger": "Người dùng mở /p2/org-tree",
-      "preconditions": "Người dùng đã đăng nhập; doanh nghiệp thuộc một workspace",
-      "postconditions": "Không thay đổi dữ liệu",
-      "main": [
-        "Hệ thống tải cây tập đoàn, mảng kinh doanh, doanh nghiệp của workspace",
-        "Người dùng mở rộng các nút và chọn một doanh nghiệp",
-        "Hệ thống tải chi nhánh và phòng ban của doanh nghiệp được chọn",
-        "Người dùng bấm vào một phòng ban để sang trang workflow của phòng ban đó"
-      ],
-      "alt": [
-        "AF-01: Doanh nghiệp chưa thuộc tập đoàn nào → cây chỉ có nút doanh nghiệp"
-      ],
-      "exceptions": [
-        "EX-01: Doanh nghiệp được chọn thuộc workspace khác → 403 enterprise in different workspace",
-        "EX-02: Doanh nghiệp không tồn tại → 404 enterprise not found"
-      ],
-      "requirements": [
-        "FR-ORG-001",
-        "FR-ORG-005"
-      ],
-      "screens": [
-        "/p2/org-tree",
-        "/p2/departments/[deptId]/workflows"
-      ]
-    },
-    {
-      "code": "UC-ORG-02",
-      "name": "Chuyển doanh nghiệp trong cây tổ chức",
-      "actor": "MANAGER",
-      "goal": "Đặt một công ty con về đúng mảng kinh doanh",
-      "trigger": "MANAGER chọn một doanh nghiệp trên /p2/org-tree và chọn mảng kinh doanh đích trong ô Di chuyển",
-      "preconditions": "Workspace có ít nhất một mảng kinh doanh",
-      "postconditions": "Doanh nghiệp gắn với nút cha mới; cây được tải lại",
-      "main": [
-        "MANAGER chọn doanh nghiệp cần chuyển",
-        "MANAGER chọn mảng kinh doanh đích",
-        "Hệ thống kiểm tra nút cha cùng workspace và cập nhật liên kết cha",
-        "Giao diện báo thành công và tải lại cây"
-      ],
-      "alt": [
-        "AF-01: Qua API, có thể gắn doanh nghiệp trực tiếp dưới tập đoàn hoặc dưới một doanh nghiệp cha; giao diện chưa hỗ trợ hai lựa chọn này"
-      ],
-      "exceptions": [
-        "EX-01: Truyền không đúng một nút cha → 400",
-        "EX-02: Nút cha thuộc workspace khác → 400 target parent is in a different workspace",
-        "EX-03: Doanh nghiệp cha tạo vòng lặp → 400 would create a cycle",
-        "EX-04: Nút cha không tồn tại → 404 target parent not found"
-      ],
-      "requirements": [
-        "FR-ORG-004"
-      ],
-      "screens": [
-        "/p2/org-tree"
-      ]
-    },
-    {
-      "code": "UC-ORG-03",
-      "name": "Tạo phòng ban",
-      "actor": "MANAGER",
-      "goal": "Có phòng ban để gắn dữ liệu tải lên và workflow",
-      "trigger": "MANAGER mở /p2/departments và bấm tạo phòng ban",
-      "preconditions": "Người dùng đã đăng nhập",
-      "postconditions": "Có phòng ban mới trạng thái active và một nguồn dữ liệu Manual upload gắn với phòng ban",
-      "main": [
-        "Hệ thống liệt kê các phòng ban hiện có",
-        "MANAGER nhập tên, chọn loại phòng ban, mức nhạy cảm dữ liệu cá nhân và mô tả",
-        "Hệ thống tạo phòng ban dưới doanh nghiệp của người gọi và tạo nguồn dữ liệu Manual upload",
-        "Giao diện tải lại danh sách"
-      ],
-      "alt": [
-        "AF-01: Từ một dòng phòng ban, MANAGER mở trang workflow của phòng ban đó"
-      ],
-      "exceptions": [
-        "EX-01: Loại phòng ban hoặc mức nhạy cảm ngoài danh sách cho phép → 422",
-        "EX-02: Tên trống hoặc dài quá 200 ký tự → 422"
-      ],
-      "requirements": [
-        "FR-ORG-007",
-        "FR-ORG-008"
-      ],
-      "screens": [
-        "/p2/departments"
-      ]
-    },
-    {
-      "code": "UC-ORG-04",
-      "name": "Mời người dùng",
-      "actor": "MANAGER",
-      "goal": "Đồng nghiệp có tài khoản với đúng vai trò",
-      "trigger": "MANAGER mở /p2/users/invite",
-      "preconditions": "Người dùng đăng nhập với vai trò MANAGER",
-      "postconditions": "Mỗi email hợp lệ có một tài khoản mới với cờ must_change_password bật; email mời đã được gửi đi theo cơ chế cố gắng tối đa",
-      "main": [
-        "MANAGER nhập một hoặc nhiều email và chọn vai trò",
-        "Giao diện gửi từng email một tới POST /api/v1/enterprises/users",
-        "Hệ thống tạo người dùng với mật khẩu ngẫu nhiên và tạo token đặt mật khẩu",
-        "Hệ thống gửi email mời qua notification-service",
-        "Giao diện hiện kết quả từng email"
-      ],
-      "alt": [
-        "AF-01: Gửi email thất bại không huỷ việc tạo người dùng; MANAGER có thể tạm ngừng rồi kích hoạt lại người dùng sau"
-      ],
-      "exceptions": [
-        "EX-01: Người gọi không phải MANAGER → 403",
-        "EX-02: Email đã tồn tại trong doanh nghiệp → 409 user-already-exists",
-        "EX-03: Email sai định dạng → 400 invalid-email",
-        "EX-04: Vai trò ngoài bốn vai trò cho phép → 400 invalid-role"
-      ],
-      "requirements": [
-        "FR-ORG-011"
-      ],
-      "screens": [
-        "/p2/users/invite"
-      ]
-    },
-    {
-      "code": "UC-ORG-05",
-      "name": "Đổi vai trò hoặc tạm ngừng người dùng",
-      "actor": "MANAGER",
-      "goal": "Quyền của từng người khớp với công việc hiện tại của họ",
-      "trigger": "MANAGER mở /p2/users/manager",
-      "preconditions": "Người dùng đăng nhập với vai trò MANAGER",
-      "postconditions": "Vai trò hoặc trạng thái của người dùng được cập nhật",
-      "main": [
-        "Hệ thống tải danh sách người dùng của doanh nghiệp",
-        "MANAGER tìm theo tên, email hoặc lọc theo vai trò",
-        "MANAGER đổi vai trò hoặc trạng thái của một người dùng",
-        "Hệ thống kiểm tra quy tắc MANAGER cuối cùng rồi lưu"
-      ],
-      "alt": [
-        "AF-01: MANAGER xoá người dùng; hệ thống đặt trạng thái deleted",
-        "AF-02: MANAGER áp dụng vai trò gợi ý theo phòng ban và cấp bậc qua PATCH /enterprise-users/{user_id}/role; giao diện /p2 chưa có thao tác này"
-      ],
-      "exceptions": [
-        "EX-01: Thay đổi làm mất MANAGER active cuối cùng → 409 last-manager",
-        "EX-02: Người dùng không thuộc doanh nghiệp của người gọi → 404 user-not-found",
-        "EX-03: Request không có vai trò lẫn trạng thái → 400 Empty update"
-      ],
-      "requirements": [
-        "FR-ORG-010",
-        "FR-ORG-012",
-        "FR-ORG-013",
-        "FR-ORG-015"
-      ],
-      "screens": [
-        "/p2/users/manager"
-      ]
-    },
-    {
-      "code": "UC-ORG-06",
-      "name": "Khởi tạo tổ chức theo mẫu ngành",
-      "actor": "MANAGER",
-      "goal": "Có sẵn bộ phòng ban và workflow phù hợp với ngành mà không phải dựng từ đầu",
-      "trigger": "MANAGER chọn một ngành trong thư viện mẫu ngành và mở /p2/onboarding/bootstrap-preview",
-      "preconditions": "Doanh nghiệp chưa bootstrap; mẫu ngành đang được kích hoạt",
-      "postconditions": "Phòng ban và workflow lõi của ngành được tạo; có một dòng enterprise_industry_bootstrap cho doanh nghiệp",
-      "main": [
-        "Hệ thống tải chi tiết mẫu ngành",
-        "Hệ thống chạy thử bootstrap và hiện phòng ban, workflow sẽ được tạo",
-        "MANAGER bỏ chọn các phòng ban không bắt buộc",
-        "MANAGER xác nhận áp dụng",
-        "Hệ thống tạo phòng ban, workflow lõi và ghi nhận lần bootstrap"
-      ],
-      "alt": [
-        "AF-01: MANAGER chỉ xem trước rồi rời trang → không có dữ liệu nào được ghi",
-        "AF-02: Gọi lại với force=true → lần bootstrap cũ bị thay thế"
-      ],
-      "exceptions": [
-        "EX-01: Doanh nghiệp đã bootstrap và không truyền force → 409",
-        "EX-02: Mẫu ngành không tồn tại hoặc không kích hoạt → 404 industry not found or inactive",
-        "EX-03: enterprise_id trên đường dẫn khác doanh nghiệp của người gọi → 403"
-      ],
-      "requirements": [
-        "FR-ORG-022",
-        "FR-ORG-023",
-        "FR-ORG-024"
-      ],
-      "screens": [
-        "/p2/onboarding/bootstrap-preview"
-      ]
-    },
-    {
-      "code": "UC-ORG-07",
-      "name": "Cập nhật cài đặt doanh nghiệp",
-      "actor": "MANAGER",
-      "goal": "Các lựa chọn cấp doanh nghiệp, nhất là việc dùng AI bên ngoài, đúng với chính sách của công ty",
-      "trigger": "MANAGER mở /p2/settings",
-      "preconditions": "Người dùng đã đăng nhập",
-      "postconditions": "Bản ghi tenant_settings của doanh nghiệp được cập nhật",
-      "main": [
-        "Hệ thống tải cài đặt; nếu chưa có bản ghi thì tạo với giá trị mặc định",
-        "MANAGER bật hoặc tắt đồng ý dùng AI bên ngoài, nhận email thông báo, hoặc đổi giao diện sáng tối",
-        "Hệ thống kiểm tra người gọi là MANAGER và lưu thay đổi"
-      ],
-      "alt": [
-        "AF-01: Vai trò khác mở trang → chỉ xem, không lưu được"
-      ],
-      "exceptions": [
-        "EX-01: Người gọi không phải MANAGER → 403",
-        "EX-02: theme khác light và dark → 400 invalid-theme",
-        "EX-03: Request không có trường nào → 400 Empty update"
-      ],
-      "requirements": [
-        "FR-ORG-017",
-        "FR-ORG-018"
-      ],
-      "screens": [
-        "/p2/settings"
-      ]
-    },
-    {
-      "code": "UC-ORG-08",
-      "name": "Gửi yêu cầu nâng cấp gói cước",
-      "actor": "MANAGER",
-      "goal": "Báo cho Kaori biết doanh nghiệp muốn chuyển sang gói cao hơn",
-      "trigger": "MANAGER thấy mức dùng gần hạn mức và mở /p2/subscription/upgrade",
-      "preconditions": "Người dùng đăng nhập với vai trò MANAGER; chưa có yêu cầu nâng cấp đang chờ",
-      "postconditions": "Có một dòng subscription_change_requests ở trạng thái chờ; gói hiện tại chưa thay đổi",
-      "main": [
-        "Hệ thống hiện gói hiện tại và các gói có thể chọn",
-        "MANAGER chọn gói đích và gửi yêu cầu",
-        "Hệ thống kiểm tra gói đích tồn tại, khác gói hiện tại và chưa có yêu cầu đang chờ",
-        "Hệ thống ghi nhận yêu cầu"
-      ],
-      "alt": [
-        "AF-01: MANAGER xem mức dùng, dự báo cuối tháng và cờ cảnh báo trước khi quyết định"
-      ],
-      "exceptions": [
-        "EX-01: Đã có yêu cầu đang chờ → 409 upgrade-pending",
-        "EX-02: Gói đích không tồn tại hoặc trùng gói hiện tại → 400 invalid-plan",
-        "EX-03: Người gọi không phải MANAGER → 403",
-        "EX-04: Màn hình /p2 hiện gọi đường dẫn chưa tồn tại nên bước tải và gửi báo lỗi"
-      ],
-      "requirements": [
-        "FR-ORG-020",
-        "FR-ORG-021"
-      ],
-      "screens": [
-        "/p2/subscription/quota-screen",
-        "/p2/subscription/upgrade"
-      ]
-    }
-  ],
-  "screens": [
-    {
-      "route": "/p2/org-tree",
-      "name": "Cơ cấu tổ chức",
-      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
-      "goal": "Xem cây tập đoàn, mảng kinh doanh, doanh nghiệp và chuyển doanh nghiệp sang mảng khác",
-      "state": "wired",
-      "apis": [
-        "GET /corporate-tree/nested",
-        "GET /enterprises/{enterprise_id}/org-detail",
-        "PUT /enterprises/{enterprise_id}/parent"
-      ],
-      "notes": "Chuyển doanh nghiệp bằng ô chọn, chưa có kéo thả. Chưa có biểu mẫu tạo tập đoàn hay mảng kinh doanh."
-    },
-    {
-      "route": "/p2/departments",
-      "name": "Phòng ban",
-      "actor": "MANAGER",
-      "goal": "Liệt kê và tạo phòng ban của doanh nghiệp",
-      "state": "wired",
-      "apis": [
-        "GET /departments",
-        "POST /departments"
-      ]
-    },
-    {
-      "route": "/p2/departments/[deptId]/workflows",
-      "name": "Workflow của phòng ban",
-      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
-      "goal": "Xem thông tin phòng ban và các workflow thuộc phòng ban",
-      "state": "wired",
-      "apis": [
-        "GET /departments/{department_id}",
-        "GET /workflows",
-        "GET /workflow-cross-links"
-      ],
-      "notes": "Nội dung chính là workflow; liệt kê ở đây vì route nằm dưới /p2/departments."
-    },
-    {
-      "route": "/p2/users/manager",
-      "name": "Danh sách người dùng",
-      "actor": "MANAGER",
-      "goal": "Tìm, lọc, đổi vai trò, tạm ngừng, xoá người dùng",
-      "state": "wired",
-      "apis": [
-        "GET /api/v1/enterprises/users",
-        "PATCH /api/v1/enterprises/users/{userId}",
-        "DELETE /api/v1/enterprises/users/{userId}"
-      ],
-      "notes": "Sidebar trỏ tới /p2/users, địa chỉ đó không có trang. Nút xuất danh sách chưa có xử lý."
-    },
-    {
-      "route": "/p2/users/invite",
-      "name": "Mời người dùng",
-      "actor": "MANAGER",
-      "goal": "Mời một hoặc nhiều người bằng email và vai trò",
-      "state": "wired",
-      "apis": [
-        "POST /api/v1/enterprises/users"
-      ],
-      "notes": "Giao diện gửi thêm trường welcome_message nhưng backend không dùng trường này."
-    },
-    {
-      "route": "/p2/users/id-detail",
-      "name": "Chi tiết người dùng",
-      "actor": "MANAGER",
-      "goal": "Xem hồ sơ và lịch sử hoạt động của một người dùng",
-      "state": "mock",
-      "apis": [],
-      "notes": "Route tĩnh tên id-detail, không phải route động. Component gọi GET /api/v1/enterprises/users/{id}, /activity và POST /reset-password, cả ba không tồn tại ở backend nên màn hình báo lỗi tải."
-    },
-    {
-      "route": "/p2/branding",
-      "name": "Thương hiệu",
-      "actor": "MANAGER",
-      "goal": "Đặt logo, màu, khẩu hiệu và tên người gửi email",
-      "state": "mock",
-      "apis": [],
-      "notes": "Component gọi /api/v1/me, /api/v1/branding và /api/v1/branding/logo, không tồn tại ở backend nên màn hình báo lỗi tải. Backend chỉ lưu URL logo và màu nhấn qua PATCH /api/v1/enterprises/me/settings."
-    },
-    {
-      "route": "/p2/branding/email",
-      "name": "Mẫu email thương hiệu",
-      "actor": "MANAGER",
-      "goal": "Sửa mẫu email và gửi thử",
-      "state": "mock",
-      "apis": [],
-      "notes": "Danh sách mẫu viết cứng trong component. Nút gửi thử gọi /api/v2/enterprise/branding/email/test, không tồn tại ở backend."
-    },
-    {
-      "route": "/p2/subscription/quota-screen",
-      "name": "Gói cước và hạn mức",
-      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
-      "goal": "Xem gói hiện tại, mức dùng tháng này và lịch sử",
-      "state": "mock",
-      "apis": [],
-      "notes": "Component gọi /api/v1/subscription/current, /quota, /history, không tồn tại ở backend; endpoint thật là GET /api/v1/enterprises/me/subscription. Sidebar trỏ tới /p2/subscription, địa chỉ đó không có trang."
-    },
-    {
-      "route": "/p2/subscription/upgrade",
-      "name": "Nâng cấp gói cước",
-      "actor": "MANAGER",
-      "goal": "So sánh các gói và gửi yêu cầu nâng cấp",
-      "state": "mock",
-      "apis": [],
-      "notes": "Bảng giá các gói viết cứng trong component. Component gọi /api/v1/subscription/current, /upgrade-eligibility, /upgrade, không tồn tại ở backend; endpoint thật là POST /api/v1/enterprises/me/subscription/upgrade."
-    },
-    {
-      "route": "/p2/onboarding/bootstrap-preview",
-      "name": "Xem trước bootstrap theo ngành",
-      "actor": "MANAGER",
-      "goal": "Xem phòng ban, workflow sẽ được tạo từ mẫu ngành rồi áp dụng",
-      "state": "wired",
-      "apis": [
-        "GET /industries/{industry_id}",
-        "POST /enterprises/{enterprise_id}/bootstrap-from-industry"
-      ],
-      "notes": "Mở từ thư viện mẫu ngành với tham số industry_id; không có trên sidebar."
-    },
-    {
-      "route": "/p2/settings",
-      "name": "Cài đặt doanh nghiệp",
-      "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
-      "goal": "Xem và sửa cài đặt cấp doanh nghiệp",
-      "state": "wired",
-      "apis": [
-        "GET /api/v1/enterprises/me/settings",
-        "PATCH /api/v1/enterprises/me/settings"
-      ],
-      "notes": "Route ghi theo quy ước đã chuyển sang /p2/settings; trong cây mã nguồn hiện tại trang vẫn nằm ở frontend/app/(app)/settings/page.tsx (địa chỉ /settings) và sidebar vẫn trỏ /settings."
-    }
-  ],
-  "api_tags": [
-    "Corporate Tree",
-    "Industry Template",
-    "Enterprise Users",
-    "Role Templates"
-  ],
-  "tables": [
-    "enterprises",
-    "corporate_groups",
-    "business_divisions",
-    "branches",
-    "departments",
-    "department_role_templates",
-    "tenant_settings",
-    "subscription_change_requests",
-    "industry_templates",
-    "industry_department_templates",
-    "industry_workflow_links",
-    "industry_kpi_templates",
-    "industry_data_schema_templates",
-    "industry_role_permission_templates",
-    "enterprise_industry_bootstrap"
-  ],
-  "open_questions": [
-    "Sidebar trỏ tới /p2/users và /p2/subscription nhưng hai địa chỉ này không có trang; trang thật là /p2/users/manager và /p2/subscription/quota-screen. Địa chỉ chính thức của hai màn hình này là gì?",
-    "Hai màn hình gói cước /p2 gọi /api/v1/subscription/* chưa tồn tại, trong khi backend phục vụ ở /api/v1/enterprises/me/subscription. Sửa giao diện theo backend hay thêm đường dẫn mới?",
-    "Yêu cầu nâng cấp gói được ghi vào subscription_change_requests nhưng chưa có API nào để nhân viên Kaori duyệt hay đổi gói. Ai xử lý yêu cầu và bằng công cụ nào?",
-    "Phạm vi thương hiệu doanh nghiệp: tài liệu và màn hình nói tới logo tải lên, khẩu hiệu, tên người gửi email và giới hạn theo gói, còn backend chỉ lưu URL logo và màu nhấn. Phần nào thuộc bản phát hành hiện tại?",
-    "Các API tập đoàn, mảng kinh doanh, chuyển doanh nghiệp và tạo phòng ban không kiểm tra vai trò người gọi. Có giới hạn các thao tác ghi này cho MANAGER không?",
-    "Phòng ban tạo rồi không sửa, ngừng hay xoá được; chi nhánh không có API quản lý. Có cần các thao tác này trước khi mở cho khách hàng nhiều chi nhánh?",
-    "GET /enterprises/{enterprise_id}/bootstrap-status và các endpoint workflow-mode có ở ai-orchestrator nhưng gateway không định tuyến. Có cần mở để giao diện biết doanh nghiệp đã bootstrap chưa?",
-    "Màn hình chi tiết người dùng gọi ba endpoint chưa có và nằm ở route tĩnh /p2/users/id-detail. Có làm tiếp màn hình này với route động, hay bỏ?"
-  ]
+ "code": "ORG",
+ "name": "Tổ chức doanh nghiệp",
+ "name_en": "Organization",
+ "description": "Phân hệ phía doanh nghiệp quản lý người dùng của pháp nhân (xem, mời, thu hồi quyền), danh mục quyền theo vai và onboarding phía khách sau khi Kaori dựng cơ cấu (BASE D13). Mã ở `kaori-admin` (`org.rs`, `invite.rs`) và `kaori-server` (danh mục quyền), route `/api/v1/org/*`; màn hình của khuôn mới dựng ở bước B6, giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào.",
+ "purpose": "Sau khi nhân viên Kaori dựng workspace, pháp nhân, chi nhánh và phòng ban, người quản lý của doanh nghiệp cần tự đưa đội của mình vào hệ thống với đúng vai ở đúng pháp nhân. Phân hệ này cho người quản lý mời, xem và thu hồi quyền mà không cần nhân viên Kaori, trong khi RLS theo phạm vi pháp nhân bảo đảm họ không chạm được dữ liệu của pháp nhân hay doanh nghiệp khác. Một người có thể có quyền ở nhiều pháp nhân của cùng tập đoàn với vai khác nhau. Doanh nghiệp luôn còn ít nhất một người quản lý đang hoạt động, và mọi thay đổi quyền có hiệu lực ngay. Dữ liệu nằm ở các bảng `enterprises`, `branches`, `departments`, `users`, `user_enterprise_grants`, `invitations`, `audit_log` (migration 0153, 0156); ảnh chụp schema mà tài liệu ENT đọc vẫn là schema cũ nên mục bảng để trống.",
+ "scope_in": [
+  "Liệt kê người có quyền ở pháp nhân đang làm việc, phân trang theo con trỏ",
+  "Mời người vào một pháp nhân trong phạm vi, kèm vai và giới hạn chi nhánh hoặc phòng ban",
+  "Thu hồi quyền ở một pháp nhân, bảo vệ người quản lý cuối cùng",
+  "Danh mục quyền của nền và các module, kèm quyền nào vai của người gọi đang có",
+  "Onboarding phía khách theo D13: đồng ý chính sách, xem cơ cấu, mời thành viên",
+  "Chưa có, thuộc nền (BASE 12.2): xem chi nhánh và phòng ban (T-03), đổi vai (T-06), vô hiệu hoá tài khoản (T-07), chi tiết người dùng (T-08), tra cứu kiểm toán (T-09), xuất bằng chứng đồng ý (T-17)"
+ ],
+ "scope_out": [
+  "Tạo workspace, pháp nhân, chi nhánh, phòng ban (nhân viên Kaori làm ở phân hệ PLATFORM, D13)",
+  "Đăng nhập, token, MFA, đồng ý chính sách (thuộc phân hệ IDENTITY)",
+  "Tập đoàn, mảng kinh doanh, đổi pháp nhân mẹ: schema lõi dùng cây pháp nhân mẹ con (Hoãn)",
+  "Cài đặt doanh nghiệp, thương hiệu, mẫu thư (Hoãn, D13, D17)",
+  "Gói cước, mức dùng, yêu cầu nâng cấp (Hoãn, D17)",
+  "Mẫu ngành và khởi tạo theo ngành (Hoãn, D13, D17)",
+  "Gợi ý vai theo phòng ban, mời hàng loạt từ CSV (Hoãn, D1)"
+ ],
+ "actors": [
+  {
+   "role": "MANAGER",
+   "can": "Có quyền ở cả pháp nhân: xem danh sách, mời, thu hồi quyền người dùng ở pháp nhân đó và ở pháp nhân khác trong phạm vi nếu cũng là MANAGER ở đó"
+  },
+  {
+   "role": "MANAGER giới hạn chi nhánh hoặc phòng ban",
+   "can": "Dùng các module theo vai; không quản được người dùng (ORG.SCOPE_LIMITED)"
+  },
+  {
+   "role": "OPERATOR, ANALYST, VIEWER",
+   "can": "Xem danh mục quyền và các pháp nhân được cấp quyền của mình; không xem được danh sách người dùng"
+  },
+  {
+   "role": "Hệ thống (kaori-server)",
+   "can": "Lọc dữ liệu theo workspace và phạm vi pháp nhân bằng RLS, tăng phiên bản quyền khi quyền đổi, ghi nhật ký kiểm toán"
+  }
+ ],
+ "process": [
+  {
+   "actor": "Người dùng",
+   "step": "Nhân viên Kaori dựng cơ cấu và mời người quản lý đầu tiên (phân hệ PLATFORM)",
+   "ref": "UC-PLATFORM-03"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Người quản lý đầu tiên nhận lời mời, đồng ý chính sách, bật MFA",
+   "ref": "UC-ORG-10"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Người quản lý xem cơ cấu pháp nhân đã có",
+   "ref": "UC-ORG-01"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Người quản lý mời đồng nghiệp với vai và pháp nhân phù hợp",
+   "ref": "UC-ORG-04"
+  },
+  {
+   "actor": "Hệ thống",
+   "step": "Tạo tài khoản chờ, cấp quyền, trả token lời mời một lần cho người quản lý chuyển tay",
+   "ref": "UC-ORG-04"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Người quản lý theo dõi danh sách người dùng và trạng thái nhận lời mời",
+   "ref": "UC-ORG-09"
+  },
+  {
+   "actor": "Người dùng",
+   "step": "Khi một người đổi việc hoặc nghỉ, người quản lý thu hồi quyền",
+   "ref": "UC-ORG-05"
+  }
+ ],
+ "requirements": [
+  {
+   "code": "FR-ORG-001",
+   "title": "Xem cơ cấu pháp nhân",
+   "description": "Hệ thống phải cho người dùng doanh nghiệp xem cơ cấu đã được Kaori dựng: pháp nhân (cây mẹ con theo `parent_enterprise_id`), chi nhánh, phòng ban. Một phần: `GET /api/v1/auth/me` trả các pháp nhân được cấp quyền kèm tên và vai; route đọc chi nhánh, phòng ban phía doanh nghiệp (`GET /api/v1/org/branches`, `/api/v1/org/departments`) chưa có: T-03 (BASE 12.2, nhóm P0).",
+   "priority": "Must",
+   "status": "Một phần",
+   "source": "backend/crates/kaori-auth/src/service.rs"
+  },
+  {
+   "code": "FR-ORG-002",
+   "title": "Quản lý tập đoàn",
+   "description": "Nhóm các pháp nhân thành tập đoàn. Hoãn: schema lõi (BASE mục 4, D2) không có bảng tập đoàn; quan hệ tập đoàn được biểu diễn bằng cây pháp nhân mẹ con do nhân viên Kaori dựng (D13).",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-003",
+   "title": "Quản lý mảng kinh doanh",
+   "description": "Nhóm pháp nhân theo mảng kinh doanh. Hoãn cùng FR-ORG-002 (BASE mục 4, D2, D13).",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-004",
+   "title": "Chuyển pháp nhân sang nút cha khác",
+   "description": "Đổi pháp nhân mẹ của một pháp nhân sau khi tạo. Hoãn (D13): pháp nhân mẹ chỉ đặt lúc nhân viên Kaori tạo pháp nhân (`POST /api/v1/platform/workspaces/{ws}/enterprises`, FR-PLATFORM-030); nền chưa có route đổi cây.",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-005",
+   "title": "Xem chi nhánh và phòng ban",
+   "description": "Hệ thống phải cho người dùng doanh nghiệp liệt kê chi nhánh và phòng ban của pháp nhân trong phạm vi ở `GET /api/v1/org/branches`, `GET /api/v1/org/departments`, có RLS theo phạm vi pháp nhân và kiểm thử chéo tenant trả 404. Chưa làm: T-03 (BASE 12.2, nhóm P0).",
+   "priority": "Must",
+   "status": "Chưa có",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-006",
+   "title": "Quản lý chi nhánh",
+   "description": "Quản lý doanh nghiệp tự thêm, sửa chi nhánh. Hoãn (D13): nhân viên Kaori dựng chi nhánh ở cổng nền tảng (FR-PLATFORM-031); quản lý tự làm là việc của module tổ chức sau (BASE mục 8).",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-007",
+   "title": "Liệt kê phòng ban",
+   "description": "Hệ thống phải cho người dùng doanh nghiệp xem cây phòng ban (phòng ban cha, chi nhánh) của pháp nhân. Chưa làm: cùng route của T-03 (BASE 12.2), xem FR-ORG-005.",
+   "priority": "Must",
+   "status": "Chưa có",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-008",
+   "title": "Tạo phòng ban",
+   "description": "Quản lý doanh nghiệp tự tạo phòng ban. Hoãn (D13): nhân viên Kaori tạo phòng ban ở `POST /api/v1/platform/enterprises/{ent}/departments` (FR-PLATFORM-031).",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-009",
+   "title": "Sửa và ngừng phòng ban",
+   "description": "Sửa tên hoặc đóng phòng ban. Hoãn (D13): bảng phòng ban có trạng thái `active`, `closed` nhưng nền chưa có route sửa; quản lý tự làm là module tổ chức sau.",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-010",
+   "title": "Liệt kê người dùng doanh nghiệp",
+   "description": "Hệ thống phải trả ở `GET /api/v1/org/users` người có quyền còn hiệu lực ở pháp nhân đang làm việc: mã, email, tên hiển thị, trạng thái (`invited`, `active`, `disabled`, `withdrawn`), vai, chi nhánh, phòng ban; phân trang theo con trỏ (`?cursor=&limit=`, mặc định 50, tối đa 500) xếp theo tên. Cần quyền `org.users.read` (MANAGER) ở cả pháp nhân; chạy trong giao dịch tenant, RLS lọc theo workspace và phạm vi pháp nhân.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "backend/crates/kaori-admin/src/org.rs"
+  },
+  {
+   "code": "FR-ORG-011",
+   "title": "Mời người dùng",
+   "description": "Hệ thống phải cho MANAGER mời người vào một pháp nhân trong phạm vi ở `POST /api/v1/org/invitations` (cần `Idempotency-Key`): email, tên hiển thị, vai, pháp nhân (bỏ trống là pháp nhân đang làm việc), chi nhánh và phòng ban tuỳ chọn. Email mới thì tạo tài khoản chờ, cấp quyền và trả token lời mời một lần (201, sống 7 ngày); email đã có trong workspace thì chỉ cấp thêm quyền. Một phần: chưa có kênh gửi thư, token trả cho người mời để chuyển tay; hiện token một lần trên giao diện là T-18.",
+   "priority": "Must",
+   "status": "Một phần",
+   "source": "backend/crates/kaori-admin/src/org.rs"
+  },
+  {
+   "code": "FR-ORG-012",
+   "title": "Đổi vai trò người dùng",
+   "description": "Hệ thống phải cho MANAGER đổi vai của một người ở một pháp nhân (`PATCH /api/v1/org/users/{user}/grants/{enterprise}`), chặn hạ vai người quản lý cuối cùng và tự nâng vai, ghi kiểm toán vai cũ và vai mới; token cũ của người đó nhận `AUTH.TOKEN_STALE`. Chưa làm: T-06 (BASE 12.2, nhóm P0). Hiện đổi vai bằng thu hồi rồi mời lại (FR-ORG-025).",
+   "priority": "Must",
+   "status": "Chưa có",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-013",
+   "title": "Vô hiệu hoá và kích hoạt lại tài khoản",
+   "description": "Hệ thống phải cho MANAGER vô hiệu hoá và kích hoạt lại tài khoản (`POST /api/v1/org/users/{user}/disable`, `.../enable`), thu hồi mọi phiên; người dùng nhiều pháp nhân chỉ bị vô hiệu hoá khi người gọi có quyền ở mọi pháp nhân của người đó. Không xoá dữ liệu. Chưa làm: T-07 (BASE 12.2, nhóm P1). Bảng người dùng đã có trạng thái `disabled`.",
+   "priority": "Should",
+   "status": "Chưa có",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-014",
+   "title": "Trang chi tiết người dùng",
+   "description": "Hệ thống phải trả chi tiết một người dùng phía doanh nghiệp ở `GET /api/v1/org/users/{user}`, chỉ hiện quyền trong phạm vi người gọi. Chưa làm: T-08 (BASE 12.2, nhóm P1).",
+   "priority": "Should",
+   "status": "Chưa có",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-015",
+   "title": "Gợi ý vai trò theo phòng ban",
+   "description": "Gợi ý vai theo loại phòng ban và cấp bậc. Hoãn (BASE D1, mục 3): ngoài nền, là module khi khách cần.",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-016",
+   "title": "Onboard nhân viên từ CSV",
+   "description": "Mời nhiều người một lần từ tệp CSV. Hoãn (BASE D1, mục 3): ngoài nền; nền mời từng người.",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-017",
+   "title": "Xem và sửa cài đặt doanh nghiệp",
+   "description": "Cài đặt cấp doanh nghiệp (giao diện, nhận thư thông báo, đồng ý dùng AI bên ngoài). Hoãn: ngoài nền (BASE mục 3, D1); đồng ý dùng AI bên ngoài (K-4) thuộc phân hệ AI khi dựng lại; thương hiệu theo D13, D17.",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-018",
+   "title": "Thương hiệu doanh nghiệp",
+   "description": "Logo, màu nhấn của doanh nghiệp. Hoãn (BASE D13, D17): thương hiệu là module sau; Branding Editor của khuôn ẩn ở B6.",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-019",
+   "title": "Mẫu email theo thương hiệu",
+   "description": "Mẫu thư theo thương hiệu doanh nghiệp. Hoãn (BASE D13, D17); nền cũng chưa có kênh gửi thư.",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-020",
+   "title": "Xem gói cước và mức dùng",
+   "description": "Gói cước, hạn mức, mức dùng trong tháng. Hoãn (BASE D17, mục 3): gói cước và thanh toán nằm ngoài nền; màn Subscription của khuôn ẩn ở B6.",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-021",
+   "title": "Gửi yêu cầu nâng cấp gói",
+   "description": "Yêu cầu nâng cấp gói cước. Hoãn (BASE D17).",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-022",
+   "title": "Danh mục mẫu ngành",
+   "description": "Thư viện mẫu ngành. Hoãn (BASE D17): ngành của workspace nằm ngoài nền; bước chọn wedge của onboarding là module sau (D13).",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-023",
+   "title": "Khởi tạo tổ chức theo ngành",
+   "description": "Tạo sẵn phòng ban và workflow theo mẫu ngành. Hoãn (BASE D13, D17): cơ cấu do nhân viên Kaori dựng; workflow là module nghiệp vụ sau (D1, D3).",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-024",
+   "title": "Kiểm tra trạng thái bootstrap",
+   "description": "Cho biết doanh nghiệp đã khởi tạo theo ngành chưa. Hoãn cùng FR-ORG-023.",
+   "priority": "Could",
+   "status": "Hoãn",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-025",
+   "title": "Thu hồi quyền ở một pháp nhân",
+   "description": "Hệ thống phải cho MANAGER thu hồi quyền của một người ở một pháp nhân trong phạm vi ở `DELETE /api/v1/org/users/{user}/grants/{enterprise}` (204), ghi nhật ký `org.grant_revoke` kèm vai. Token của người bị thu hồi nhận `AUTH.TOKEN_STALE` ngay ở request kế tiếp. Không có quyền để thu hồi trả 404 `ORG.GRANT_NOT_FOUND`; người quản lý cuối cùng đang hoạt động trả 409 `ORG.LAST_MANAGER`.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "backend/crates/kaori-admin/src/org.rs"
+  },
+  {
+   "code": "FR-ORG-026",
+   "title": "Danh mục quyền theo vai",
+   "description": "Hệ thống phải trả ở `GET /api/v1/org/permissions` mọi quyền của nền và của các module: module, mã quyền, tên hiển thị, các vai có quyền, và `granted` cho biết vai của người gọi ở pháp nhân đang làm việc có quyền đó không; nhân viên Kaori nhận 403 `AUTH.WRONG_PORTAL`. Một phần: để dựng menu theo quyền còn thiếu tên hiển thị và đường dẫn trang của module: T-15 (BASE 12.2, nhóm P0).",
+   "priority": "Must",
+   "status": "Một phần",
+   "source": "backend/crates/kaori-server/src/routes.rs"
+  },
+  {
+   "code": "FR-ORG-027",
+   "title": "Tra cứu nhật ký kiểm toán doanh nghiệp",
+   "description": "Hệ thống phải cho MANAGER tra cứu nhật ký kiểm toán của pháp nhân ở `GET /api/v1/org/audit`, `GET /api/v1/org/audit/{id}`, bắt buộc khoảng thời gian có giới hạn, che dữ liệu cá nhân trong `details` theo vai. Chưa làm: T-09 (BASE 12.2, nhóm P1). Nhật ký đã được ghi (FR-ORG-028).",
+   "priority": "Should",
+   "status": "Chưa có",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-028",
+   "title": "Ghi kiểm toán thao tác tổ chức",
+   "description": "Hệ thống phải ghi nhật ký kiểm toán (K-6) trong cùng giao dịch: `org.user_invite` (vai, có phát lời mời mới không), `org.grant_revoke` (vai). Thao tác của nhân viên Kaori lên một người dùng ghi một dòng cho mỗi pháp nhân người đó có quyền, để quản lý doanh nghiệp đọc được. Bảng nhật ký chỉ ghi thêm.",
+   "priority": "Must",
+   "status": "Đã có",
+   "source": "backend/crates/kaori-admin/src/invite.rs"
+  },
+  {
+   "code": "FR-ORG-029",
+   "title": "Xuất bằng chứng đồng ý của người dùng",
+   "description": "Hệ thống phải cho MANAGER xuất bằng chứng đồng ý chính sách của một người dùng ở `GET /api/v1/org/users/{user}/policy-consents` (SRS-CONSENT CS-10), ghi kiểm toán vì là dữ liệu cá nhân. Chưa làm: T-17 (BASE 12.2, nhóm P2).",
+   "priority": "Should",
+   "status": "Chưa có",
+   "source": "docs/source/pages/architecture/BASE.md"
+  },
+  {
+   "code": "FR-ORG-030",
+   "title": "Onboarding phía doanh nghiệp",
+   "description": "Hệ thống phải cho người quản lý đầu tiên đi trọn ba bước sau khi Kaori dựng cơ cấu (BASE D13): đồng ý chính sách khi nhận lời mời, xem cơ cấu đã có, mời thành viên. Một phần: đồng ý và mời đã có; xem chi nhánh, phòng ban chưa có (T-03). Thương hiệu và bước chọn wedge ẩn ở B6.",
+   "priority": "Must",
+   "status": "Một phần",
+   "source": "backend/crates/kaori-admin/src/org.rs"
+  },
+  {
+   "code": "FR-ORG-031",
+   "title": "Giới hạn quyền theo chi nhánh, phòng ban",
+   "description": "Hệ thống phải cho quyền của một người ở pháp nhân giới hạn vào một chi nhánh hoặc phòng ban (`branch_id`, `department_id` của quyền, kiểm thuộc đúng pháp nhân khi mời). Một phần: giới hạn đã lưu và đi trong token; người quản lý bị giới hạn không quản được người dùng (`ORG.SCOPE_LIMITED`); RLS chưa lọc dữ liệu theo chi nhánh (BASE mục 7, làm khi module đầu tiên cần).",
+   "priority": "Should",
+   "status": "Một phần",
+   "source": "backend/crates/kaori-admin/src/org.rs"
+  }
+ ],
+ "rules": [
+  {
+   "code": "RULE-ORG-01",
+   "rule": "Mỗi pháp nhân luôn còn ít nhất một MANAGER có tài khoản đang hoạt động. Thu hồi người quản lý cuối cùng bị từ chối với 409 `ORG.LAST_MANAGER`; người quản lý đã mời mà chưa nhận lời mời không được tính. Hai người quản lý thu hồi lẫn nhau cùng lúc thì một người phải chờ (khoá dòng).",
+   "source": "backend/crates/kaori-admin/src/org.rs"
+  },
+  {
+   "code": "RULE-ORG-02",
+   "rule": "Chỉ MANAGER mới xem danh sách, mời, thu hồi người dùng (`org.users.read`, `org.users.manage`), và phải có quyền ở CẢ pháp nhân đích: quyền giới hạn ở một chi nhánh hay phòng ban trả 403 `ORG.SCOPE_LIMITED`. Vai khác nhận 403 `AUTH.PERMISSION_DENIED`.",
+   "source": "backend/crates/kaori-admin/src/org.rs"
+  },
+  {
+   "code": "RULE-ORG-03",
+   "rule": "Route `/api/v1/org/*` lấy workspace và phạm vi pháp nhân từ token, chạy trong giao dịch tenant (không cầm quyền quản trị); RLS lọc theo `enterprise_id = ANY(phạm vi)`. Pháp nhân ngoài phạm vi trả 404 `ENTERPRISE.NOT_FOUND` như không tồn tại.",
+   "source": "backend/crates/kaori-admin/src/lib.rs"
+  },
+  {
+   "code": "RULE-ORG-04",
+   "rule": "Email là định danh duy nhất toàn hệ thống, chuẩn hoá chữ thường. Mời một email đã thuộc workspace khác trả 409 `USER.EMAIL_UNAVAILABLE` và không nói thêm. Người đã có quyền ở pháp nhân đó trả 409 `ORG.ALREADY_GRANTED`.",
+   "source": "backend/crates/kaori-admin/src/invite.rs"
+  },
+  {
+   "code": "RULE-ORG-05",
+   "rule": "Pháp nhân mẹ phải thuộc cùng workspace (sai trả 422 `ENTERPRISE.PARENT_INVALID`) và không được là chính nó. Mỗi pháp nhân có mã quốc gia hai chữ cái, đồng tiền gốc ba chữ cái, và tự có một trụ sở (chi nhánh `HQ`) tạo cùng lúc.",
+   "source": "backend/crates/kaori-admin/src/platform.rs"
+  },
+  {
+   "code": "RULE-ORG-07",
+   "rule": "Chi nhánh và phòng ban có mã theo khuôn `^[A-Za-z0-9_.-]{1,40}$`, tên 1–200 ký tự, trạng thái `active` hoặc `closed`. Phòng ban có thể thuộc một chi nhánh và có phòng ban cha, cả hai phải cùng pháp nhân (sai trả 422 `ORG.DEPARTMENT_INVALID`).",
+   "source": "backend/migrations/0153_core_org_identity.sql"
+  },
+  {
+   "code": "RULE-ORG-11",
+   "rule": "Quản lý doanh nghiệp mời một email đang chờ sẵn trong workspace thì chỉ cấp thêm quyền, KHÔNG nhận token lời mời: tài khoản đó có thể có quyền ở pháp nhân ngoài phạm vi người mời. Chỉ nhân viên Kaori được gán workspace mới được phát lại lời mời.",
+   "source": "backend/crates/kaori-admin/src/invite.rs"
+  },
+  {
+   "code": "RULE-ORG-12",
+   "rule": "Khi mời, chi nhánh phải thuộc pháp nhân đã chọn (sai trả 422 `ORG.BRANCH_MISMATCH`); phòng ban phải thuộc pháp nhân và, nếu có cả chi nhánh, thuộc chi nhánh đó hoặc không gắn chi nhánh (sai trả 422 `ORG.DEPARTMENT_MISMATCH`). Pháp nhân phải đang hoạt động.",
+   "source": "backend/crates/kaori-admin/src/invite.rs"
+  },
+  {
+   "code": "RULE-ORG-13",
+   "rule": "Cấp, thu hồi, đổi vai ở pháp nhân hay đổi trạng thái pháp nhân làm tăng phiên bản quyền của người dùng; token cấp trước đó nhận 401 `AUTH.TOKEN_STALE` và phải làm mới.",
+   "source": "backend/migrations/0154_auth_sessions_gate.sql"
+  },
+  {
+   "code": "RULE-ORG-14",
+   "rule": "Mời hay thu hồi ở một pháp nhân khác pháp nhân đang làm việc phải có quyền ở chính pháp nhân đích (`require_in`): RLS chỉ kiểm phạm vi, không kiểm vai.",
+   "source": "backend/crates/kaori-admin/src/org.rs"
+  }
+ ],
+ "use_cases": [
+  {
+   "code": "UC-ORG-01",
+   "name": "Xem cơ cấu pháp nhân",
+   "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+   "goal": "Thấy mình được làm việc ở những pháp nhân nào và pháp nhân gồm chi nhánh, phòng ban nào",
+   "trigger": "Người dùng mở trang cơ cấu tổ chức",
+   "preconditions": "Người dùng đã đăng nhập; nhân viên Kaori đã dựng cơ cấu (UC-PLATFORM-03)",
+   "postconditions": "Không thay đổi dữ liệu",
+   "main": [
+    "Giao diện lấy các pháp nhân được cấp quyền từ GET /api/v1/auth/me",
+    "Người dùng chọn một pháp nhân",
+    "Giao diện lấy chi nhánh và phòng ban của pháp nhân (GET /api/v1/org/branches, /api/v1/org/departments; chưa có, T-03)",
+    "Giao diện hiện cây phòng ban theo chi nhánh"
+   ],
+   "alt": [
+    "AF-01: Người dùng chỉ có quyền ở một pháp nhân → giao diện mở thẳng pháp nhân đó"
+   ],
+   "exceptions": [
+    "EX-01: Pháp nhân ngoài phạm vi → 404 ENTERPRISE.NOT_FOUND"
+   ],
+   "requirements": [
+    "FR-ORG-001",
+    "FR-ORG-005",
+    "FR-ORG-007"
+   ],
+   "screens": []
+  },
+  {
+   "code": "UC-ORG-04",
+   "name": "Mời người dùng",
+   "actor": "MANAGER",
+   "goal": "Đồng nghiệp có tài khoản với đúng vai ở đúng pháp nhân",
+   "trigger": "MANAGER mở trang mời người dùng",
+   "preconditions": "MANAGER có quyền ở cả pháp nhân đích",
+   "postconditions": "Người được mời có quyền ở pháp nhân; email mới có tài khoản chờ và một token lời mời sống 7 ngày; nhật ký có org.user_invite",
+   "main": [
+    "MANAGER nhập email, tên hiển thị, chọn vai và có thể chọn pháp nhân, chi nhánh, phòng ban",
+    "Giao diện gọi POST /api/v1/org/invitations kèm Idempotency-Key",
+    "Hệ thống kiểm quyền ở pháp nhân đích, kiểm chi nhánh và phòng ban, tạo tài khoản chờ nếu email mới, cấp quyền",
+    "Hệ thống trả token lời mời một lần",
+    "Giao diện hiện token một lần để MANAGER chuyển cho người được mời (T-18)"
+   ],
+   "alt": [
+    "AF-01: Email đã có tài khoản trong workspace → chỉ cấp thêm quyền, không có token",
+    "AF-02: Gửi lại cùng Idempotency-Key → 409 IDEMPOTENCY.ALREADY_DONE vì phản hồi chứa token không được lưu"
+   ],
+   "exceptions": [
+    "EX-01: Email thuộc workspace khác → 409 USER.EMAIL_UNAVAILABLE",
+    "EX-02: Người đó đã có quyền ở pháp nhân này → 409 ORG.ALREADY_GRANTED",
+    "EX-03: Chi nhánh hoặc phòng ban không khớp → 422 ORG.BRANCH_MISMATCH hoặc ORG.DEPARTMENT_MISMATCH",
+    "EX-04: Quyền của MANAGER giới hạn ở chi nhánh → 403 ORG.SCOPE_LIMITED",
+    "EX-05: Email sai định dạng hoặc tên rỗng → 422 VALIDATION.INVALID_FIELD"
+   ],
+   "requirements": [
+    "FR-ORG-011",
+    "FR-ORG-028",
+    "FR-ORG-031"
+   ],
+   "screens": []
+  },
+  {
+   "code": "UC-ORG-05",
+   "name": "Thu hồi quyền hoặc đổi vai người dùng",
+   "actor": "MANAGER",
+   "goal": "Quyền của từng người khớp với công việc hiện tại của họ",
+   "trigger": "MANAGER chọn một người trong danh sách người dùng",
+   "preconditions": "MANAGER có quyền ở cả pháp nhân",
+   "postconditions": "Quyền ở pháp nhân bị thu hồi; token của người đó nhận AUTH.TOKEN_STALE; nhật ký có org.grant_revoke",
+   "main": [
+    "MANAGER chọn người và bấm thu hồi quyền",
+    "Giao diện gọi DELETE /api/v1/org/users/{user}/grants/{enterprise}",
+    "Hệ thống khoá các quyền MANAGER của pháp nhân, kiểm người quản lý cuối cùng, thu hồi quyền",
+    "Giao diện tải lại danh sách"
+   ],
+   "alt": [
+    "AF-01: Đổi vai → thu hồi rồi mời lại cùng email với vai mới, cho tới khi có T-06"
+   ],
+   "exceptions": [
+    "EX-01: Người quản lý cuối cùng đang hoạt động → 409 ORG.LAST_MANAGER",
+    "EX-02: Người đó không có quyền ở pháp nhân → 404 ORG.GRANT_NOT_FOUND"
+   ],
+   "requirements": [
+    "FR-ORG-012",
+    "FR-ORG-025",
+    "FR-ORG-028"
+   ],
+   "screens": []
+  },
+  {
+   "code": "UC-ORG-09",
+   "name": "Xem danh sách người dùng",
+   "actor": "MANAGER",
+   "goal": "Biết ai đang có quyền ở pháp nhân, với vai và trạng thái nào",
+   "trigger": "MANAGER mở trang người dùng",
+   "preconditions": "MANAGER có quyền ở cả pháp nhân đang làm việc",
+   "postconditions": "Không thay đổi dữ liệu",
+   "main": [
+    "Giao diện gọi GET /api/v1/org/users",
+    "Hệ thống trả trang đầu, xếp theo tên, kèm meta.next_cursor",
+    "MANAGER cuộn để tải trang kế bằng cursor"
+   ],
+   "alt": [],
+   "exceptions": [
+    "EX-01: Người gọi không phải MANAGER → 403 AUTH.PERMISSION_DENIED",
+    "EX-02: Con trỏ hỏng → 422 PAGE.CURSOR_INVALID"
+   ],
+   "requirements": [
+    "FR-ORG-010"
+   ],
+   "screens": []
+  },
+  {
+   "code": "UC-ORG-10",
+   "name": "Nhận doanh nghiệp từ Kaori",
+   "actor": "MANAGER đầu tiên",
+   "goal": "Bắt đầu dùng hệ thống với cơ cấu Kaori đã dựng và mời đội của mình",
+   "trigger": "MANAGER đầu tiên nhận token lời mời từ nhân viên Kaori",
+   "preconditions": "Nhân viên Kaori đã tạo workspace, pháp nhân, chi nhánh, phòng ban và mời người quản lý đầu tiên (UC-PLATFORM-03, UC-PLATFORM-05)",
+   "postconditions": "MANAGER đã kích hoạt tài khoản, đã đồng ý chính sách, đã mời ít nhất một thành viên",
+   "main": [
+    "MANAGER nhận lời mời, đặt mật khẩu và đồng ý chính sách (UC-IDENTITY-04, UC-IDENTITY-08)",
+    "MANAGER bật MFA (UC-IDENTITY-10)",
+    "MANAGER xem cơ cấu đã có (UC-ORG-01)",
+    "MANAGER mời các thành viên (UC-ORG-04)"
+   ],
+   "alt": [
+    "AF-01: Cơ cấu cần sửa → MANAGER liên hệ nhân viên Kaori; quản lý chưa tự sửa được (D13)"
+   ],
+   "exceptions": [
+    "EX-01: Lời mời quá 7 ngày → 404 AUTH.INVITATION_INVALID; nhân viên Kaori phát lại lời mời"
+   ],
+   "requirements": [
+    "FR-ORG-030",
+    "FR-ORG-011"
+   ],
+   "screens": []
+  },
+  {
+   "code": "UC-ORG-11",
+   "name": "Xem quyền của vai mình",
+   "actor": "MANAGER, OPERATOR, ANALYST, VIEWER",
+   "goal": "Biết vai của mình ở pháp nhân đang làm việc được làm những gì",
+   "trigger": "Giao diện dựng menu hoặc người dùng mở trang phân quyền",
+   "preconditions": "Người dùng doanh nghiệp đã đăng nhập",
+   "postconditions": "Không thay đổi dữ liệu",
+   "main": [
+    "Giao diện gọi GET /api/v1/org/permissions",
+    "Hệ thống trả quyền của nền và của mọi module kèm cờ granted theo vai của người gọi",
+    "Giao diện ẩn mục không có quyền; backend vẫn kiểm quyền ở mọi route"
+   ],
+   "alt": [],
+   "exceptions": [
+    "EX-01: Nhân viên Kaori gọi → 403 AUTH.WRONG_PORTAL"
+   ],
+   "requirements": [
+    "FR-ORG-026"
+   ],
+   "screens": []
+  }
+ ],
+ "screens": [],
+ "api_tags": [],
+ "tables": [],
+ "open_questions": [
+  "Gửi lời mời qua thư: chọn nhà cung cấp gửi thư nào và khi nào? Cho tới lúc đó token lời mời phải chuyển tay.",
+  "Tài khoản chờ không ai nhận giữ email đó mãi, nên khách khác không mời được (BASE mục 8). Giữ email của tài khoản chờ tối đa bao lâu?",
+  "T-15 menu theo quyền: thêm tên hiển thị và đường dẫn trang vào danh mục quyền, hay thêm route `GET /api/v1/org/modules` riêng?",
+  "T-09 tra cứu kiểm toán: MANAGER được xem `details` nào của dòng nhật ký (ví dụ địa chỉ IP, trình duyệt của người khác), phần nào phải che?"
+ ]
 }

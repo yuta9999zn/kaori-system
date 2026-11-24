@@ -2102,6 +2102,18 @@
  {
   "kind": "image",
   "ecosystem": "docker",
+  "file": "backend/deploy/postgres/Dockerfile",
+  "component": "backend/deploy/postgres",
+  "name": "postgres",
+  "spec": "16-bookworm",
+  "version": "16-bookworm",
+  "pin": "partial",
+  "dev": false,
+  "note": ""
+ },
+ {
+  "kind": "image",
+  "ecosystem": "docker",
   "file": "backend/Dockerfile",
   "component": "backend",
   "name": "rust",
@@ -2227,6 +2239,42 @@
   "name": "python",
   "spec": "3.11-slim",
   "version": "3.11-slim",
+  "pin": "partial",
+  "dev": false,
+  "note": ""
+ },
+ {
+  "kind": "image",
+  "ecosystem": "docker",
+  "file": "docker-compose.kaori.yml",
+  "component": ".",
+  "name": "kaori-server",
+  "spec": "local",
+  "version": "local",
+  "pin": "partial",
+  "dev": false,
+  "note": ""
+ },
+ {
+  "kind": "image",
+  "ecosystem": "docker",
+  "file": "docker-compose.kaori.yml",
+  "component": ".",
+  "name": "kaori-db",
+  "spec": "local",
+  "version": "local",
+  "pin": "partial",
+  "dev": false,
+  "note": ""
+ },
+ {
+  "kind": "image",
+  "ecosystem": "docker",
+  "file": "docker-compose.kaori.yml",
+  "component": ".",
+  "name": "kaori-frontend",
+  "spec": "local",
+  "version": "local",
   "pin": "partial",
   "dev": false,
   "note": ""
@@ -2467,6 +2515,18 @@
   "name": "Node.js (CI)",
   "spec": "20",
   "version": "20",
+  "pin": "partial",
+  "dev": false,
+  "note": ""
+ },
+ {
+  "kind": "ci",
+  "ecosystem": "github",
+  "file": ".github/workflows/compose-smoke.yml",
+  "component": ".github/workflows",
+  "name": "actions/checkout",
+  "spec": "v6",
+  "version": "v6",
   "pin": "partial",
   "dev": false,
   "note": ""

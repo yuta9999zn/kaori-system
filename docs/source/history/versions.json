@@ -1,6 +1,10 @@
 {
  "docker|backend/Dockerfile|debian": "bookworm-slim",
  "docker|backend/Dockerfile|rust": "1-slim-bookworm",
+ "docker|backend/deploy/postgres/Dockerfile|postgres": "16-bookworm",
+ "docker|docker-compose.kaori.yml|kaori-db": "local",
+ "docker|docker-compose.kaori.yml|kaori-frontend": "local",
+ "docker|docker-compose.kaori.yml|kaori-server": "local",
  "docker|docker-compose.yml|grafana/grafana": "latest",
  "docker|docker-compose.yml|grafana/tempo": "2.5.0",
  "docker|docker-compose.yml|hashicorp/vault": "1.15",
@@ -30,6 +34,7 @@
  "github|.github/workflows/ci.yml|actions/checkout": "v6",
  "github|.github/workflows/ci.yml|actions/setup-node": "v4",
  "github|.github/workflows/ci.yml|actions/setup-python": "v6",
+ "github|.github/workflows/compose-smoke.yml|actions/checkout": "v6",
  "github|.github/workflows/docker-smoke.yml|actions/checkout": "v6",
  "github|.github/workflows/docker-smoke.yml|docker/build-push-action": "v7",
  "github|.github/workflows/docker-smoke.yml|docker/setup-buildx-action": "v4",

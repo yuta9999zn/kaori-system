@@ -2,11 +2,11 @@
 code: ARCH
 title: "Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud"
 doc_type: architecture
-version: 0.7.0
+version: 0.8.0
 status: in_review
 updated: 2026-11-24
 source: docs/source/pages/architecture/ARCH.md
-hash: sha256:d9f34dda9f6fb0b17c2a871004446fb8bed9ee423c95d1693a01bf6cd22cf718
+hash: sha256:3a56e41dbae8383fe6eb03f4f1446b8c963eab6e00879545c82594467937d83b
 ---
 
 # Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud
@@ -144,5 +144,5 @@ Mục 3 là phần mã duy nhất. Các mục còn lại không chạm vào mã 
 | Cổng `Database`, `Cache`, `LlmProvider`, `Mailer` | Chưa |
 | `TenantTx` có phạm vi pháp nhân | Chưa; lát S0 và S1 |
 | Dockerfile | Dựng thử ngày 24/11/2026: image 35 MB, khởi động được ở vai `all`. Lần dựng đầu tìm ra Dockerfile thiếu thư mục migration (nhúng lúc biên dịch); đã sửa ở B5a |
-| Docker Compose cho máy chủ đơn | Chưa |
+| Docker Compose cho máy lập trình | Đã viết: `docker-compose.kaori.yml`, kiểm ở CI `compose-smoke` ([BASE](BASE.md) mục 11). Máy chủ đơn cho khách: chưa |
 | Bộ nối AWS, Terraform | Chưa; làm khi có AWS |

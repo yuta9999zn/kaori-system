@@ -1,0 +1,52 @@
+name: compose-smoke
+
+# Tiêu chí N4 (BASE B7): một lệnh dựng cả stack Rust, và image kaori-server dựng
+# được. Dựng image, khởi động Postgres + migration + kaori-server hai vai bằng
+# docker-compose.kaori.yml, kiểm /ready và đặc tả công khai, tạo SUPER_ADMIN đầu
+# tiên, rồi dọn. Giao diện không dựng ở đây (job frontend của ci.yml lo phần đó).
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "docker-compose.kaori.yml", ".github/workflows/compose-smoke.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["backend/**", "docker-compose.kaori.yml", ".github/workflows/compose-smoke.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compose-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      COMPOSE: docker compose -f docker-compose.kaori.yml
+      KAORI_GIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Dựng image và khởi động stack (không giao diện)
+        run: $COMPOSE up -d --build --wait kaori-api kaori-worker
+      - name: Sẵn sàng, mang đúng commit; đặc tả công khai không có vùng quản trị
+        run: |
+          curl -fsS http://127.0.0.1:8090/ready | tee ready.json
+          grep -q "\"commit\":\"${GITHUB_SHA}\"" ready.json
+          curl -fsS http://127.0.0.1:8090/api/v1/openapi.json -o public.json
+          ! grep -q '"/api/v1/platform/' public.json
+          grep -q '"/api/v1/sample/items"' public.json
+      - name: Worker đang chạy và ghi nhịp tim
+        run: |
+          test "$($COMPOSE ps -q kaori-worker | xargs docker inspect -f '{{.State.Running}}')" = "true"
+          $COMPOSE logs kaori-worker | grep -q '"event":"worker.heartbeat"'
+      - name: Tạo SUPER_ADMIN đầu tiên (token ghi vào tệp trong container, không ra log)
+        run: $COMPOSE run --rm -T kaori-cli bootstrap-admin ops@kaori.local "Vận hành" --token-file /tmp/token
+      - name: Log khi hỏng
+        if: failure()
+        run: $COMPOSE logs --no-color | tail -200
+      - name: Dọn
+        if: always()
+        run: $COMPOSE down -v

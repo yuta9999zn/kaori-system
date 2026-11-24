@@ -138,5 +138,5 @@ Mục 3 là phần mã duy nhất. Các mục còn lại không chạm vào mã 
 | Cổng `Database`, `Cache`, `LlmProvider`, `Mailer` | Chưa |
 | `TenantTx` có phạm vi pháp nhân | Chưa; lát S0 và S1 |
 | Dockerfile | Dựng thử ngày 24/11/2026: image 35 MB, khởi động được ở vai `all`. Lần dựng đầu tìm ra Dockerfile thiếu thư mục migration (nhúng lúc biên dịch); đã sửa ở B5a |
-| Docker Compose cho máy chủ đơn | Chưa |
+| Docker Compose cho máy lập trình | Đã viết: `docker-compose.kaori.yml`, kiểm ở CI `compose-smoke` ([[page:BASE]] mục 11). Máy chủ đơn cho khách: chưa |
 | Bộ nối AWS, Terraform | Chưa; làm khi có AWS |

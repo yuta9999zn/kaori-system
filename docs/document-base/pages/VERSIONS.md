@@ -2,11 +2,11 @@
 code: VERSIONS
 title: "Phiên bản ngôn ngữ, công cụ và thư viện"
 doc_type: security
-version: 0.9.0
+version: 0.10.0
 status: in_review
 updated: 2026-11-24
 source: docs/source/pages/ops/VERSIONS.md
-hash: sha256:283b5e0a47e8ff8d1898af1b17f10a99c64872859a9710fac575a6eb70453cb3
+hash: sha256:22ed803781209ee637246dd2463e705716dc701d2a42d32f9d11a85adccbb4fb
 ---
 
 # Phiên bản ngôn ngữ, công cụ và thư viện
@@ -34,9 +34,9 @@ Mức ghim của mỗi mục:
 | Rust (Cargo) | ngôn ngữ, nền chạy 1, thư viện 20 | 258 | 1 | 20 | 0 | 0 |
 | JavaScript/TypeScript (npm) | thư viện 34 | 364 | 3 | 31 | 0 | 0 |
 | Python (pip) | thư viện 117 | — | 117 | 0 | 0 | 0 |
-| Docker | ảnh container 23 | — | 5 | 0 | 15 | 3 |
-| GitHub Actions | github actions 15, ngôn ngữ, nền chạy 6 | — | 0 | 0 | 20 | 1 |
-| **Tổng** | 216 mục | 622 | **126** | **51** | **35** | **4** |
+| Docker | ảnh container 27 | — | 5 | 0 | 19 | 3 |
+| GitHub Actions | github actions 16, ngôn ngữ, nền chạy 6 | — | 0 | 0 | 21 | 1 |
+| **Tổng** | 221 mục | 622 | **126** | **51** | **40** | **4** |
 
 
 ## 2. Ngôn ngữ
@@ -65,7 +65,7 @@ Mỗi ngôn ngữ đang được khai ở nhiều nơi: CI, ảnh container, t�
 
 Những mục này đổi bản mà repo không đổi gì. Bản build hôm nay và bản build tuần sau có thể khác nhau, và sổ này không biết.
 
-Có **4** mục không ghim và **20** ảnh hoặc nền chạy chỉ ghim một phần.
+Có **4** mục không ghim và **24** ảnh hoặc nền chạy chỉ ghim một phần.
 
 | Mức | Loại | Thành phần | Khai báo | Khai ở |
 |---|---|---|---|---|
@@ -76,8 +76,12 @@ Có **4** mục không ghim và **20** ảnh hoặc nền chạy chỉ ghim mộ
 | ◐ Ghim một phần | Ảnh container | `debian` | `bookworm-slim` | `backend/Dockerfile` |
 | ◐ Ghim một phần | Ảnh container | `hashicorp/vault` | `1.15` | `docker-compose.yml` |
 | ◐ Ghim một phần | Ảnh container | `hashicorp/vault` | `1.15` | `infrastructure/vault/docker-compose.yml` |
+| ◐ Ghim một phần | Ảnh container | `kaori-db` | `local` | `docker-compose.kaori.yml` |
+| ◐ Ghim một phần | Ảnh container | `kaori-frontend` | `local` | `docker-compose.kaori.yml` |
+| ◐ Ghim một phần | Ảnh container | `kaori-server` | `local` | `docker-compose.kaori.yml` |
 | ◐ Ghim một phần | Ảnh container | `node` | `20-alpine` | `frontend/Dockerfile` |
 | ◐ Ghim một phần | Ảnh container | `pgvector/pgvector` | `pg15` | `docker-compose.yml` |
+| ◐ Ghim một phần | Ảnh container | `postgres` | `16-bookworm` | `backend/deploy/postgres/Dockerfile` |
 | ◐ Ghim một phần | Ảnh container | `python` | `3.11-slim` | `services/adoption-intel/Dockerfile` |
 | ◐ Ghim một phần | Ảnh container | `python` | `3.11-slim` | `services/ai-orchestrator/Dockerfile` |
 | ◐ Ghim một phần | Ảnh container | `python` | `3.11-slim` | `services/data-pipeline/Dockerfile` |
@@ -111,9 +115,13 @@ Việc nên làm (chờ Product Owner duyệt, xem mục 8):
 | grafana/tempo | `2.5.0` | Ghim đúng bản | `docker-compose.yml` |  |
 | hashicorp/vault | `1.15` | ◐ Ghim một phần | `docker-compose.yml` |  |
 | hashicorp/vault | `1.15` | ◐ Ghim một phần | `infrastructure/vault/docker-compose.yml` |  |
+| kaori-db | `local` | ◐ Ghim một phần | `docker-compose.kaori.yml` |  |
+| kaori-frontend | `local` | ◐ Ghim một phần | `docker-compose.kaori.yml` |  |
+| kaori-server | `local` | ◐ Ghim một phần | `docker-compose.kaori.yml` |  |
 | node | `20-alpine` | ◐ Ghim một phần | `frontend/Dockerfile` |  |
 | ollama/ollama | `latest` | ⚠ Không ghim | `docker-compose.yml` |  |
 | pgvector/pgvector | `pg15` | ◐ Ghim một phần | `docker-compose.yml` |  |
+| postgres | `16-bookworm` | ◐ Ghim một phần | `backend/deploy/postgres/Dockerfile` |  |
 | prom/prometheus | `latest` | ⚠ Không ghim | `docker-compose.yml` |  |
 | python | `3.11-slim` | ◐ Ghim một phần | `services/adoption-intel/Dockerfile` |  |
 | python | `3.11-slim` | ◐ Ghim một phần | `services/ai-orchestrator/Dockerfile` |  |
@@ -137,6 +145,7 @@ Việc nên làm (chờ Product Owner duyệt, xem mục 8):
 | actions/checkout | `v6` | ◐ Ghim một phần | `.github/workflows/arch-guards.yml` |  |
 | actions/checkout | `v6` | ◐ Ghim một phần | `.github/workflows/backend.yml` |  |
 | actions/checkout | `v6` | ◐ Ghim một phần | `.github/workflows/ci.yml` |  |
+| actions/checkout | `v6` | ◐ Ghim một phần | `.github/workflows/compose-smoke.yml` |  |
 | actions/checkout | `v6` | ◐ Ghim một phần | `.github/workflows/docker-smoke.yml` |  |
 | actions/checkout | `v6` | ◐ Ghim một phần | `.github/workflows/gitleaks.yml` |  |
 | actions/checkout | `v6` | ◐ Ghim một phần | `.github/workflows/migration-test.yml` |  |
@@ -458,7 +467,8 @@ Mỗi dòng là một lần `kdocs sync` có phiên bản đổi. "Bản ghi tà
 
 | Lúc | Người thực hiện | Lý do | Bản ghi tài liệu | Thay đổi |
 |---|---|---|---|---|
-| 2026-11-24 10:24 | Kaori | Vá bảo mật Rust: jsonwebtoken 10.4.0 (GHSA-h395-gr6q-cpjc), rust_crypto (gộp sau B5b) | CHG-0035 | jsonwebtoken (backend/Cargo.toml): 9.3.1 → 10.4.0 |
+| 2026-11-24 10:25 | Kaori | Vá bảo mật Rust: jsonwebtoken 10.4.0 (GHSA-h395-gr6q-cpjc), rust_crypto (gộp sau B7) | CHG-0036 | jsonwebtoken (backend/Cargo.toml): 9.3.1 → 10.4.0 |
+| 2026-11-24 10:24 | Kaori | BASE B7 môi trường máy lập trình: docker-compose.kaori.yml, CI compose-smoke (gộp sau B5b) | CHG-0035 | postgres (backend/deploy/postgres/Dockerfile): thêm<br>kaori-db (docker-compose.kaori.yml): thêm<br>kaori-frontend (docker-compose.kaori.yml): thêm<br>kaori-server (docker-compose.kaori.yml): thêm<br>actions/checkout (.github/workflows/compose-smoke.yml): thêm |
 | 2026-11-24 08:30 | Kaori | Vá bảo mật Python: OTel 1.45.2/0.66b2 cả bộ, cryptography 50.0.0, pyarrow 23.0.1, pypdf 6.21.4, scikit-learn 1.5.0, aiosmtplib 5.1.2, pydantic-settings 2.14.2, python-dotenv 1.2.2, python-multipart 0.0.31, requests 2.34.2 (gộp sau vá npm) | CHG-0032 | python-dotenv (requirements.txt): 1.0.1 → 1.2.2<br>requests (requirements.txt): 2.31.0 → 2.34.2<br>cryptography (services/ai-orchestrator/requirements.txt): 48.0.0 → 50.0.0<br>opentelemetry-api (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-exporter-otlp-proto-http (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-instrumentation-aiokafka (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-asyncpg (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-fastapi (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-instrumentation-httpx (services/ai-orchestrator/requirements.txt): 0.49b2 → 0.66b2<br>opentelemetry-sdk (services/ai-orchestrator/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-api (services/data-pipeline/requirements.txt): 1.28.2 → 1.45.2<br>opentelemetry-exporter-otlp-proto-http (services/data-pipeline/requirements.txt): 1.28.2 → 1.45.2<br>… và 26 mục nữa |
 | 2026-11-24 08:23 | Kaori | Vá bảo mật frontend: Next.js 16.4.6, React 19.3.1, axios 1.20+, sửa phụ thuộc gián tiếp; gỡ xlsx (không có bản vá) cùng mã chết lib/parse-spreadsheet.ts | CHG-0030 | @types/react (frontend/package.json): 19.2.15 → 19.3.0<br>@types/react-dom (frontend/package.json): 19.2.3 → 19.3.0<br>axios (frontend/package.json): 1.16.1 → 1.21.1<br>next (frontend/package.json): 16.2.6 → 16.4.6<br>react (frontend/package.json): 19.2.6 → 19.3.1<br>react-dom (frontend/package.json): 19.2.6 → 19.3.1<br>xlsx (frontend/package.json): gỡ |
 | 2026-11-23 23:07 | Kaori | Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git | CHG-0025 | confluentinc/cp-kafka (docker-compose.yml): gỡ<br>confluentinc/cp-zookeeper (docker-compose.yml): gỡ<br>danielqsj/kafka-exporter (docker-compose.yml): gỡ<br>provectuslabs/kafka-ui (docker-compose.yml): gỡ<br>swaggerapi/swagger-ui (docker-compose.yml): gỡ<br>eclipse-temurin (services/api-gateway/Dockerfile): gỡ<br>maven (services/api-gateway/Dockerfile): gỡ<br>eclipse-temurin (services/auth-service/Dockerfile): gỡ<br>Java (CI) (.github/workflows/ci.yml): gỡ<br>actions/setup-java (.github/workflows/ci.yml): gỡ<br>actions/upload-artifact (.github/workflows/ci.yml): gỡ<br>Java (CI) (.github/workflows/docker-smoke.yml): gỡ<br>… và 44 mục nữa |

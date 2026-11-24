@@ -331,11 +331,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.7.0",
+   "version": "0.8.0",
    "status": "in_review",
    "path": "pages/ARCH.md",
    "source": "docs/source/pages/architecture/ARCH.md",
-   "hash": "d9f34dda9f6fb0b17c2a871004446fb8bed9ee423c95d1693a01bf6cd22cf718"
+   "hash": "3a56e41dbae8383fe6eb03f4f1446b8c963eab6e00879545c82594467937d83b"
   },
   {
    "code": "REBUILD-RUST",
@@ -1879,11 +1879,11 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.9.0",
+   "version": "0.10.0",
    "status": "in_review",
    "path": "pages/VERSIONS.md",
    "source": "docs/source/pages/ops/VERSIONS.md",
-   "hash": "283b5e0a47e8ff8d1898af1b17f10a99c64872859a9710fac575a6eb70453cb3"
+   "hash": "22ed803781209ee637246dd2463e705716dc701d2a42d32f9d11a85adccbb4fb"
   },
   {
    "code": "VULN",

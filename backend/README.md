@@ -28,6 +28,8 @@ kaori-server openapi --out ../docs/api-specs/kaori.openapi.json  # sinh lại đ
 kaori-server bootstrap-admin <email> <tên> [--token-file <tệp>] # tạo SUPER_ADMIN đầu tiên; token in ra terminal hoặc ghi vào tệp (không bao giờ vào log)
 ```
 
+Chạy cả stack Rust ở máy lập trình (Postgres, `kaori-server` hai vai, giao diện): `docker compose -f docker-compose.kaori.yml up -d --build` ở gốc repo, rồi `docker compose -f docker-compose.kaori.yml run --rm kaori-cli bootstrap-admin <email> "<tên>"`. Chi tiết: trang `BASE` mục 11.
+
 Đưa một doanh nghiệp vào dùng (kịch bản N1): trang `BASE` mục 8.
 
 Xác thực bật khi có cơ sở dữ liệu (`KAORI_QUEUE=postgres`) và tiến trình phục vụ HTTP (vai `api` hoặc `all`). Nó cần hai bí mật: `auth/jwt_signing_key` (khoá Ed25519 PKCS#8, base64) và `auth/mfa_key` (32 byte, base64). Có cơ sở dữ liệu mà thiếu bí mật thì tiến trình dừng với `auth.init.failed`. Ở máy lập trình: `eval "$(kaori-server gen-secrets | sed 's/^/export /')"`.

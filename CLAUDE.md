@@ -257,8 +257,9 @@ Billing unit: `COUNT(DISTINCT customer_external_id)` per enterprise per billing_
 # 1. Copy env
 cp .env.example .env
 
-# 2. Start infrastructure
-docker compose up postgres redis kafka zookeeper ollama -d
+# 2. Start infrastructure (hệ cũ; Kafka/ZooKeeper đã gỡ 23/11/2026)
+docker compose up postgres redis ollama -d
+# Nền Rust mới (BASE mục 11): docker compose -f docker-compose.kaori.yml up -d --build
 
 # 3. Pull Ollama model (data_residency_strict + chat fallback)
 docker exec kaori-ollama-1 ollama pull qwen2.5:14b

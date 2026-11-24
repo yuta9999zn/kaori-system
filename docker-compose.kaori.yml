@@ -14,12 +14,12 @@
 
 name: kaori-base
 
+# Một image cho mọi dịch vụ chạy kaori-server. Chỉ `kaori-migrate` khai `build`
+# (nhiều dịch vụ cùng dựng một tên image thì giẫm lên nhau); các dịch vụ khác
+# dùng lại image đó, không kéo từ registry.
 x-kaori-image: &kaori-image
   image: kaori-server:local
-  build:
-    context: ./backend
-    args:
-      KAORI_GIT_SHA: ${KAORI_GIT_SHA:-local}
+  pull_policy: never
 
 # Nạp khoá JWT và MFA do `kaori-secrets` sinh, rồi chạy `kaori-server <tham số>`.
 x-with-secrets: &with-secrets
@@ -49,8 +49,8 @@ services:
     volumes:
       - kaori_pg:/var/lib/postgresql/data
     ports:
-      # Cổng 5433 để không đụng Postgres của hệ cũ (docker-compose.yml, 5432).
-      - "127.0.0.1:5433:5432"
+      # Mặc định 5435 để không đụng Postgres của hệ cũ (5432) hay cơ sở dữ liệu thử khác.
+      - "127.0.0.1:${KAORI_DB_HOST_PORT:-5435}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U kaori_owner -d kaori"]
       interval: 5s
@@ -76,6 +76,10 @@ services:
   # Chạy migration (nền và module) bằng tài khoản chủ, một lần mỗi lần dựng.
   kaori-migrate:
     <<: *kaori-image
+    build:
+      context: ./backend
+      args:
+        KAORI_GIT_SHA: ${KAORI_GIT_SHA:-local}
     command: ["migrate"]
     environment:
       KAORI_ENV: local
@@ -150,7 +154,8 @@ services:
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8090}
     ports:
-      - "127.0.0.1:3000:3000"
+      # Đổi cổng khi giao diện của hệ cũ đang chạy ở 3000 (nhớ đặt cả KAORI_CORS_ORIGINS).
+      - "127.0.0.1:${KAORI_FRONTEND_HOST_PORT:-3000}:3000"
     depends_on:
       kaori-api:
         condition: service_healthy

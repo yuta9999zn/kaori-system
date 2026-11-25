@@ -2,11 +2,11 @@
 code: MSG
 title: "Thông báo dùng chung"
 doc_type: spec
-version: 0.2.0
+version: 0.3.0
 status: in_review
-updated: 2026-11-24
+updated: 2026-11-25
 source: docs/source/pages/spec/MSG.md
-hash: sha256:e342bd842abfd53f502da4635175d7ac1f0812360ba9af23d4a8e92e038a1513
+hash: sha256:7cd52a910bcd841062fe1a35f76824fa346d770659665e8261b0c2e245995d85
 ---
 
 # Thông báo dùng chung
@@ -123,7 +123,7 @@ Mỗi thông báo hiển thị cho người dùng được định nghĩa một 
 | BIZ-ERR9 | Phiên bản workflow đã lưu (K-2). Tạo version mới. | Xung đột phiên bản workflow (K-2, bất biến): cố UPDATE một phiên bản snapshot. RFC 7807 type: https://kaori.ai/errors/biz-version-immutable. |  |  | 409 |
 | BIZ-ERR10 | Workflow đang được [User B] chỉnh. Vui lòng đợi hoặc liên hệ. | Xung đột khoá ở trình sửa workflow: người dùng B đang khoá workflow, người dùng A cố sửa. RFC 7807 type: https://kaori.ai/errors/biz-edit-locked. |  |  | 423 |
 | BIZ-ERR11 | Workspace đã được tạo từ ngành [X]. Để đổi: tạo Change Request hoặc force redo (destructive). | Đã bootstrap rồi: tenant đã bootstrap theo ngành và chạy lại mà không có force. RFC 7807 type: https://kaori.ai/errors/biz-already-bootstrapped. |  |  | 409 |
-| BIZ-ERR13 | Mỗi công ty phải còn ít nhất một người quản lý đang hoạt động. Hãy mời người quản lý khác và chờ họ nhận lời mời trước. | Bảo vệ người quản lý cuối cùng: thu hồi quyền của MANAGER cuối cùng có tài khoản đang hoạt động của pháp nhân. Người quản lý đã mời mà chưa nhận lời mời không được tính (RULE-ORG-01). | Dialog: mời một người quản lý khác, chờ họ nhận lời mời rồi thử lại. | `ORG.LAST_MANAGER` | 409 |
+| BIZ-ERR13 | Mỗi công ty phải còn ít nhất một người quản lý có quyền ở cả công ty. Hãy mời người quản lý khác (không giới hạn chi nhánh) và chờ họ nhận lời mời trước. | Bảo vệ người quản lý cuối cùng: thu hồi quyền của người quản lý đầy đủ (không giới hạn chi nhánh hay phòng ban) cuối cùng có tài khoản đang hoạt động. Người quản lý còn chờ nhận lời mời, và người quản lý bị giới hạn chi nhánh, không được tính vì họ không quản được người dùng (PLAN-B63 mục 2). | Dialog: mời một người quản lý khác, chờ họ nhận lời mời rồi thử lại. | `ORG.LAST_MANAGER` | 409 |
 | BIZ-ERR14 | Workflow YAML không hợp lệ: [chi tiết]. Xem CLAUDE.md §4 K-17. | Workflow YAML không hợp lệ: file YAML import không qua kiểm tra schema (ví dụ thiếu side_effect_class theo K-17). RFC 7807 type: https://kaori.ai/errors/biz-workflow-yaml-invalid. |  |  | 422 |
 | BIZ-ERR16 | Doanh nghiệp này đang tạm ngừng. Liên hệ người quản lý của doanh nghiệp. | Nhận lời mời khi workspace không hoạt động; lời mời còn nguyên. | Inline: liên hệ người quản lý của doanh nghiệp. | `AUTH.WORKSPACE_INACTIVE` | 403 |
 | BIZ-ERR17 | Bạn cần đồng ý điều khoản và chính sách hiện hành để tiếp tục. | Tài khoản chưa đồng ý bản chính sách hiện hành (SRS-CONSENT CS-08). | Trang: chuyển tới màn đồng ý chính sách. | `POLICY.CONSENT_REQUIRED` | 403 |
@@ -136,6 +136,12 @@ Mỗi thông báo hiển thị cho người dùng được định nghĩa một 
 | BIZ-ERR24 | Tài khoản này không ở trạng thái hoạt động nên không đặt lại mật khẩu được. Nếu người này chưa nhận lời mời, hãy gửi lại lời mời. | Đặt lại mật khẩu cho tài khoản không `active`: chưa nhận lời mời, bị vô hiệu hoá, hoặc đã rút đồng ý. | Dialog: xem trạng thái tài khoản; chưa nhận lời mời thì gửi lại lời mời. | `USER.NOT_ACTIVE` | 409 |
 | BIZ-ERR25 | Quản trị viên cao nhất đã thấy mọi workspace nên không cần gán workspace. | Mời SUPER_ADMIN kèm danh sách workspace (vai này thấy mọi workspace). Route gán workspace hiện chưa chặn gán cho SUPER_ADMIN. | Inline: bỏ chọn workspace hoặc chọn vai khác. | `PLATFORM.ASSIGNMENT_INVALID` | 422 |
 | BIZ-ERR26 | Hệ thống đã có quản trị viên cao nhất. Mời nhân viên mới qua trang quản trị. | Chạy lệnh tạo SUPER_ADMIN đầu tiên khi đã có SUPER_ADMIN hoạt động (chỉ ở dòng lệnh). | Dòng lệnh: mời nhân viên qua cổng quản trị. | `PLATFORM.ALREADY_BOOTSTRAPPED` | 409 |
+| BIZ-ERR27 | Nhân viên Kaori chỉ mời người quản lý đầu tiên của công ty, với quyền ở cả công ty. | D21: lời mời của nhân viên Kaori phải có vai MANAGER (thân request không có chi nhánh hay phòng ban). Chỉ nhân viên Kaori thấy. | Inline: chọn vai người quản lý. Người dùng khác do người quản lý của công ty mời. | `PLATFORM.ROLE_NOT_ALLOWED` | 422 |
+| BIZ-ERR28 | Công ty đã có người quản lý, hoặc email này đang chờ một lời mời khác. Người quản lý của công ty sẽ mời thêm người. | D21: pháp nhân đã có người quản lý đang hoạt động (kể cả quản lý chi nhánh); hoặc email thuộc tài khoản đang chờ, bị vô hiệu hoá hay đã rút đồng ý; hoặc phát lại lời mời cho tài khoản không còn là người quản lý đầu tiên thuần. Chỉ nhân viên Kaori thấy. | Dialog: liên hệ người quản lý của công ty. | `PLATFORM.FIRST_MANAGER_ONLY` | 409 |
+| BIZ-ERR29 | Công ty đã có người quản lý nên lời mời này không còn hiệu lực. Hãy liên hệ người quản lý của công ty. | D21: lời mời người quản lý đầu tiên do Kaori phát được nhận sau khi pháp nhân đã có người quản lý đang hoạt động. Quyền quản lý ở pháp nhân đó và lời mời bị thu hồi. | Dialog: liên hệ người quản lý của công ty. | `AUTH.INVITATION_SUPERSEDED` | 409 |
+| BIZ-ERR30 | Người này đang chờ nhận lời mời của Kaori. Hãy mời thêm sau khi họ đã nhận lời mời. | D26: người quản lý doanh nghiệp cấp thêm quyền hay phát lại lời mời cho tài khoản còn lời mời chưa dùng của nhân viên Kaori (kể cả đã hết hạn): từ chối, để token do nhân viên cầm không mở được quyền do khách cấp (PLAN-B63 mục 3). | Dialog: chờ người này nhận lời mời rồi mời lại. | `ORG.PENDING_STAFF_INVITATION` | 409 |
+| BIZ-ERR31 | Người này có quyền ở công ty ngoài phạm vi quản lý của bạn. Người quản lý có quyền ở mọi công ty đó mới làm được việc này. | D26: tài khoản đang chờ có quyền ở pháp nhân ngoài các pháp nhân người gọi quản lý đầy đủ; cấp thêm quyền hay phát lại lời mời bị từ chối vì token sẽ mở cả các quyền đó. | Dialog: nhờ người quản lý có quyền ở mọi công ty của người này. | `ORG.OUTSIDE_SCOPE` | 403 |
+| BIZ-ERR32 | Người này đang chờ một lời mời do người khác gửi. Hãy phát lại lời mời trước, rồi cấp thêm quyền. | D26: cấp thêm quyền cho tài khoản đang chờ khi lời mời đang mở do người khác phát; người cầm token phải luôn là người cấp quyền. | Dialog: bấm phát lại lời mời, rồi cấp thêm quyền. | `ORG.PENDING_FOREIGN_INVITATION` | 409 |
 ## Xác nhận
 
 | Mã | Thông báo | Xuất hiện khi | Hiển thị | Mã lỗi backend | HTTP |

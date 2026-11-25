@@ -18,7 +18,7 @@ Mỗi phân hệ có một tài liệu thiết kế chức năng: mục đích v
 | Mã | Phân hệ | Phân hệ làm gì | Yêu cầu | Use case | Màn hình | Tài liệu |
 |---|---|---|---|---|---|---|
 | **IDENTITY** | Định danh và truy cập | Phân hệ xác thực người dùng doanh nghiệp và nhân viên Kaori (mật khẩu, MFA TOTP, lời mời), cấp và kiểm JWT EdDSA, kiểm phiên ở mỗi request, phân quyền theo vai ở từng pháp nhân và quản lý sự đồng ý chính sách. Mã ở crate `kaori-auth` của nền Rust, route `/api/v1/auth/*`; màn hình của khuôn mới dựng ở bước B6 (BASE 12.3), giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào. | 43 | 10 | 0 | [FDD-IDENTITY](FDD-IDENTITY.md) · [PRD-IDENTITY](PRD-IDENTITY.md) · [SRD-IDENTITY](SRD-IDENTITY.md) · [ENT-IDENTITY](ENT-IDENTITY.md) · [API-IDENTITY](API-IDENTITY.md) · [TC-IDENTITY](TC-IDENTITY.md) |
-| **ORG** | Tổ chức doanh nghiệp | Phân hệ phía doanh nghiệp quản lý người dùng của pháp nhân (xem, mời, thu hồi quyền), danh mục quyền theo vai và onboarding phía khách sau khi Kaori dựng cơ cấu (BASE D13). Mã ở `kaori-admin` (`org.rs`, `invite.rs`) và `kaori-server` (danh mục quyền), route `/api/v1/org/*`; màn hình của khuôn mới dựng ở bước B6, giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào. | 30 | 6 | 0 | [FDD-ORG](FDD-ORG.md) · [PRD-ORG](PRD-ORG.md) · [SRD-ORG](SRD-ORG.md) · [ENT-ORG](ENT-ORG.md) · [API-ORG](API-ORG.md) · [TC-ORG](TC-ORG.md) |
+| **ORG** | Tổ chức doanh nghiệp | Phân hệ phía doanh nghiệp quản lý người dùng của pháp nhân (xem, mời, thu hồi quyền), danh mục quyền theo vai và onboarding phía khách sau khi Kaori dựng cơ cấu (BASE D13). Mã ở `kaori-admin` (`org.rs`, `invite.rs`) và `kaori-server` (danh mục quyền), route `/api/v1/org/*`; màn hình của khuôn mới dựng ở bước B6, giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào. | 31 | 6 | 0 | [FDD-ORG](FDD-ORG.md) · [PRD-ORG](PRD-ORG.md) · [SRD-ORG](SRD-ORG.md) · [ENT-ORG](ENT-ORG.md) · [API-ORG](API-ORG.md) · [TC-ORG](TC-ORG.md) |
 | **DATA** | Dữ liệu và pipeline | Phân hệ nhận file dữ liệu bảng của doanh nghiệp, lưu bản gốc ở Bronze, nhận diện cột, làm sạch thành Silver, chấm điểm chất lượng và tổng hợp Gold. Người dùng đi qua wizard 5 bước, xem lại lịch sử chạy, dấu vết làm sạch và tải dữ liệu đã sạch về máy. | 25 | 8 | 18 | [FDD-DATA](FDD-DATA.md) · [PRD-DATA](PRD-DATA.md) · [SRD-DATA](SRD-DATA.md) · [ENT-DATA](ENT-DATA.md) · [API-DATA](API-DATA.md) · [TC-DATA](TC-DATA.md) |
 | **ANALYSIS** | Phân tích và insight | Phân hệ chạy các mẫu phân tích trên dữ liệu Silver (thống kê, chuỗi thời gian, phân nhóm, dự báo rời bỏ, hồi quy), sinh khung phân tích bằng LLM (SWOT, 6W, 2H, Fishbone) và trình bày kết quả thành biểu đồ, trang chủ, insight, bản đồ sức khoẻ doanh nghiệp và giá trị AI (NOV). Mỗi kết quả đi kèm chẩn đoán độ tin cậy. | 25 | 8 | 23 | [FDD-ANALYSIS](FDD-ANALYSIS.md) · [PRD-ANALYSIS](PRD-ANALYSIS.md) · [SRD-ANALYSIS](SRD-ANALYSIS.md) · [ENT-ANALYSIS](ENT-ANALYSIS.md) · [API-ANALYSIS](API-ANALYSIS.md) · [TC-ANALYSIS](TC-ANALYSIS.md) |
 | **AI** | Trợ lý AI và cửa LLM | Phân hệ gom mọi lời gọi mô hình ngôn ngữ về một cửa duy nhất (llm-gateway) và cung cấp trợ lý hội thoại, kho tri thức, RAG và bộ nhớ cho các phân hệ khác dùng chung. Mặc định mọi suy luận chạy bằng Qwen tại chỗ; vendor bên ngoài chỉ chạy khi doanh nghiệp đồng ý và lời gọi tự yêu cầu. | 25 | 8 | 4 | [FDD-AI](FDD-AI.md) · [PRD-AI](PRD-AI.md) · [SRD-AI](SRD-AI.md) · [ENT-AI](ENT-AI.md) · [API-AI](API-AI.md) · [TC-AI](TC-AI.md) |
@@ -33,7 +33,7 @@ Mỗi phân hệ có một tài liệu thiết kế chức năng: mục đích v
 | Phân hệ | Tên | Yêu cầu: Đã có | Yêu cầu: Một phần | Yêu cầu: Chưa có | Yêu cầu: Hoãn | Màn hình: đã nối API | Nối một phần | Bản dựng tĩnh |
 |---|---|---|---|---|---|---|---|---|
 | [FDD-IDENTITY](FDD-IDENTITY.md) | Định danh và truy cập | 13 | 12 | 10 | 8 | 0 | 0 | 0 |
-| [FDD-ORG](FDD-ORG.md) | Tổ chức doanh nghiệp | 1 | 7 | 6 | 16 | 0 | 0 | 0 |
+| [FDD-ORG](FDD-ORG.md) | Tổ chức doanh nghiệp | 1 | 8 | 6 | 16 | 0 | 0 | 0 |
 | [FDD-DATA](FDD-DATA.md) | Dữ liệu và pipeline | 19 | 3 | 3 | 0 | 12 | 1 | 5 |
 | [FDD-ANALYSIS](FDD-ANALYSIS.md) | Phân tích và insight | 20 | 5 | 0 | 0 | 15 | 1 | 7 |
 | [FDD-AI](FDD-AI.md) | Trợ lý AI và cửa LLM | 18 | 7 | 0 | 0 | 4 | 0 | 0 |
@@ -43,4 +43,4 @@ Mỗi phân hệ có một tài liệu thiết kế chức năng: mục đích v
 | [FDD-CUSTOMER](FDD-CUSTOMER.md) | Khách hàng và đối tác | 11 | 0 | 5 | 1 | 6 | 0 | 5 |
 | [FDD-COMPLIANCE](FDD-COMPLIANCE.md) | Tuân thủ và kiểm toán | 13 | 10 | 1 | 0 | 1 | 0 | 1 |
 | [FDD-PLATFORM](FDD-PLATFORM.md) | Quản trị nền tảng | 5 | 16 | 11 | 10 | 0 | 0 | 0 |
-| **Tổng** |  | 149 | 75 | 46 | 35 | 64 | 3 | 25 |
+| **Tổng** |  | 149 | 76 | 46 | 35 | 64 | 3 | 25 |

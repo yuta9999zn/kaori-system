@@ -281,4 +281,5 @@ Token cũ nhận `AUTH.TOKEN_STALE` sau đổi vai (trigger đã tăng phiên b�
 | `password_change_required` khoá người dùng nếu đổi mật khẩu lỗi | Bộ trích riêng; ca D10 và D19 chạy trọn tới route nghiệp vụ |
 | Cookie hỏng khi giao diện và API khác site | Điều kiện triển khai 12.6 A; B6-SEC-23 |
 | Giới hạn chấp nhận: pháp nhân chỉ có quản lý chi nhánh thì không ai thêm được người quản lý đầy đủ (nhân viên bị D21 chặn, quản lý chi nhánh bị `ORG.SCOPE_LIMITED`) | Trường hợp hiếm vì người quản lý đầu tiên luôn có quyền đầy đủ; khi gặp thì cần một quyết định riêng của Product Owner |
+| Giới hạn chấp nhận: tài khoản đang chờ đã bị thu hồi hết quyền mà còn lời mời mở do người khác phát thì không quản lý nào thêm quyền được (đóng an toàn, D26) | Hỗ trợ: người tạo lời mời phát lại rồi cấp quyền, hoặc chờ lời mời hết hạn và bị thu hồi rồi mời lại |
 | Giới hạn chấp nhận: TOTP xác thực lại đúng được commit trước, nên nếu route lỗi sau đó thì mã đã bị tiêu | Người dùng chờ mã kế tiếp (30 giây) |

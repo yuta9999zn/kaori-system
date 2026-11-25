@@ -2,11 +2,11 @@
 code: TC-PLATFORM
 title: "Ca kiểm thử: Quản trị nền tảng"
 doc_type: test
-version: 0.2.0
+version: 0.3.0
 status: in_review
-updated: 2026-11-24
+updated: 2026-11-25
 source: docs/source/templates/tc.md + docs/source/data/modules/PLATFORM.json
-hash: sha256:db736c3929f6b25a3d19e19df7462ffbf68e95b18802b274e1371d84477cef09
+hash: sha256:d417f4c64e0a31005b3539f38f67636dd251a1bb92d2cf56a179bbfdc448c7c5
 ---
 
 # Ca kiểm thử: Quản trị nền tảng
@@ -66,17 +66,19 @@ Ca kiểm thử sinh từ luồng của use case: một ca cho luồng chính, m
 
 ### UC-PLATFORM-05 · Mời người quản lý đầu tiên
 
-Điều kiện trước: Nhân viên được gán workspace (D9); pháp nhân đang hoạt động và chưa có MANAGER đang hoạt động
+Điều kiện trước: Nhân viên được gán workspace (D9); pháp nhân đang hoạt động và chưa có người quản lý đang hoạt động, kể cả quản lý chi nhánh (D21)
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-PLATFORM-05-MAIN | Luồng chính | Nhân viên nhập email, tên, chọn vai MANAGER và pháp nhân → Giao diện gọi POST /api/v1/platform/workspaces/{ws}/invitations → Hệ thống tạo tài khoản chờ, cấp quyền, trả token một lần → Nhân viên chuyển token cho người quản lý (chưa có kênh thư) → Từ đây mọi lời mời do người quản lý bên khách làm (UC-ORG-04) | Người quản lý có tài khoản chờ, quyền MANAGER ở pháp nhân và một token lời mời sống 7 ngày; nhật ký có org.user_invite |
+| TC-PLATFORM-05-MAIN | Luồng chính | Nhân viên nhập email, tên, chọn vai MANAGER và pháp nhân → Giao diện gọi POST /api/v1/platform/workspaces/{ws}/invitations → Hệ thống tạo tài khoản chờ, cấp quyền, trả token một lần → Nhân viên chuyển token cho người quản lý (chưa có kênh thư) → Từ đây mọi lời mời do người quản lý bên khách làm (UC-ORG-04) | Người quản lý có tài khoản chờ, quyền MANAGER ở cả pháp nhân và một token lời mời sống 7 ngày; lời mời người quản lý đầu tiên trước đó (nếu có) bị thay; nhật ký có org.user_invite |
 | TC-PLATFORM-05-AF01 | Luồng phụ | Token hết hạn hoặc thất lạc | POST /api/v1/platform/users/{user}/invitation phát token mới, token cũ hết hiệu lực |
+| TC-PLATFORM-05-AF02 | Luồng phụ | Email là tài khoản đang hoạt động trong workspace (ví dụ người quản lý công ty mẹ) | chỉ cấp quyền MANAGER, không token; nhật ký có platform.first_manager_grant (D22) |
 | TC-PLATFORM-05-EX01 | Ngoại lệ | Email thuộc workspace khác | 409 USER.EMAIL_UNAVAILABLE |
 | TC-PLATFORM-05-EX02 | Ngoại lệ | Người đó đã có quyền ở pháp nhân | 409 ORG.ALREADY_GRANTED |
 | TC-PLATFORM-05-EX03 | Ngoại lệ | Phát lại cho tài khoản không còn ở trạng thái chờ | 409 USER.ALREADY_ACTIVE |
 | TC-PLATFORM-05-EX04 | Ngoại lệ | Vai SUPPORT | 403 AUTH.PERMISSION_DENIED |
-| TC-PLATFORM-05-EX05 | Ngoại lệ | Pháp nhân đã có MANAGER đang hoạt động, hoặc vai khác MANAGER | phải từ chối theo D21; mã CHƯA chặn (T-22, lỗ hổng hiện tại): lời mời vẫn được tạo và token vẫn trả cho nhân viên |
+| TC-PLATFORM-05-EX05 | Ngoại lệ | Vai khác MANAGER | 422 PLATFORM.ROLE_NOT_ALLOWED; pháp nhân đã có người quản lý đang hoạt động, hoặc email là tài khoản đang chờ → 409 PLATFORM.FIRST_MANAGER_ONLY (D21) |
+| TC-PLATFORM-05-EX06 | Ngoại lệ | Người được mời nhận lời mời sau khi pháp nhân đã có người quản lý | 409 AUTH.INVITATION_SUPERSEDED, quyền ở pháp nhân đó và lời mời bị thu hồi |
 
 ### UC-PLATFORM-06 · Mời và gán nhân viên Kaori
 

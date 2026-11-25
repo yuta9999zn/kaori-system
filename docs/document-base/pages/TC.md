@@ -25,4 +25,4 @@ Ca kiểm thử chức năng sinh từ luồng của use case, mỗi phân hệ 
 | [TC-DECISION](TC-DECISION.md) | Ca kiểm thử: Quyết định, rủi ro, chiến lược và báo cáo | 0.1.0 | Đang duyệt |
 | [TC-CUSTOMER](TC-CUSTOMER.md) | Ca kiểm thử: Khách hàng và đối tác | 0.1.0 | Đang duyệt |
 | [TC-COMPLIANCE](TC-COMPLIANCE.md) | Ca kiểm thử: Tuân thủ và kiểm toán | 0.1.0 | Đang duyệt |
-| [TC-PLATFORM](TC-PLATFORM.md) | Ca kiểm thử: Quản trị nền tảng | 0.2.0 | Đang duyệt |
+| [TC-PLATFORM](TC-PLATFORM.md) | Ca kiểm thử: Quản trị nền tảng | 0.3.0 | Đang duyệt |

@@ -2,11 +2,11 @@
 code: BRD
 title: "Yêu cầu nghiệp vụ (BRD)"
 doc_type: brd
-version: 0.7.0
+version: 0.8.0
 status: in_review
-updated: 2026-11-24
+updated: 2026-11-25
 source: docs/source/pages/business/BRD.md
-hash: sha256:e99a401f5f14ded701da96c15de4dff6a07415fea85074a22ee113502987cf40
+hash: sha256:6c21750583e639dfc39960887b75138eb2ef3d49c39a674ad465ecae5b8d9b11
 ---
 
 # Yêu cầu nghiệp vụ (BRD)
@@ -66,7 +66,7 @@ Vòng chuyển đổi số sáu bước ở [PRINCIPLES](PRINCIPLES.md) mục 3 
 | Mã | Phân hệ | Phân hệ làm gì | Yêu cầu | Use case | Màn hình | Tài liệu |
 |---|---|---|---|---|---|---|
 | **IDENTITY** | Định danh và truy cập | Phân hệ xác thực người dùng doanh nghiệp và nhân viên Kaori (mật khẩu, MFA TOTP, lời mời), cấp và kiểm JWT EdDSA, kiểm phiên ở mỗi request, phân quyền theo vai ở từng pháp nhân và quản lý sự đồng ý chính sách. Mã ở crate `kaori-auth` của nền Rust, route `/api/v1/auth/*`; màn hình của khuôn mới dựng ở bước B6 (BASE 12.3), giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào. | 43 | 10 | 0 | [FDD-IDENTITY](FDD-IDENTITY.md) · [PRD-IDENTITY](PRD-IDENTITY.md) · [SRD-IDENTITY](SRD-IDENTITY.md) · [ENT-IDENTITY](ENT-IDENTITY.md) · [API-IDENTITY](API-IDENTITY.md) · [TC-IDENTITY](TC-IDENTITY.md) |
-| **ORG** | Tổ chức doanh nghiệp | Phân hệ phía doanh nghiệp quản lý người dùng của pháp nhân (xem, mời, thu hồi quyền), danh mục quyền theo vai và onboarding phía khách sau khi Kaori dựng cơ cấu (BASE D13). Mã ở `kaori-admin` (`org.rs`, `invite.rs`) và `kaori-server` (danh mục quyền), route `/api/v1/org/*`; màn hình của khuôn mới dựng ở bước B6, giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào. | 30 | 6 | 0 | [FDD-ORG](FDD-ORG.md) · [PRD-ORG](PRD-ORG.md) · [SRD-ORG](SRD-ORG.md) · [ENT-ORG](ENT-ORG.md) · [API-ORG](API-ORG.md) · [TC-ORG](TC-ORG.md) |
+| **ORG** | Tổ chức doanh nghiệp | Phân hệ phía doanh nghiệp quản lý người dùng của pháp nhân (xem, mời, thu hồi quyền), danh mục quyền theo vai và onboarding phía khách sau khi Kaori dựng cơ cấu (BASE D13). Mã ở `kaori-admin` (`org.rs`, `invite.rs`) và `kaori-server` (danh mục quyền), route `/api/v1/org/*`; màn hình của khuôn mới dựng ở bước B6, giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào. | 31 | 6 | 0 | [FDD-ORG](FDD-ORG.md) · [PRD-ORG](PRD-ORG.md) · [SRD-ORG](SRD-ORG.md) · [ENT-ORG](ENT-ORG.md) · [API-ORG](API-ORG.md) · [TC-ORG](TC-ORG.md) |
 | **DATA** | Dữ liệu và pipeline | Phân hệ nhận file dữ liệu bảng của doanh nghiệp, lưu bản gốc ở Bronze, nhận diện cột, làm sạch thành Silver, chấm điểm chất lượng và tổng hợp Gold. Người dùng đi qua wizard 5 bước, xem lại lịch sử chạy, dấu vết làm sạch và tải dữ liệu đã sạch về máy. | 25 | 8 | 18 | [FDD-DATA](FDD-DATA.md) · [PRD-DATA](PRD-DATA.md) · [SRD-DATA](SRD-DATA.md) · [ENT-DATA](ENT-DATA.md) · [API-DATA](API-DATA.md) · [TC-DATA](TC-DATA.md) |
 | **ANALYSIS** | Phân tích và insight | Phân hệ chạy các mẫu phân tích trên dữ liệu Silver (thống kê, chuỗi thời gian, phân nhóm, dự báo rời bỏ, hồi quy), sinh khung phân tích bằng LLM (SWOT, 6W, 2H, Fishbone) và trình bày kết quả thành biểu đồ, trang chủ, insight, bản đồ sức khoẻ doanh nghiệp và giá trị AI (NOV). Mỗi kết quả đi kèm chẩn đoán độ tin cậy. | 25 | 8 | 23 | [FDD-ANALYSIS](FDD-ANALYSIS.md) · [PRD-ANALYSIS](PRD-ANALYSIS.md) · [SRD-ANALYSIS](SRD-ANALYSIS.md) · [ENT-ANALYSIS](ENT-ANALYSIS.md) · [API-ANALYSIS](API-ANALYSIS.md) · [TC-ANALYSIS](TC-ANALYSIS.md) |
 | **AI** | Trợ lý AI và cửa LLM | Phân hệ gom mọi lời gọi mô hình ngôn ngữ về một cửa duy nhất (llm-gateway) và cung cấp trợ lý hội thoại, kho tri thức, RAG và bộ nhớ cho các phân hệ khác dùng chung. Mặc định mọi suy luận chạy bằng Qwen tại chỗ; vendor bên ngoài chỉ chạy khi doanh nghiệp đồng ý và lời gọi tự yêu cầu. | 25 | 8 | 4 | [FDD-AI](FDD-AI.md) · [PRD-AI](PRD-AI.md) · [SRD-AI](SRD-AI.md) · [ENT-AI](ENT-AI.md) · [API-AI](API-AI.md) · [TC-AI](TC-AI.md) |
@@ -128,7 +128,7 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 | RULE-ORG-04 | Email là định danh duy nhất toàn hệ thống, chuẩn hoá chữ thường. Mời một email đã thuộc workspace khác trả 409 `USER.EMAIL_UNAVAILABLE` và không nói thêm. Người đã có quyền ở pháp nhân đó trả 409 `ORG.ALREADY_GRANTED`. | `backend/crates/kaori-admin/src/invite.rs` | ORG |
 | RULE-ORG-05 | Cơ cấu do nhân viên Kaori dựng (phân hệ PLATFORM) phải thoả: pháp nhân mẹ thuộc cùng workspace (sai trả 422 `ENTERPRISE.PARENT_INVALID`) và không là chính nó; mỗi pháp nhân có mã quốc gia hai chữ cái, đồng tiền gốc ba chữ cái, và tự có một trụ sở (chi nhánh `HQ`) tạo cùng lúc. Doanh nghiệp đọc cơ cấu này, chưa tự sửa được (D13). | `backend/crates/kaori-admin/src/platform.rs` | ORG |
 | RULE-ORG-07 | Chi nhánh và phòng ban do nhân viên Kaori tạo có mã theo khuôn `^[A-Za-z0-9_.-]{1,40}$`, duy nhất trong pháp nhân, tên 1–200 ký tự, trạng thái `active` hoặc `closed`. Phòng ban có thể thuộc một chi nhánh và có phòng ban cha, cả hai phải cùng pháp nhân (sai trả 422 `ORG.DEPARTMENT_INVALID`). Chi nhánh thiếu mã hoặc tên trả 422 `ORG.BRANCH_INVALID`; phòng ban có mã sai khuôn hay tên rỗng, hoặc chi nhánh có mã sai khuôn, trả 422 `DB.CONSTRAINT`; mã trùng trong pháp nhân trả 409 `DB.DUPLICATE`. | `backend/migrations/0153_core_org_identity.sql` | ORG |
-| RULE-ORG-11 | Quản lý doanh nghiệp mời một email đang chờ sẵn trong workspace thì chỉ cấp thêm quyền, KHÔNG nhận token lời mời: tài khoản đó có thể có quyền ở pháp nhân ngoài phạm vi người mời. Chỉ nhân viên Kaori được gán workspace mới được phát lại lời mời, và theo D21 chỉ phát lại lời mời của người quản lý đầu tiên (mã chưa giới hạn, T-22). | `backend/crates/kaori-admin/src/invite.rs` | ORG |
+| RULE-ORG-11 | Quản lý doanh nghiệp mời một email đang chờ sẵn trong workspace thì chỉ cấp thêm quyền, KHÔNG nhận token lời mời. Token của tài khoản đang chờ kích hoạt mọi quyền của nó, nên (D26) chỉ người quản lý đầy đủ ở mọi pháp nhân mà tài khoản có quyền mới được cấp thêm quyền hay phát lại lời mời (403 `ORG.OUTSIDE_SCOPE`), và tài khoản còn lời mời của nhân viên Kaori, kể cả đã hết hạn, thì khách không đụng được (409 `ORG.PENDING_STAFF_INVITATION`). Lời mời đang mở do người khác phát thì phải phát lại trước rồi mới cấp thêm quyền (409 `ORG.PENDING_FOREIGN_INVITATION`): người cầm token luôn là người cấp quyền. Lời mời người quản lý đầu tiên còn chờ do nhân viên Kaori phát lại (D21). | `backend/crates/kaori-admin/src/invite.rs` | ORG |
 | RULE-ORG-12 | Khi mời, chi nhánh phải thuộc pháp nhân đã chọn (sai trả 422 `ORG.BRANCH_MISMATCH`); phòng ban phải thuộc pháp nhân và, nếu có cả chi nhánh, thuộc chi nhánh đó hoặc không gắn chi nhánh (sai trả 422 `ORG.DEPARTMENT_MISMATCH`). Pháp nhân phải đang hoạt động. | `backend/crates/kaori-admin/src/invite.rs` | ORG |
 | RULE-ORG-13 | Cấp, thu hồi, đổi vai ở pháp nhân hay đổi trạng thái pháp nhân làm tăng phiên bản quyền của người dùng; token cấp trước đó nhận 401 `AUTH.TOKEN_STALE` và phải làm mới. | `backend/migrations/0154_auth_sessions_gate.sql` | ORG |
 | RULE-ORG-14 | Mời hay thu hồi ở một pháp nhân khác pháp nhân đang làm việc phải có quyền ở chính pháp nhân đích (`require_in`): RLS chỉ kiểm phạm vi, không kiểm vai. | `backend/crates/kaori-admin/src/org.rs` | ORG |
@@ -315,7 +315,7 @@ Bảng dưới đếm yêu cầu chức năng theo hiện trạng trong mã ngu�
 | Phân hệ | Tên | Yêu cầu: Đã có | Yêu cầu: Một phần | Yêu cầu: Chưa có | Yêu cầu: Hoãn | Màn hình: đã nối API | Nối một phần | Bản dựng tĩnh |
 |---|---|---|---|---|---|---|---|---|
 | [FDD-IDENTITY](FDD-IDENTITY.md) | Định danh và truy cập | 13 | 12 | 10 | 8 | 0 | 0 | 0 |
-| [FDD-ORG](FDD-ORG.md) | Tổ chức doanh nghiệp | 1 | 7 | 6 | 16 | 0 | 0 | 0 |
+| [FDD-ORG](FDD-ORG.md) | Tổ chức doanh nghiệp | 1 | 8 | 6 | 16 | 0 | 0 | 0 |
 | [FDD-DATA](FDD-DATA.md) | Dữ liệu và pipeline | 19 | 3 | 3 | 0 | 12 | 1 | 5 |
 | [FDD-ANALYSIS](FDD-ANALYSIS.md) | Phân tích và insight | 20 | 5 | 0 | 0 | 15 | 1 | 7 |
 | [FDD-AI](FDD-AI.md) | Trợ lý AI và cửa LLM | 18 | 7 | 0 | 0 | 4 | 0 | 0 |
@@ -325,7 +325,7 @@ Bảng dưới đếm yêu cầu chức năng theo hiện trạng trong mã ngu�
 | [FDD-CUSTOMER](FDD-CUSTOMER.md) | Khách hàng và đối tác | 11 | 0 | 5 | 1 | 6 | 0 | 5 |
 | [FDD-COMPLIANCE](FDD-COMPLIANCE.md) | Tuân thủ và kiểm toán | 13 | 10 | 1 | 0 | 1 | 0 | 1 |
 | [FDD-PLATFORM](FDD-PLATFORM.md) | Quản trị nền tảng | 5 | 16 | 11 | 10 | 0 | 0 | 0 |
-| **Tổng** |  | 149 | 75 | 46 | 35 | 64 | 3 | 25 |
+| **Tổng** |  | 149 | 76 | 46 | 35 | 64 | 3 | 25 |
 ## 12. Rủi ro, giả định, phụ thuộc
 
 | Mã | Nội dung | Mô tả | Tác động | Cách xử lý | Chủ trì |

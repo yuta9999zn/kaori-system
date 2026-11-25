@@ -6,7 +6,7 @@
 - [LEGAL · Căn cứ pháp lý về dữ liệu và chuyển đổi số](pages/LEGAL.md): Nền móng sản phẩm, v0.3.0, Đang duyệt
 - [PLAN · Kế hoạch tổng thể](pages/PLAN.md): Kế hoạch, v0.4.0, Đang duyệt
 - [PLAN-GAPS · Kế hoạch triển khai GAP-020, GAP-022, GAP-031](pages/PLAN-GAPS.md): Kế hoạch, v0.4.0, Đang duyệt
-- [BRD · Yêu cầu nghiệp vụ (BRD)](pages/BRD.md): Yêu cầu nghiệp vụ (BRD), v0.7.0, Đang duyệt
+- [BRD · Yêu cầu nghiệp vụ (BRD)](pages/BRD.md): Yêu cầu nghiệp vụ (BRD), v0.8.0, Đang duyệt
 - [STAKEHOLDERS · Các bên liên quan](pages/STAKEHOLDERS.md): Nghiệp vụ, v0.1.0, Đang duyệt
 - [FDD · Thiết kế chức năng theo phân hệ (FDD)](pages/FDD.md): Thiết kế chức năng (FDD), v0.1.0, Đang duyệt
 - [UC · Danh mục use case](pages/UC.md): Nghiệp vụ, v0.3.0, Đang duyệt
@@ -17,7 +17,7 @@
 - [POLICY-TERMS · Điều khoản sử dụng (bản nháp)](pages/POLICY-TERMS.md): Chính sách (bản nháp), v0.2.0, Đang duyệt
 - [POLICY-PRIVACY · Chính sách bảo vệ dữ liệu cá nhân (bản nháp)](pages/POLICY-PRIVACY.md): Chính sách (bản nháp), v0.2.0, Đang duyệt
 - [FDD-IDENTITY · Thiết kế chức năng: Định danh và truy cập](pages/FDD-IDENTITY.md): Thiết kế chức năng (FDD), v0.5.0, Đang duyệt
-- [FDD-ORG · Thiết kế chức năng: Tổ chức doanh nghiệp](pages/FDD-ORG.md): Thiết kế chức năng (FDD), v0.4.0, Đang duyệt
+- [FDD-ORG · Thiết kế chức năng: Tổ chức doanh nghiệp](pages/FDD-ORG.md): Thiết kế chức năng (FDD), v0.5.0, Đang duyệt
 - [FDD-DATA · Thiết kế chức năng: Dữ liệu và pipeline](pages/FDD-DATA.md): Thiết kế chức năng (FDD), v0.3.0, Đang duyệt
 - [FDD-ANALYSIS · Thiết kế chức năng: Phân tích và insight](pages/FDD-ANALYSIS.md): Thiết kế chức năng (FDD), v0.5.0, Đang duyệt
 - [FDD-AI · Thiết kế chức năng: Trợ lý AI và cửa LLM](pages/FDD-AI.md): Thiết kế chức năng (FDD), v0.3.0, Đang duyệt
@@ -26,13 +26,13 @@
 - [FDD-DECISION · Thiết kế chức năng: Quyết định, rủi ro, chiến lược và báo cáo](pages/FDD-DECISION.md): Thiết kế chức năng (FDD), v0.3.0, Đang duyệt
 - [FDD-CUSTOMER · Thiết kế chức năng: Khách hàng và đối tác](pages/FDD-CUSTOMER.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
 - [FDD-COMPLIANCE · Thiết kế chức năng: Tuân thủ và kiểm toán](pages/FDD-COMPLIANCE.md): Thiết kế chức năng (FDD), v0.2.0, Đang duyệt
-- [FDD-PLATFORM · Thiết kế chức năng: Quản trị nền tảng](pages/FDD-PLATFORM.md): Thiết kế chức năng (FDD), v0.5.0, Đang duyệt
+- [FDD-PLATFORM · Thiết kế chức năng: Quản trị nền tảng](pages/FDD-PLATFORM.md): Thiết kế chức năng (FDD), v0.6.0, Đang duyệt
 - [ARCH · Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud](pages/ARCH.md): Kiến trúc, v0.8.0, Đang duyệt
 - [REBUILD-RUST · Kế hoạch xây lại: backend Rust, frontend Next.js](pages/REBUILD-RUST.md): Kế hoạch, v0.13.0, Đang duyệt
-- [BASE · Nền dựng module: vào doanh nghiệp là xây được ngay](pages/BASE.md): Kế hoạch, v0.22.0, Đang duyệt
+- [BASE · Nền dựng module: vào doanh nghiệp là xây được ngay](pages/BASE.md): Kế hoạch, v0.23.0, Đang duyệt
 - [DEPLOY-AWS · Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân](pages/DEPLOY-AWS.md): Kiến trúc, v0.3.0, Đang duyệt
-- [ERR-LOG · Xử lý exception và ghi log](pages/ERR-LOG.md): Kiến trúc, v0.15.0, Đang duyệt
-- [PLAN-B63 · Kế hoạch B6.3: API nhóm P0 của nền](pages/PLAN-B63.md): Kế hoạch, v0.1.0, Đang duyệt
+- [ERR-LOG · Xử lý exception và ghi log](pages/ERR-LOG.md): Kiến trúc, v0.16.0, Đang duyệt
+- [PLAN-B63 · Kế hoạch B6.3: API nhóm P0 của nền](pages/PLAN-B63.md): Kế hoạch, v0.2.0, Đang duyệt
 - [INV · Bất biến hệ thống (K-1 tới K-26)](pages/INV.md): Kiến trúc, v0.1.0, Đang duyệt
 - [ADR · Quyết định kiến trúc (ADR)](pages/ADR.md): Kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0001 · Single-repo monolith for Phase 1](pages/ADR-0001.md): Quyết định kiến trúc, v0.1.0, Đang duyệt
@@ -108,11 +108,11 @@
 - [SRS-CONSENT · Đặc tả: đồng ý chính sách trước khi có tài khoản](pages/SRS-CONSENT.md): Đặc tả phần mềm (SRS), v0.4.0, Đang duyệt
 - [WEB · Quy ước frontend](pages/WEB.md): Đặc tả tính năng, v0.1.0, Đang duyệt
 - [PRD · Yêu cầu sản phẩm theo phân hệ (PRD)](pages/PRD.md): Yêu cầu sản phẩm (PRD), v0.2.0, Đang duyệt
-- [MSG · Thông báo dùng chung](pages/MSG.md): Đặc tả tính năng, v0.2.0, Đang duyệt
+- [MSG · Thông báo dùng chung](pages/MSG.md): Đặc tả tính năng, v0.3.0, Đang duyệt
 - [VR · Quy tắc ràng buộc dữ liệu nhập](pages/VR.md): Đặc tả tính năng, v0.3.0, Đang duyệt
 - [PRD-IDENTITY · Yêu cầu sản phẩm: Định danh và truy cập](pages/PRD-IDENTITY.md): Yêu cầu sản phẩm (PRD), v0.4.0, Đang duyệt
 - [SRD-IDENTITY · Đặc tả màn hình: Định danh và truy cập](pages/SRD-IDENTITY.md): Đặc tả màn hình (SRD), v0.3.0, Đang duyệt
-- [PRD-ORG · Yêu cầu sản phẩm: Tổ chức doanh nghiệp](pages/PRD-ORG.md): Yêu cầu sản phẩm (PRD), v0.3.0, Đang duyệt
+- [PRD-ORG · Yêu cầu sản phẩm: Tổ chức doanh nghiệp](pages/PRD-ORG.md): Yêu cầu sản phẩm (PRD), v0.4.0, Đang duyệt
 - [SRD-ORG · Đặc tả màn hình: Tổ chức doanh nghiệp](pages/SRD-ORG.md): Đặc tả màn hình (SRD), v0.2.0, Đang duyệt
 - [PRD-DATA · Yêu cầu sản phẩm: Dữ liệu và pipeline](pages/PRD-DATA.md): Yêu cầu sản phẩm (PRD), v0.1.0, Đang duyệt
 - [SRD-DATA · Đặc tả màn hình: Dữ liệu và pipeline](pages/SRD-DATA.md): Đặc tả màn hình (SRD), v0.1.0, Đang duyệt
@@ -130,7 +130,7 @@
 - [SRD-CUSTOMER · Đặc tả màn hình: Khách hàng và đối tác](pages/SRD-CUSTOMER.md): Đặc tả màn hình (SRD), v0.1.0, Đang duyệt
 - [PRD-COMPLIANCE · Yêu cầu sản phẩm: Tuân thủ và kiểm toán](pages/PRD-COMPLIANCE.md): Yêu cầu sản phẩm (PRD), v0.1.0, Đang duyệt
 - [SRD-COMPLIANCE · Đặc tả màn hình: Tuân thủ và kiểm toán](pages/SRD-COMPLIANCE.md): Đặc tả màn hình (SRD), v0.1.0, Đang duyệt
-- [PRD-PLATFORM · Yêu cầu sản phẩm: Quản trị nền tảng](pages/PRD-PLATFORM.md): Yêu cầu sản phẩm (PRD), v0.4.0, Đang duyệt
+- [PRD-PLATFORM · Yêu cầu sản phẩm: Quản trị nền tảng](pages/PRD-PLATFORM.md): Yêu cầu sản phẩm (PRD), v0.5.0, Đang duyệt
 - [SRD-PLATFORM · Đặc tả màn hình: Quản trị nền tảng](pages/SRD-PLATFORM.md): Đặc tả màn hình (SRD), v0.2.0, Đang duyệt
 - [TEST · Chiến lược kiểm thử](pages/TEST.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TEST-RULES · Quy tắc kiểm thử](pages/TEST-RULES.md): Kiểm thử, v0.1.0, Đang duyệt
@@ -142,8 +142,8 @@
 - [TEST-REG · Kiểm thử hồi quy và nâng cấp](pages/TEST-REG.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TEST-IMPL · Cài đặt kiểm thử](pages/TEST-IMPL.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TEST-DEFECT · Quản lý lỗi](pages/TEST-DEFECT.md): Kiểm thử, v0.2.0, Đang duyệt
-- [TEST-SEC · Kiểm thử an ninh](pages/TEST-SEC.md): Kiểm thử, v0.2.0, Đang duyệt
-- [RTM · Ma trận truy vết yêu cầu](pages/RTM.md): Kiểm thử, v0.5.0, Đang duyệt
+- [TEST-SEC · Kiểm thử an ninh](pages/TEST-SEC.md): Kiểm thử, v0.3.0, Đang duyệt
+- [RTM · Ma trận truy vết yêu cầu](pages/RTM.md): Kiểm thử, v0.6.0, Đang duyệt
 - [TC · Ca kiểm thử chức năng theo phân hệ](pages/TC.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TC-IDENTITY · Ca kiểm thử: Định danh và truy cập](pages/TC-IDENTITY.md): Kiểm thử, v0.3.0, Đang duyệt
 - [TC-ORG · Ca kiểm thử: Tổ chức doanh nghiệp](pages/TC-ORG.md): Kiểm thử, v0.2.0, Đang duyệt
@@ -155,7 +155,7 @@
 - [TC-DECISION · Ca kiểm thử: Quyết định, rủi ro, chiến lược và báo cáo](pages/TC-DECISION.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TC-CUSTOMER · Ca kiểm thử: Khách hàng và đối tác](pages/TC-CUSTOMER.md): Kiểm thử, v0.1.0, Đang duyệt
 - [TC-COMPLIANCE · Ca kiểm thử: Tuân thủ và kiểm toán](pages/TC-COMPLIANCE.md): Kiểm thử, v0.1.0, Đang duyệt
-- [TC-PLATFORM · Ca kiểm thử: Quản trị nền tảng](pages/TC-PLATFORM.md): Kiểm thử, v0.2.0, Đang duyệt
+- [TC-PLATFORM · Ca kiểm thử: Quản trị nền tảng](pages/TC-PLATFORM.md): Kiểm thử, v0.3.0, Đang duyệt
 - [SEC · An ninh](pages/SEC.md): An ninh, v0.5.0, Đang duyệt
 - [VERSIONS · Phiên bản ngôn ngữ, công cụ và thư viện](pages/VERSIONS.md): An ninh, v0.11.0, Đang duyệt
 - [VULN · Danh mục lỗ hổng theo lớp tấn công](pages/VULN.md): An ninh, v0.2.0, Đang duyệt

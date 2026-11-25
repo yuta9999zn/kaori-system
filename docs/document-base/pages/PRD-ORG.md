@@ -2,11 +2,11 @@
 code: PRD-ORG
 title: "Yêu cầu sản phẩm: Tổ chức doanh nghiệp"
 doc_type: prd
-version: 0.3.0
+version: 0.4.0
 status: in_review
-updated: 2026-11-24
+updated: 2026-11-25
 source: docs/source/templates/prd.md + docs/source/data/modules/ORG.json
-hash: sha256:69b8ed19275e33506343fc144aca95d718357f4292bbcb16bcd0129b51d8570f
+hash: sha256:2a2287f8170ac63e72fd891a4fb5d664b006fbdc501465c34b043d594e1135e3
 ---
 
 # Yêu cầu sản phẩm: Tổ chức doanh nghiệp
@@ -54,6 +54,7 @@ Phân hệ phía doanh nghiệp quản lý người dùng của pháp nhân (xem
 | FR-ORG-029 | **Xuất bằng chứng đồng ý của người dùng** | Hệ thống phải cho MANAGER xuất bằng chứng đồng ý chính sách của một người dùng ở `GET /api/v1/org/users/{user}/policy-consents` (SRS-CONSENT CS-10), ghi kiểm toán vì là dữ liệu cá nhân. Chưa làm: T-17 (BASE 12.2, nhóm P2). | Should | Chưa có | `docs/source/pages/architecture/BASE.md` |
 | FR-ORG-030 | **Onboarding phía doanh nghiệp** | Hệ thống phải cho người quản lý đầu tiên đi trọn ba bước sau khi Kaori dựng cơ cấu (BASE D13): đồng ý chính sách khi nhận lời mời, xem cơ cấu đã có, mời thành viên. Một phần: đồng ý và mời đã có; xem chi nhánh, phòng ban chưa có (T-03). Thương hiệu và bước chọn wedge ẩn ở B6. Giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/org.rs` |
 | FR-ORG-031 | **Giới hạn quyền theo chi nhánh, phòng ban** | Hệ thống phải cho quyền của một người ở pháp nhân giới hạn vào một chi nhánh hoặc phòng ban (`branch_id`, `department_id` của quyền, kiểm thuộc đúng pháp nhân khi mời). Một phần: giới hạn đã lưu và đi trong token; người quản lý bị giới hạn không quản được người dùng (`ORG.SCOPE_LIMITED`); RLS chưa lọc dữ liệu theo chi nhánh (BASE mục 7, làm khi module đầu tiên cần). | Should | Một phần | `backend/crates/kaori-admin/src/org.rs` |
+| FR-ORG-032 | **Phát lại lời mời cho người do doanh nghiệp mời** | Hệ thống phải cho người quản lý doanh nghiệp phát lại lời mời cho người chưa nhận ở `POST /api/v1/org/users/{user}/invitation`; token cũ hết hiệu lực, token mới trả một lần. Chỉ khi người gọi quản lý đầy đủ (vai MANAGER, không giới hạn chi nhánh hay phòng ban) ở mọi pháp nhân mà tài khoản có quyền (D26): ngoài phạm vi thì 403 `ORG.OUTSIDE_SCOPE`, không thấy người này thì 404 `USER.NOT_FOUND`; tài khoản còn lời mời của nhân viên Kaori thì 409 `ORG.PENDING_STAFF_INVITATION` (nhân viên phát lại); tài khoản đã nhận lời mời thì 409 `USER.ALREADY_ACTIVE`. Nhật ký `org.invitation_resend`, một dòng cho mỗi pháp nhân của người đó. Một phần: API có (B6.3a), giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/org.rs` |
 ## 3. User story
 
 | Mã | User story | Use case |
@@ -274,3 +275,4 @@ _Chưa có dữ liệu._
 | FR-ORG-029 | Xuất bằng chứng đồng ý của người dùng | Chưa có | **chưa có use case** | — | — |
 | FR-ORG-030 | Onboarding phía doanh nghiệp | Một phần | UC-ORG-10 | — | 3 |
 | FR-ORG-031 | Giới hạn quyền theo chi nhánh, phòng ban | Một phần | UC-ORG-04 | — | 11 |
+| FR-ORG-032 | Phát lại lời mời cho người do doanh nghiệp mời | Một phần | **chưa có use case** | — | — |

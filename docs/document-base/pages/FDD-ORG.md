@@ -2,11 +2,11 @@
 code: FDD-ORG
 title: "Thiết kế chức năng: Tổ chức doanh nghiệp"
 doc_type: fdd
-version: 0.4.0
+version: 0.5.0
 status: in_review
-updated: 2026-11-24
+updated: 2026-11-25
 source: docs/source/templates/fdd.md + docs/source/data/modules/ORG.json
-hash: sha256:928ce6f8fc7c3dd6a667a882bde5f8ff4d5285d23ea15c0d1e7d2543cb45bc1d
+hash: sha256:95ed4000177867a2f4356e0b350d448b0878299dd92117d7f51207ec1ce67a35
 ---
 
 # Thiết kế chức năng: Tổ chức doanh nghiệp
@@ -112,6 +112,7 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 | FR-ORG-029 | **Xuất bằng chứng đồng ý của người dùng** | Hệ thống phải cho MANAGER xuất bằng chứng đồng ý chính sách của một người dùng ở `GET /api/v1/org/users/{user}/policy-consents` (SRS-CONSENT CS-10), ghi kiểm toán vì là dữ liệu cá nhân. Chưa làm: T-17 (BASE 12.2, nhóm P2). | Should | Chưa có | `docs/source/pages/architecture/BASE.md` |
 | FR-ORG-030 | **Onboarding phía doanh nghiệp** | Hệ thống phải cho người quản lý đầu tiên đi trọn ba bước sau khi Kaori dựng cơ cấu (BASE D13): đồng ý chính sách khi nhận lời mời, xem cơ cấu đã có, mời thành viên. Một phần: đồng ý và mời đã có; xem chi nhánh, phòng ban chưa có (T-03). Thương hiệu và bước chọn wedge ẩn ở B6. Giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/org.rs` |
 | FR-ORG-031 | **Giới hạn quyền theo chi nhánh, phòng ban** | Hệ thống phải cho quyền của một người ở pháp nhân giới hạn vào một chi nhánh hoặc phòng ban (`branch_id`, `department_id` của quyền, kiểm thuộc đúng pháp nhân khi mời). Một phần: giới hạn đã lưu và đi trong token; người quản lý bị giới hạn không quản được người dùng (`ORG.SCOPE_LIMITED`); RLS chưa lọc dữ liệu theo chi nhánh (BASE mục 7, làm khi module đầu tiên cần). | Should | Một phần | `backend/crates/kaori-admin/src/org.rs` |
+| FR-ORG-032 | **Phát lại lời mời cho người do doanh nghiệp mời** | Hệ thống phải cho người quản lý doanh nghiệp phát lại lời mời cho người chưa nhận ở `POST /api/v1/org/users/{user}/invitation`; token cũ hết hiệu lực, token mới trả một lần. Chỉ khi người gọi quản lý đầy đủ (vai MANAGER, không giới hạn chi nhánh hay phòng ban) ở mọi pháp nhân mà tài khoản có quyền (D26): ngoài phạm vi thì 403 `ORG.OUTSIDE_SCOPE`, không thấy người này thì 404 `USER.NOT_FOUND`; tài khoản còn lời mời của nhân viên Kaori thì 409 `ORG.PENDING_STAFF_INVITATION` (nhân viên phát lại); tài khoản đã nhận lời mời thì 409 `USER.ALREADY_ACTIVE`. Nhật ký `org.invitation_resend`, một dòng cho mỗi pháp nhân của người đó. Một phần: API có (B6.3a), giao diện chưa nối, làm ở B6. | Must | Một phần | `backend/crates/kaori-admin/src/org.rs` |
 ## 5. Quy tắc nghiệp vụ
 
 | Mã | Quy tắc | Nguồn |
@@ -122,7 +123,7 @@ Cột "Hiện trạng" phản ánh mã nguồn của hệ thống hiện tại, 
 | RULE-ORG-04 | Email là định danh duy nhất toàn hệ thống, chuẩn hoá chữ thường. Mời một email đã thuộc workspace khác trả 409 `USER.EMAIL_UNAVAILABLE` và không nói thêm. Người đã có quyền ở pháp nhân đó trả 409 `ORG.ALREADY_GRANTED`. | `backend/crates/kaori-admin/src/invite.rs` |
 | RULE-ORG-05 | Cơ cấu do nhân viên Kaori dựng (phân hệ PLATFORM) phải thoả: pháp nhân mẹ thuộc cùng workspace (sai trả 422 `ENTERPRISE.PARENT_INVALID`) và không là chính nó; mỗi pháp nhân có mã quốc gia hai chữ cái, đồng tiền gốc ba chữ cái, và tự có một trụ sở (chi nhánh `HQ`) tạo cùng lúc. Doanh nghiệp đọc cơ cấu này, chưa tự sửa được (D13). | `backend/crates/kaori-admin/src/platform.rs` |
 | RULE-ORG-07 | Chi nhánh và phòng ban do nhân viên Kaori tạo có mã theo khuôn `^[A-Za-z0-9_.-]{1,40}$`, duy nhất trong pháp nhân, tên 1–200 ký tự, trạng thái `active` hoặc `closed`. Phòng ban có thể thuộc một chi nhánh và có phòng ban cha, cả hai phải cùng pháp nhân (sai trả 422 `ORG.DEPARTMENT_INVALID`). Chi nhánh thiếu mã hoặc tên trả 422 `ORG.BRANCH_INVALID`; phòng ban có mã sai khuôn hay tên rỗng, hoặc chi nhánh có mã sai khuôn, trả 422 `DB.CONSTRAINT`; mã trùng trong pháp nhân trả 409 `DB.DUPLICATE`. | `backend/migrations/0153_core_org_identity.sql` |
-| RULE-ORG-11 | Quản lý doanh nghiệp mời một email đang chờ sẵn trong workspace thì chỉ cấp thêm quyền, KHÔNG nhận token lời mời: tài khoản đó có thể có quyền ở pháp nhân ngoài phạm vi người mời. Chỉ nhân viên Kaori được gán workspace mới được phát lại lời mời, và theo D21 chỉ phát lại lời mời của người quản lý đầu tiên (mã chưa giới hạn, T-22). | `backend/crates/kaori-admin/src/invite.rs` |
+| RULE-ORG-11 | Quản lý doanh nghiệp mời một email đang chờ sẵn trong workspace thì chỉ cấp thêm quyền, KHÔNG nhận token lời mời. Token của tài khoản đang chờ kích hoạt mọi quyền của nó, nên (D26) chỉ người quản lý đầy đủ ở mọi pháp nhân mà tài khoản có quyền mới được cấp thêm quyền hay phát lại lời mời (403 `ORG.OUTSIDE_SCOPE`), và tài khoản còn lời mời của nhân viên Kaori, kể cả đã hết hạn, thì khách không đụng được (409 `ORG.PENDING_STAFF_INVITATION`). Lời mời đang mở do người khác phát thì phải phát lại trước rồi mới cấp thêm quyền (409 `ORG.PENDING_FOREIGN_INVITATION`): người cầm token luôn là người cấp quyền. Lời mời người quản lý đầu tiên còn chờ do nhân viên Kaori phát lại (D21). | `backend/crates/kaori-admin/src/invite.rs` |
 | RULE-ORG-12 | Khi mời, chi nhánh phải thuộc pháp nhân đã chọn (sai trả 422 `ORG.BRANCH_MISMATCH`); phòng ban phải thuộc pháp nhân và, nếu có cả chi nhánh, thuộc chi nhánh đó hoặc không gắn chi nhánh (sai trả 422 `ORG.DEPARTMENT_MISMATCH`). Pháp nhân phải đang hoạt động. | `backend/crates/kaori-admin/src/invite.rs` |
 | RULE-ORG-13 | Cấp, thu hồi, đổi vai ở pháp nhân hay đổi trạng thái pháp nhân làm tăng phiên bản quyền của người dùng; token cấp trước đó nhận 401 `AUTH.TOKEN_STALE` và phải làm mới. | `backend/migrations/0154_auth_sessions_gate.sql` |
 | RULE-ORG-14 | Mời hay thu hồi ở một pháp nhân khác pháp nhân đang làm việc phải có quyền ở chính pháp nhân đích (`require_in`): RLS chỉ kiểm phạm vi, không kiểm vai. | `backend/crates/kaori-admin/src/org.rs` |

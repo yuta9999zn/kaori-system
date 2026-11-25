@@ -2,11 +2,11 @@
 code: ERR-LOG
 title: "Xử lý exception và ghi log"
 doc_type: architecture
-version: 0.15.0
+version: 0.16.0
 status: in_review
-updated: 2026-11-24
+updated: 2026-11-25
 source: docs/source/pages/architecture/ERR-LOG.md
-hash: sha256:caa31a7ab77a1d7ec4845d6e88a64782c8ed338d83bead3407acb501c77bd0cf
+hash: sha256:ff2e2c1edc18648efa2d2e101d9fde0f7fb0ce33a56559c18c6af4b0d4fcf1b6
 ---
 
 # Xử lý exception và ghi log
@@ -211,12 +211,18 @@ Giao diện dịch thông báo theo các mã dưới đây ([BASE](BASE.md) mụ
 | `POLICY.NOT_APPLICABLE`, `POLICY.AUDIENCE_INVALID` | `validation` | Văn bản không áp cho loại tài khoản; tham số `audience` sai |
 | `POLICY.NOT_FOUND` | `not_found` | Không có phiên bản chính sách này |
 | `AUTH.INVITATION_INVALID` | `not_found` | Lời mời hoặc token đặt lại mật khẩu đã dùng, hết hạn hoặc bị thay |
+| `AUTH.INVITATION_SUPERSEDED` | `conflict` | Lời mời người quản lý đầu tiên của Kaori được nhận sau khi pháp nhân đã có người quản lý; quyền và lời mời bị thu hồi (D21) |
 | `WORKSPACE.NOT_FOUND` | `not_found` | Workspace không có, hoặc nhân viên chưa được gán vào (D9) |
 | `ENTERPRISE.PARENT_INVALID` | `validation` | Pháp nhân mẹ không thuộc cùng workspace |
 | `ORG.BRANCH_MISMATCH`, `ORG.DEPARTMENT_MISMATCH`, `ORG.BRANCH_INVALID`, `ORG.DEPARTMENT_INVALID` | `validation` | Chi nhánh hoặc phòng ban không thuộc pháp nhân, hoặc thiếu mã và tên |
 | `ORG.ALREADY_GRANTED` | `conflict` | Người này đã có quyền ở pháp nhân này |
 | `ORG.GRANT_NOT_FOUND` | `not_found` | Không có quyền để thu hồi |
-| `ORG.LAST_MANAGER` | `conflict` | Thu hồi người quản lý cuối cùng đang hoạt động của pháp nhân |
+| `ORG.LAST_MANAGER` | `conflict` | Thu hồi người quản lý đầy đủ (không giới hạn chi nhánh, phòng ban) cuối cùng đang hoạt động của pháp nhân |
+| `ORG.PENDING_STAFF_INVITATION` | `conflict` | Quản lý doanh nghiệp cấp thêm quyền hay phát lại lời mời cho tài khoản còn lời mời của nhân viên Kaori (kể cả đã hết hạn) |
+| `ORG.PENDING_FOREIGN_INVITATION` | `conflict` | Cấp thêm quyền cho tài khoản đang chờ lời mời do người khác phát; phát lại lời mời trước (D26) |
+| `ORG.OUTSIDE_SCOPE` | `forbidden` | Tài khoản đang chờ có quyền ở pháp nhân ngoài phạm vi quản lý đầy đủ của người gọi (D26) |
+| `PLATFORM.ROLE_NOT_ALLOWED` | `validation` (422) | Nhân viên Kaori mời vai khác MANAGER, hoặc giới hạn chi nhánh, phòng ban (D21) |
+| `PLATFORM.FIRST_MANAGER_ONLY` | `conflict` | Nhân viên Kaori mời hay phát lại lời mời khi pháp nhân đã có người quản lý đang hoạt động, hoặc email là tài khoản đang chờ (D21, D22) |
 | `ORG.SCOPE_LIMITED` | `forbidden` | Quản lý chỉ có quyền ở một chi nhánh hoặc phòng ban mà muốn quản người dùng |
 | `AUTH.WORKSPACE_INACTIVE` | `forbidden` | Nhận lời mời khi doanh nghiệp đang tạm ngừng |
 | `USER.ALREADY_ACTIVE` | `conflict` | Phát lại lời mời cho tài khoản không còn chờ (đã kích hoạt, bị vô hiệu hoá, đã rút đồng ý) |

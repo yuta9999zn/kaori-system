@@ -2,11 +2,11 @@
 code: TC-PLATFORM
 title: "Ca kiểm thử: Quản trị nền tảng"
 doc_type: test
-version: 0.1.0
+version: 0.2.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-24
 source: docs/source/templates/tc.md + docs/source/data/modules/PLATFORM.json
-hash: sha256:2622ee54d9cd666b988bd4a48211537c6bc95223bdba12fa7e016f4580110413
+hash: sha256:db736c3929f6b25a3d19e19df7462ffbf68e95b18802b274e1371d84477cef09
 ---
 
 # Ca kiểm thử: Quản trị nền tảng
@@ -18,113 +18,129 @@ hash: sha256:2622ee54d9cd666b988bd4a48211537c6bc95223bdba12fa7e016f4580110413
 
 Ca kiểm thử sinh từ luồng của use case: một ca cho luồng chính, một ca cho mỗi luồng phụ và mỗi luồng ngoại lệ. Sửa luồng ở dữ liệu của phân hệ thì ca kiểm thử đổi theo.
 
-### UC-PLATFORM-01 · Đăng nhập cổng platform
+### UC-PLATFORM-01 · Đăng nhập cổng nền tảng
 
-Điều kiện trước: Tài khoản tồn tại trong platform_admins và đang hoạt động
-
-| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
-|---|---|---|---|
-| TC-PLATFORM-01-MAIN | Luồng chính | Admin nhập email và mật khẩu → Hệ thống kiểm tra email không bị khoá và đối chiếu mật khẩu → Tài khoản chưa bật MFA: hệ thống tạo phiên và trả cặp token → Giao diện lưu token và chuyển tới /platform | Có một dòng admin_sessions mới; trình duyệt giữ access token và refresh token loại platform |
-| TC-PLATFORM-01-AF01 | Luồng phụ | Tài khoản đã bật MFA | hệ thống trả mfa_challenge_token, giao diện chuyển tới /platform/login/mfa |
-| TC-PLATFORM-01-AF02 | Luồng phụ | Admin nhập đúng mã TOTP 6 chữ số | hệ thống đánh dấu challenge đã dùng, tạo phiên và trả cặp token |
-| TC-PLATFORM-01-EX01 | Ngoại lệ | Sai email, sai mật khẩu hoặc tài khoản đã bị vô hiệu hoá | 401 AUTH.INVALID_CREDENTIALS với cùng một thông báo |
-| TC-PLATFORM-01-EX02 | Ngoại lệ | Đủ 5 lần sai | 423 kèm lockout_remaining_seconds |
-| TC-PLATFORM-01-EX03 | Ngoại lệ | Challenge quá 5 phút | 401 AUTH.MFA_CHALLENGE_EXPIRED, giao diện đưa về trang đăng nhập |
-| TC-PLATFORM-01-EX04 | Ngoại lệ | Mã TOTP sai | 401 AUTH.MFA_INVALID_CODE; sai đủ 5 lần thì challenge bị đóng |
-
-### UC-PLATFORM-02 · Bật MFA cho tài khoản admin
-
-Điều kiện trước: Admin đã đăng nhập; có ứng dụng xác thực TOTP
+Điều kiện trước: Tài khoản nhân viên active, đã bật MFA
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-PLATFORM-02-MAIN | Luồng chính | Admin bấm bật MFA → Hệ thống sinh secret, lưu dạng mã hoá và trả secret cùng otpauth URL → Admin thêm tài khoản vào ứng dụng xác thực và nhập mã 6 chữ số → Hệ thống kiểm tra mã và bật MFA cho tài khoản | mfa_enabled của admin là true; sự kiện được ghi vào platform_admin_audit_log |
-| TC-PLATFORM-02-AF01 | Luồng phụ | Admin rời trang trước khi xác minh | secret đã lưu nhưng MFA chưa bật, lần đăng nhập sau chưa bị hỏi mã |
-| TC-PLATFORM-02-EX01 | Ngoại lệ | Gọi xác minh khi chưa khởi tạo | 409 mfa-not-initiated |
-| TC-PLATFORM-02-EX02 | Ngoại lệ | Mã sai hoặc hết hạn | 400 invalid-code |
-| TC-PLATFORM-02-EX03 | Ngoại lệ | Sai đủ 5 lần | 423 kèm lockout_remaining_seconds, khoá xác minh 900 giây |
+| TC-PLATFORM-01-MAIN | Luồng chính | Nhân viên nhập email và mật khẩu → Giao diện gọi POST /api/v1/auth/platform/login, nhận status mfa_required và phiếu MFA → Nhân viên nhập mã TOTP 6 chữ số → Giao diện gọi POST /api/v1/auth/mfa/verify, nhận cặp token → Giao diện vào cổng nền tảng, hiện menu theo vai (BASE 12.4) | Có phiên mới đã qua MFA; nhật ký có dòng auth.login thành công kèm mfa true |
+| TC-PLATFORM-01-AF01 | Luồng phụ | Tài khoản chưa bật MFA | nhận token nhưng mọi route quản trị trả 403 AUTH.MFA_REQUIRED; giao diện chuyển sang UC-PLATFORM-02 |
+| TC-PLATFORM-01-AF02 | Luồng phụ | Chưa đồng ý chính sách | đồng ý trước (UC-IDENTITY-09) |
+| TC-PLATFORM-01-EX01 | Ngoại lệ | Sai email, mật khẩu, tài khoản khoá tạm hoặc bị vô hiệu | 401 AUTH.INVALID_CREDENTIALS |
+| TC-PLATFORM-01-EX02 | Ngoại lệ | Mã MFA sai hoặc phiếu quá 5 phút | 401 AUTH.MFA_INVALID hoặc AUTH.TOKEN_EXPIRED |
 
-### UC-PLATFORM-03 · Tạo workspace và cấp activation key
+### UC-PLATFORM-02 · Bật MFA cho tài khoản nhân viên
 
-Điều kiện trước: Admin đã đăng nhập; gói cước cần gán đã có trong subscription_plans
-
-| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
-|---|---|---|---|
-| TC-PLATFORM-03-MAIN | Luồng chính | Admin nhập tên workspace, chọn gói cước và nhập ngành → Hệ thống kiểm tra plan_code, lưu workspace và tạo bản ghi doanh nghiệp → Giao diện chuyển tới trang tổng quan của workspace → Admin mở tab key, nhập nhãn tuỳ chọn và bấm sinh key → Hệ thống trả key gốc một lần và ghi sự kiện key.generated → Admin sao chép key và gửi cho khách hàng qua kênh ngoài hệ thống | Có workspace trạng thái active, bản ghi doanh nghiệp gắn với workspace (khi có ngành) và một activation key chưa dùng |
-| TC-PLATFORM-03-AF01 | Luồng phụ | Admin thu hồi một key chưa dùng trên cùng tab; hệ thống kiểm tra key thuộc đúng workspace trên đường dẫn | Theo mô tả của nhánh |
-| TC-PLATFORM-03-AF02 | Luồng phụ | Admin bỏ trống ngành | workspace được tạo nhưng chưa có bản ghi doanh nghiệp |
-| TC-PLATFORM-03-EX01 | Ngoại lệ | plan_code không tồn tại | 400 invalid-plan-code |
-| TC-PLATFORM-03-EX02 | Ngoại lệ | Sinh quá 20 key trong một giờ cho cùng workspace | 429 rate-limit-exceeded |
-| TC-PLATFORM-03-EX03 | Ngoại lệ | Thu hồi key không thuộc workspace hoặc đã thu hồi | 404 key-not-found |
-
-### UC-PLATFORM-04 · Cập nhật hoặc ngừng workspace
-
-Điều kiện trước: Workspace tồn tại
+Điều kiện trước: Nhân viên đã đặt mật khẩu bằng lời mời, có ứng dụng xác thực
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-PLATFORM-04-MAIN | Luồng chính | Hệ thống tải thông tin workspace → Admin sửa tên, gói cước hoặc trạng thái và bấm lưu → Hệ thống kiểm tra plan_code và trạng thái hợp lệ rồi lưu → Giao diện quay về trang tổng quan của workspace | Tên, gói cước hoặc trạng thái của workspace được cập nhật |
-| TC-PLATFORM-04-AF01 | Luồng phụ | Admin bấm xoá | hệ thống chuyển trạng thái sang inactive và giao diện quay về danh sách workspace |
-| TC-PLATFORM-04-EX01 | Ngoại lệ | Workspace không tồn tại | 404 workspace-not-found |
-| TC-PLATFORM-04-EX02 | Ngoại lệ | Request không có trường nào | 400 Empty update |
-| TC-PLATFORM-04-EX03 | Ngoại lệ | plan_code không tồn tại | 400 invalid-plan-code |
+| TC-PLATFORM-02-MAIN | Luồng chính | Nhân viên nhập lại mật khẩu; giao diện gọi POST /api/v1/auth/mfa/enroll → Nhân viên quét mã QR từ otpauth_uri và nhập mã đầu tiên → Giao diện gọi POST /api/v1/auth/mfa/confirm → Giao diện gọi POST /api/v1/auth/refresh để nhận token mang cờ đã qua MFA | MFA bật; sau khi làm mới token, phiên được tính là đã qua MFA |
+| TC-PLATFORM-02-EX01 | Ngoại lệ | Mật khẩu sai | 403 AUTH.PASSWORD_INCORRECT |
+| TC-PLATFORM-02-EX02 | Ngoại lệ | Mã sai | 422 AUTH.MFA_INVALID |
 
-### UC-PLATFORM-05 · Quản lý thành viên workspace
+### UC-PLATFORM-03 · Dựng cơ cấu doanh nghiệp
 
-Điều kiện trước: Workspace đã có bản ghi doanh nghiệp
+Điều kiện trước: Nhân viên đã đăng nhập và qua MFA
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-PLATFORM-05-MAIN | Luồng chính | Hệ thống tải danh sách thành viên của workspace → Admin nhập email và chọn một trong bốn vai trò doanh nghiệp → Hệ thống tạo người dùng với mật khẩu ngẫu nhiên và gửi email mời kèm liên kết đặt mật khẩu → Giao diện cập nhật danh sách | Thành viên được thêm hoặc gỡ; sự kiện được ghi vào workspace_audit_log |
-| TC-PLATFORM-05-AF01 | Luồng phụ | Admin gỡ một thành viên khỏi workspace | Theo mô tả của nhánh |
-| TC-PLATFORM-05-AF02 | Luồng phụ | Đổi vai trò thành viên qua PATCH /api/v1/platform/workspaces/{id}/members/{userId}; giao diện chưa có thao tác này | Theo mô tả của nhánh |
-| TC-PLATFORM-05-EX01 | Ngoại lệ | Workspace chưa có bản ghi doanh nghiệp | 409 enterprise-not-provisioned |
-| TC-PLATFORM-05-EX02 | Ngoại lệ | Email đã là thành viên | 409 member-already-exists |
-| TC-PLATFORM-05-EX03 | Ngoại lệ | Gỡ hoặc hạ vai trò MANAGER cuối cùng | 409 last-manager |
+| TC-PLATFORM-03-MAIN | Luồng chính | Nhân viên tạo workspace (POST /api/v1/platform/workspaces) → Nhân viên tạo pháp nhân chính kèm trụ sở (POST /api/v1/platform/workspaces/{ws}/enterprises) → Nhân viên tạo công ty con nếu có, chỉ pháp nhân mẹ → Nhân viên thêm chi nhánh và phòng ban cho từng pháp nhân (POST /api/v1/platform/enterprises/{ent}/branches, /departments) | Có workspace active, các pháp nhân (mỗi pháp nhân có trụ sở), chi nhánh, phòng ban; nhật ký có platform.workspace_create, platform.enterprise_create, platform.branch_create, platform.department_create |
+| TC-PLATFORM-03-AF01 | Luồng phụ | ADMIN tạo workspace | tự được gán vào workspace đó |
+| TC-PLATFORM-03-AF02 | Luồng phụ | Gửi lại cùng Idempotency-Key và cùng nội dung | nhận lại kết quả cũ, không tạo trùng |
+| TC-PLATFORM-03-EX01 | Ngoại lệ | Pháp nhân mẹ thuộc workspace khác | 422 ENTERPRISE.PARENT_INVALID |
+| TC-PLATFORM-03-EX02 | Ngoại lệ | Phòng ban cha hoặc chi nhánh không thuộc pháp nhân | 422 ORG.DEPARTMENT_INVALID |
+| TC-PLATFORM-03-EX03 | Ngoại lệ | Vai SUPPORT hoặc CSM | 403 AUTH.PERMISSION_DENIED |
+| TC-PLATFORM-03-EX04 | Ngoại lệ | Workspace không được gán | 404 WORKSPACE.NOT_FOUND |
 
-### UC-PLATFORM-06 · Mời và quản lý platform admin
+### UC-PLATFORM-04 · Đình chỉ hoặc đóng workspace
 
-Điều kiện trước: Người thực hiện đã đăng nhập cổng platform
-
-| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
-|---|---|---|---|
-| TC-PLATFORM-06-MAIN | Luồng chính | SUPER_ADMIN nhập email, họ tên và chọn vai trò → Hệ thống tạo tài khoản với mật khẩu ngẫu nhiên, tạo token đặt mật khẩu và gửi email mời → Giao diện chuyển tới trang chi tiết của admin vừa tạo | Có tài khoản admin mới ở trạng thái hoạt động với mật khẩu ngẫu nhiên, hoặc tài khoản hiện có được đổi vai trò hay trạng thái |
-| TC-PLATFORM-06-AF01 | Luồng phụ | Trên trang chi tiết, SUPER_ADMIN đổi họ tên, vai trò hoặc bật tắt trạng thái hoạt động | Theo mô tả của nhánh |
-| TC-PLATFORM-06-AF02 | Luồng phụ | SUPER_ADMIN gửi email đặt lại mật khẩu cho một admin tại /platform/admins/[id]/reset-password | Theo mô tả của nhánh |
-| TC-PLATFORM-06-EX01 | Ngoại lệ | Email đã tồn tại | 409 admin-already-exists |
-| TC-PLATFORM-06-EX02 | Ngoại lệ | Vai trò ngoài ba giá trị cho phép hoặc họ tên trống | 400 invalid-request |
-| TC-PLATFORM-06-EX03 | Ngoại lệ | Admin nhận email nhưng không đặt được mật khẩu vì chưa có endpoint tiêu thụ token của platform_admin_password_resets | Theo mô tả của nhánh |
-
-### UC-PLATFORM-07 · Theo dõi quota và xuất billing
-
-Điều kiện trước: Phép tổng hợp billing hằng ngày đã chạy cho tháng hiện tại
+Điều kiện trước: Chưa có route (T-02, bước B6.3)
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-PLATFORM-07-MAIN | Luồng chính | Hệ thống hiện số liệu tổng hợp của tháng hiện tại → Admin mở danh sách quota và lọc theo gói hoặc trạng thái → Admin mở chi tiết một doanh nghiệp để xem mức dùng theo tháng → Admin mở trang xuất, chọn tháng và bộ lọc rồi tải CSV | Admin có danh sách doanh nghiệp theo trạng thái mức dùng hoặc một tệp CSV của tháng |
-| TC-PLATFORM-07-AF01 | Luồng phụ | Admin xem billing của một workspace cụ thể tại tab billing của workspace đó | Theo mô tả của nhánh |
-| TC-PLATFORM-07-EX01 | Ngoại lệ | Tham số month sai định dạng | 400 invalid-month |
-| TC-PLATFORM-07-EX02 | Ngoại lệ | plan hoặc status ngoài danh sách cho phép | 400 invalid-plan-code hoặc invalid-status |
-| TC-PLATFORM-07-EX03 | Ngoại lệ | enterprise_id không tồn tại | 404 enterprise-not-found |
+| TC-PLATFORM-04-MAIN | Luồng chính | Nhân viên mở chi tiết workspace (GET /api/v1/platform/workspaces/{ws}) → Nhân viên chọn đình chỉ hoặc đóng → Giao diện gọi PATCH /api/v1/platform/workspaces/{ws} → Hệ thống đổi trạng thái và ghi kiểm toán | Workspace ở trạng thái suspended hoặc closed; phiên của người dùng bị cắt ở request kế tiếp; dữ liệu giữ nguyên |
+| TC-PLATFORM-04-AF01 | Luồng phụ | Kích hoạt lại workspace đã đình chỉ | Theo mô tả của nhánh |
+| TC-PLATFORM-04-EX01 | Ngoại lệ | Vai SUPPORT hoặc CSM | 403 AUTH.PERMISSION_DENIED |
+
+### UC-PLATFORM-05 · Mời người quản lý đầu tiên
+
+Điều kiện trước: Nhân viên được gán workspace (D9); pháp nhân đang hoạt động và chưa có MANAGER đang hoạt động
+
+| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| TC-PLATFORM-05-MAIN | Luồng chính | Nhân viên nhập email, tên, chọn vai MANAGER và pháp nhân → Giao diện gọi POST /api/v1/platform/workspaces/{ws}/invitations → Hệ thống tạo tài khoản chờ, cấp quyền, trả token một lần → Nhân viên chuyển token cho người quản lý (chưa có kênh thư) → Từ đây mọi lời mời do người quản lý bên khách làm (UC-ORG-04) | Người quản lý có tài khoản chờ, quyền MANAGER ở pháp nhân và một token lời mời sống 7 ngày; nhật ký có org.user_invite |
+| TC-PLATFORM-05-AF01 | Luồng phụ | Token hết hạn hoặc thất lạc | POST /api/v1/platform/users/{user}/invitation phát token mới, token cũ hết hiệu lực |
+| TC-PLATFORM-05-EX01 | Ngoại lệ | Email thuộc workspace khác | 409 USER.EMAIL_UNAVAILABLE |
+| TC-PLATFORM-05-EX02 | Ngoại lệ | Người đó đã có quyền ở pháp nhân | 409 ORG.ALREADY_GRANTED |
+| TC-PLATFORM-05-EX03 | Ngoại lệ | Phát lại cho tài khoản không còn ở trạng thái chờ | 409 USER.ALREADY_ACTIVE |
+| TC-PLATFORM-05-EX04 | Ngoại lệ | Vai SUPPORT | 403 AUTH.PERMISSION_DENIED |
+| TC-PLATFORM-05-EX05 | Ngoại lệ | Pháp nhân đã có MANAGER đang hoạt động, hoặc vai khác MANAGER | phải từ chối theo D21; mã CHƯA chặn (T-22, lỗ hổng hiện tại): lời mời vẫn được tạo và token vẫn trả cho nhân viên |
+
+### UC-PLATFORM-06 · Mời và gán nhân viên Kaori
+
+Điều kiện trước: SUPER_ADMIN đã đăng nhập và qua MFA
+
+| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| TC-PLATFORM-06-MAIN | Luồng chính | SUPER_ADMIN nhập email, tên, chọn vai và các workspace được gán → Giao diện gọi POST /api/v1/platform/admins/invitations → Hệ thống tạo tài khoản chờ, gán workspace, trả token một lần → Nhân viên mới nhận lời mời và bật MFA (UC-IDENTITY-04, UC-PLATFORM-02) → Về sau SUPER_ADMIN gán thêm hoặc bỏ gán workspace (POST, DELETE /api/v1/platform/admins/{admin}/workspaces) | Có tài khoản nhân viên chờ kèm token lời mời, hoặc phân công workspace đã đổi; nhật ký có platform.admin_invite, platform.admin_assign hoặc platform.admin_unassign |
+| TC-PLATFORM-06-AF01 | Luồng phụ | Nhân viên chưa nhận lời mời | POST /api/v1/platform/admins/{admin}/invitation phát lại |
+| TC-PLATFORM-06-EX01 | Ngoại lệ | Mời SUPER_ADMIN kèm danh sách workspace | 422 PLATFORM.ASSIGNMENT_INVALID |
+| TC-PLATFORM-06-EX02 | Ngoại lệ | Nhân viên không có | 404 PLATFORM.ADMIN_NOT_FOUND |
+| TC-PLATFORM-06-EX03 | Ngoại lệ | Bỏ gán một gán không có | 404 PLATFORM.ASSIGNMENT_NOT_FOUND |
+| TC-PLATFORM-06-EX04 | Ngoại lệ | Gán vào workspace không tồn tại | 404 WORKSPACE.NOT_FOUND |
 
 ### UC-PLATFORM-08 · Thu hồi phiên đăng nhập
 
-Điều kiện trước: Admin đã đăng nhập
+Điều kiện trước: Chưa có route (T-05, bước B6.8)
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-PLATFORM-08-MAIN | Luồng chính | Hệ thống liệt kê các phiên đang hoạt động của admin → Admin chọn một phiên và bấm thu hồi → Hệ thống thu hồi phiên thuộc đúng admin đó và ghi sự kiện admin.session.revoked | Phiên được chọn có revoked_at; request tiếp theo dùng phiên đó nhận 401 |
-| TC-PLATFORM-08-AF01 | Luồng phụ | Admin bấm thu hồi tất cả phiên khác; hệ thống giữ lại phiên hiện tại | Theo mô tả của nhánh |
-| TC-PLATFORM-08-EX01 | Ngoại lệ | session_id không phải UUID | 400 invalid-id |
-| TC-PLATFORM-08-EX02 | Ngoại lệ | Phiên không tồn tại hoặc thuộc admin khác | 404 session-not-found |
+| TC-PLATFORM-08-MAIN | Luồng chính | Giao diện liệt kê các phiên đang mở (GET /api/v1/auth/sessions) → Nhân viên chọn một phiên hoặc thu hồi mọi phiên khác → Hệ thống thu hồi phiên thuộc đúng chủ thể | Phiên được chọn bị thu hồi; request tiếp theo dùng phiên đó nhận 401 AUTH.SESSION_REVOKED |
+| TC-PLATFORM-08-EX01 | Ngoại lệ | Mã phiên không thuộc chủ thể | không tìm thấy, không thu hồi |
 
-### UC-PLATFORM-09 · Tinh chỉnh tham số AI
+### UC-PLATFORM-10 · Tạo SUPER_ADMIN đầu tiên
 
-Điều kiện trước: Admin có vai trò SUPER_ADMIN hoặc ADMIN
+Điều kiện trước: Chưa có SUPER_ADMIN nào đang hoạt động
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-PLATFORM-09-MAIN | Luồng chính | Hệ thống liệt kê các tham số, tham số đang được áp dụng xếp trước → Admin sửa giá trị của một tham số và lưu → Hệ thống kiểm tra kiểu và khoảng giá trị khai báo trên dòng tham số rồi lưu | Giá trị mới được lưu trong platform_ai_config; bộ đệm cấu hình bị xoá nên giá trị có hiệu lực sau vài giây |
-| TC-PLATFORM-09-AF01 | Luồng phụ | Tham số có applied=false vẫn hiển thị nhưng chưa được mã nguồn sử dụng | Theo mô tả của nhánh |
-| TC-PLATFORM-09-EX01 | Ngoại lệ | Vai trò SUPPORT | 403 |
-| TC-PLATFORM-09-EX02 | Ngoại lệ | Giá trị sai kiểu hoặc ngoài khoảng min, max | 400 |
+| TC-PLATFORM-10-MAIN | Luồng chính | Người vận hành chạy kaori-server bootstrap-admin <email> <tên> (thêm --token-file khi không chạy trong terminal) → Lệnh tạo SUPER_ADMIN ở trạng thái chờ và giao token lời mời sống 1 giờ → SUPER_ADMIN nhận lời mời, đặt mật khẩu (POST /api/v1/auth/invitations/accept) → SUPER_ADMIN bật MFA và làm mới token (UC-PLATFORM-02) → SUPER_ADMIN phát hành chính sách rồi tự đồng ý (UC-PLATFORM-11) | Có một SUPER_ADMIN active đã bật MFA; nhật ký có platform.bootstrap |
+| TC-PLATFORM-10-AF01 | Luồng phụ | Token thất lạc hoặc hết hạn | chạy lại lệnh; cùng email thì nhận token mới |
+| TC-PLATFORM-10-EX01 | Ngoại lệ | Đã có SUPER_ADMIN hoạt động | lệnh dừng với PLATFORM.ALREADY_BOOTSTRAPPED |
+| TC-PLATFORM-10-EX02 | Ngoại lệ | Không chạy trong terminal mà thiếu --token-file | lệnh dừng, không in token |
+
+### UC-PLATFORM-11 · Phát hành phiên bản chính sách
+
+Điều kiện trước: SUPER_ADMIN đã đăng nhập và qua MFA
+
+| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| TC-PLATFORM-11-MAIN | Luồng chính | SUPER_ADMIN nhập nội dung từng văn bản, số phiên bản, ngôn ngữ, tóm tắt thay đổi → SUPER_ADMIN chọn đổi nghĩa (bắt đồng ý lại) hay chỉ sửa câu chữ → Giao diện gửi mọi văn bản trong một request POST /api/v1/platform/policies/versions → Hệ thống ghi các phiên bản trong một giao dịch → SUPER_ADMIN tự đồng ý bản mới (UC-IDENTITY-09) | Có phiên bản mới (chỉ ghi thêm) kèm băm nội dung; nếu requires_reconsent thì mọi token chỉ gọi được route chính sách cho tới khi chủ tài khoản đồng ý; nhật ký có policy.publish |
+| TC-PLATFORM-11-AF01 | Luồng phụ | Ngày hiệu lực ở tương lai | phiên bản chỉ thành hiện hành từ ngày đó |
+| TC-PLATFORM-11-EX01 | Ngoại lệ | Mã văn bản không có | 404 POLICY.DOCUMENT_NOT_FOUND |
+| TC-PLATFORM-11-EX02 | Ngoại lệ | Danh sách rỗng | 422 POLICY.NOTHING_TO_PUBLISH |
+
+### UC-PLATFORM-12 · Đặt lại mật khẩu cho người dùng
+
+Điều kiện trước: Tài khoản active, đã bật MFA; nhân viên được gán workspace của người dùng
+
+| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| TC-PLATFORM-12-MAIN | Luồng chính | Nhân viên xác minh danh tính ngoài hệ thống → Nhân viên tra mã người dùng (danh sách người dùng: T-01, chưa có) → Giao diện gọi POST /api/v1/platform/users/{user}/password-reset → Nhân viên chuyển token cho người dùng; người dùng làm tiếp UC-IDENTITY-03 | Có token đặt lại sống 1 giờ; nhật ký có platform.password_reset cho mỗi pháp nhân của người dùng |
+| TC-PLATFORM-12-EX01 | Ngoại lệ | Chưa bật MFA | 409 USER.MFA_REQUIRED_FOR_RESET |
+| TC-PLATFORM-12-EX02 | Ngoại lệ | Chưa nhận lời mời | 409 USER.NOT_ACTIVE |
+| TC-PLATFORM-12-EX03 | Ngoại lệ | Ngoài workspace được gán | 404 USER.NOT_FOUND |
+| TC-PLATFORM-12-EX04 | Ngoại lệ | Vai CSM | 403 AUTH.PERMISSION_DENIED |
+| TC-PLATFORM-12-EX05 | Ngoại lệ | Người dùng mất cả điện thoại lẫn mật khẩu | đặt lại mật khẩu không giúp được vì vẫn cần mã MFA; dùng quy trình full_reset (D19, FR-PLATFORM-042, chưa có) |
+
+### UC-PLATFORM-13 · Xử lý hàng đợi việc lỗi
+
+Điều kiện trước: Tiến trình dùng hàng đợi trong Postgres
+
+| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| TC-PLATFORM-13-MAIN | Luồng chính | Giao diện gọi GET /api/v1/platform/queue → SUPER_ADMIN đọc lý do lỗi (mã lỗi và error_id) và tra nguyên nhân trong log → Sau khi sửa nguyên nhân, SUPER_ADMIN giao lại việc (POST /api/v1/platform/queue/dead/{job}/requeue) → Việc không cần nữa thì bỏ (DELETE /api/v1/platform/queue/dead/{job}) | Việc lỗi được giao lại với lượt thử mới hoặc bị bỏ hẳn; nhật ký ghi tenant, loại việc, số lần thử |
+| TC-PLATFORM-13-EX01 | Ngoại lệ | Việc không còn trong hàng đợi lỗi | 404 QUEUE.DEAD_JOB_NOT_FOUND |
+| TC-PLATFORM-13-EX02 | Ngoại lệ | Vai khác SUPER_ADMIN | 403 AUTH.PERMISSION_DENIED |

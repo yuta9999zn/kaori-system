@@ -2,11 +2,11 @@
 code: TC-IDENTITY
 title: "Ca kiểm thử: Định danh và truy cập"
 doc_type: test
-version: 0.2.0
+version: 0.3.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-24
 source: docs/source/templates/tc.md + docs/source/data/modules/IDENTITY.json
-hash: sha256:f37e7122d3752bea8b39c4508396fbca7941ed409856206dc1a29d60446e4f6a
+hash: sha256:12ccc5889c51a014058965007ea351f50181fd4754c89ac35c11d34a1ae19d65
 ---
 
 # Ca kiểm thử: Định danh và truy cập
@@ -20,107 +20,119 @@ Ca kiểm thử sinh từ luồng của use case: một ca cho luồng chính, m
 
 ### UC-IDENTITY-01 · Đăng nhập bằng email và mật khẩu
 
-Điều kiện trước: Tài khoản đã tồn tại trong enterprise_users với trạng thái active
+Điều kiện trước: Tài khoản ở trạng thái active, có quyền ở ít nhất một pháp nhân đang hoạt động
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-IDENTITY-01-MAIN | Luồng chính | Người dùng nhập email và mật khẩu → Hệ thống kiểm tra email không đang bị khoá → Hệ thống đối chiếu mật khẩu với băm đã lưu và kiểm tra trạng thái tài khoản → Hệ thống cấp access token, refresh token và trả vai trò, enterprise_id, user_id → Giao diện lưu token và chuyển tới /p2/dashboard | Trình duyệt giữ access token và refresh token; thời điểm đăng nhập gần nhất được cập nhật; bộ đếm lần sai bị xoá |
-| TC-IDENTITY-01-AF01 | Luồng phụ | Người dùng chọn nút tiếp tục với Google, luồng chuyển sang UC-IDENTITY-02 | Theo mô tả của nhánh |
-| TC-IDENTITY-01-AF02 | Luồng phụ | Tài khoản mới được mời, backend trả mustChangePassword=true; giao diện hiện chưa xử lý cờ này và vẫn vào dashboard | Theo mô tả của nhánh |
-| TC-IDENTITY-01-EX01 | Ngoại lệ | Sai email hoặc mật khẩu | hệ thống trả 401 INVALID_CREDENTIALS và tăng bộ đếm lần sai |
-| TC-IDENTITY-01-EX02 | Ngoại lệ | Đủ 5 lần sai | hệ thống trả 423 LOCKED kèm số giây còn lại, giao diện hiện số phút phải chờ |
-| TC-IDENTITY-01-EX03 | Ngoại lệ | Tài khoản không ở trạng thái active | hệ thống trả 401 với thông báo tài khoản không hoạt động |
-
-### UC-IDENTITY-02 · Đăng nhập bằng Google SSO
-
-Điều kiện trước: GOOGLE_CLIENT_ID và secret đã cấu hình; email Google của người dùng đã được mời vào doanh nghiệp
-
-| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
-|---|---|---|---|
-| TC-IDENTITY-02-MAIN | Luồng chính | Giao diện gọi endpoint start kèm return_url trỏ về /sso-callback → Hệ thống lưu state và trả URL uỷ quyền của Google → Người dùng xác nhận trên trang Google và được chuyển về endpoint callback → Hệ thống kiểm tra state, đổi code lấy thông tin người dùng, tìm tài khoản theo email đã xác minh → Hệ thống phát hành sso_code và chuyển trình duyệt về /sso-callback → Giao diện đổi sso_code lấy JWT qua auth-service và vào ứng dụng | Liên kết sso_identities được tạo hoặc cập nhật; người dùng có cặp JWT như đăng nhập mật khẩu; cờ must_change_password bị xoá |
-| TC-IDENTITY-02-AF01 | Luồng phụ | Người dùng chọn Microsoft | hệ thống trả 503 vì nhà cung cấp chưa cấu hình, giao diện báo SSO chưa sẵn sàng |
-| TC-IDENTITY-02-EX01 | Ngoại lệ | Email chưa được xác minh ở nhà cung cấp hoặc không khớp tài khoản nào | callback trả 403 |
-| TC-IDENTITY-02-EX02 | Ngoại lệ | sso_code đã dùng hoặc quá 60 giây | auth-service trả 410, giao diện báo mã đã hết hạn |
-| TC-IDENTITY-02-EX03 | Ngoại lệ | sso_code không tồn tại | auth-service trả 404 |
-| TC-IDENTITY-02-EX04 | Ngoại lệ | auth-service không gọi được ai-orchestrator hoặc thiếu token nội bộ | trả 502 hoặc 503 |
+| TC-IDENTITY-01-MAIN | Luồng chính | Người dùng nhập email và mật khẩu, có thể chọn pháp nhân → Giao diện gọi POST /api/v1/auth/login → Hệ thống chuẩn hoá email, băm và đối chiếu mật khẩu, kiểm trạng thái và khoá tạm → Hệ thống chọn pháp nhân làm việc, mở phiên, cấp cặp token kèm policy_consent_required → Giao diện vào cổng doanh nghiệp | Có một phiên mới; bộ đếm lần sai về 0; nhật ký có dòng auth.login thành công. Access token và refresh token hiện trả trong thân phản hồi; theo D15, refresh token sẽ nằm trong cookie HttpOnly và access token chỉ ở bộ nhớ trang (T-19) |
+| TC-IDENTITY-01-AF01 | Luồng phụ | Tài khoản đã bật MFA | hệ thống trả status mfa_required kèm phiếu MFA; giao diện xin mã TOTP và gọi POST /api/v1/auth/mfa/verify |
+| TC-IDENTITY-01-AF02 | Luồng phụ | Còn văn bản chính sách chưa đồng ý | giao diện chuyển sang UC-IDENTITY-09 |
+| TC-IDENTITY-01-EX01 | Ngoại lệ | Sai email hoặc mật khẩu, tài khoản khoá tạm hoặc không hoạt động | 401 AUTH.INVALID_CREDENTIALS, cùng một câu thông báo |
+| TC-IDENTITY-01-EX02 | Ngoại lệ | Tài khoản chưa có quyền ở pháp nhân nào | 403 AUTH.NO_ENTERPRISE_ACCESS |
+| TC-IDENTITY-01-EX03 | Ngoại lệ | Quá ngưỡng theo IP | 429 AUTH.RATE_LIMITED kèm Retry-After |
 
 ### UC-IDENTITY-03 · Khôi phục mật khẩu
 
-Điều kiện trước: Người dùng truy cập được hộp thư của email đã đăng ký
+Điều kiện trước: Tài khoản active và đã bật MFA (D10); nhân viên được gán workspace của người dùng (D9)
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-IDENTITY-03-MAIN | Luồng chính | Người dùng nhập email trên /forgot-password → Hệ thống tạo token đặt lại, lưu băm SHA-256 của token và gửi email chứa liên kết /reset-password → Người dùng mở liên kết và nhập mật khẩu mới → Hệ thống kiểm tra token, lưu mật khẩu mới và vô hiệu token → Giao diện chuyển về /login kèm thông báo thành công | Mật khẩu mới có hiệu lực; token đặt lại bị đánh dấu đã dùng; refresh token cũ bị xoá |
-| TC-IDENTITY-03-AF01 | Luồng phụ | Người dùng được mời dùng cùng liên kết đặt lại để đặt mật khẩu lần đầu | Theo mô tả của nhánh |
-| TC-IDENTITY-03-EX01 | Ngoại lệ | Email không tồn tại | hệ thống vẫn trả 200 và không gửi email |
-| TC-IDENTITY-03-EX02 | Ngoại lệ | Token hết hạn, đã dùng hoặc sai | hệ thống trả 400 INVALID_TOKEN |
-| TC-IDENTITY-03-EX03 | Ngoại lệ | Mật khẩu mới ngắn hơn 8 ký tự | hệ thống từ chối do vi phạm ràng buộc dữ liệu |
+| TC-IDENTITY-03-MAIN | Luồng chính | Nhân viên Kaori xác minh danh tính người dùng ngoài hệ thống → Nhân viên gọi POST /api/v1/platform/users/{user}/password-reset và nhận token một lần → Nhân viên chuyển token cho người dùng → Người dùng mở trang nhận token, nhập mật khẩu mới → Giao diện gọi POST /api/v1/auth/invitations/accept; hệ thống trả status password_reset → Người dùng đăng nhập lại bằng mật khẩu mới và mã MFA | Mật khẩu mới có hiệu lực; mọi phiên cũ kết thúc; token đã dùng; nhật ký có dòng platform.password_reset cho mỗi pháp nhân của người dùng |
+| TC-IDENTITY-03-AF01 | Luồng phụ | Khi có kênh gửi thư, người dùng tự yêu cầu ở trang quên mật khẩu (T-13, chưa có) | Theo mô tả của nhánh |
+| TC-IDENTITY-03-AF02 | Luồng phụ | Người dùng mất cả điện thoại lẫn mật khẩu | quy trình khôi phục ngoại lệ full_reset: SUPER_ADMIN mở hồ sơ, xác minh danh tính kèm xác nhận của người quản lý bên khách, nhân viên thứ hai duyệt, đặt lại cả mật khẩu lẫn MFA, người dùng phải tự đổi mật khẩu ngay ở lần đăng nhập đầu (D19, FR-PLATFORM-042, chưa có) |
+| TC-IDENTITY-03-EX01 | Ngoại lệ | Tài khoản chưa bật MFA | 409 USER.MFA_REQUIRED_FOR_RESET |
+| TC-IDENTITY-03-EX02 | Ngoại lệ | Tài khoản chưa nhận lời mời | 409 USER.NOT_ACTIVE; phát lại lời mời thay vì đặt lại mật khẩu |
+| TC-IDENTITY-03-EX03 | Ngoại lệ | Token quá 1 giờ hoặc đã dùng | 404 AUTH.INVITATION_INVALID |
 
-### UC-IDENTITY-04 · Kích hoạt workspace bằng activation key
+### UC-IDENTITY-04 · Nhận lời mời và đặt mật khẩu
 
-Điều kiện trước: Workspace đã được tạo và có bản ghi doanh nghiệp; key chưa bị thu hồi
+Điều kiện trước: Tài khoản ở trạng thái invited; lời mời còn hạn 7 ngày; workspace hoạt động
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-IDENTITY-04-MAIN | Luồng chính | Người dùng dán activation key ở bước 1 → Người dùng nhập email, mật khẩu và tên hiển thị ở bước 2 → Hệ thống kiểm tra key còn hiệu lực và tìm doanh nghiệp gắn với workspace của key → Hệ thống tạo tài khoản MANAGER, thu hồi key, cấp cặp JWT → Giao diện lưu token và chuyển tới /p2/dashboard | Có một tài khoản MANAGER active; key bị thu hồi; người dùng đã đăng nhập |
-| TC-IDENTITY-04-AF01 | Luồng phụ | Người dùng mở địa chỉ cũ /onboarding | giao diện chuyển hướng sang /register |
-| TC-IDENTITY-04-EX01 | Ngoại lệ | Key sai, đã thu hồi hoặc đã dùng | hệ thống trả 400 INVALID_KEY |
-| TC-IDENTITY-04-EX02 | Ngoại lệ | Workspace của key chưa có bản ghi doanh nghiệp | hệ thống cũng trả 400 INVALID_KEY |
+| TC-IDENTITY-04-MAIN | Luồng chính | Người được mời mở trang nhận lời mời; token sẽ nằm trong fragment của địa chỉ (/accept#token=…; T-18, chưa có) → Người dùng đặt mật khẩu theo VR-003 và đánh dấu đồng ý hai văn bản → Giao diện gọi POST /api/v1/auth/invitations/accept kèm accepted_policy_versions → Hệ thống kiểm mọi điều kiện trước khi ghi, kích hoạt tài khoản, ghi sự đồng ý, mở phiên → Giao diện vào cổng tương ứng | Tài khoản active với mật khẩu do chính người dùng đặt; lời mời đã dùng; người dùng đã đăng nhập; nhật ký có dòng auth.invitation_accept |
+| TC-IDENTITY-04-AF01 | Luồng phụ | Không gửi phiên bản đồng ý | tài khoản vẫn kích hoạt, giao diện chuyển sang UC-IDENTITY-09 |
+| TC-IDENTITY-04-EX01 | Ngoại lệ | Token sai, hết hạn hoặc bị thay | 404 AUTH.INVITATION_INVALID |
+| TC-IDENTITY-04-EX02 | Ngoại lệ | Workspace đang tạm ngừng | 403 AUTH.WORKSPACE_INACTIVE; lời mời còn nguyên |
+| TC-IDENTITY-04-EX03 | Ngoại lệ | Không còn quyền ở pháp nhân nào | 403 AUTH.NO_ENTERPRISE_ACCESS; lời mời còn nguyên |
+| TC-IDENTITY-04-EX04 | Ngoại lệ | Mật khẩu không đạt VR-003 | 422 VALIDATION.INVALID_FIELD |
 
 ### UC-IDENTITY-05 · Duy trì và kết thúc phiên làm việc
 
-Điều kiện trước: Người dùng đã đăng nhập và trình duyệt còn refresh token
+Điều kiện trước: Người dùng đã đăng nhập; giao diện còn refresh token
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-IDENTITY-05-MAIN | Luồng chính | Một request nhận mã 401 vì access token hết hạn → Giao diện gọi POST /auth/refresh với refresh token đang giữ → Hệ thống kiểm tra refresh token khớp bản đang lưu và chưa từng dùng → Hệ thống cấp cặp token mới và thay refresh token đang lưu → Giao diện gửi lại request ban đầu với access token mới | Cặp token mới thay cặp cũ, hoặc token bị xoá khỏi trình duyệt sau khi đăng xuất |
-| TC-IDENTITY-05-AF01 | Luồng phụ | Người dùng bấm đăng xuất | giao diện xoá token ở trình duyệt và chuyển về /login; endpoint POST /auth/logout hiện chưa được giao diện gọi |
-| TC-IDENTITY-05-EX01 | Ngoại lệ | Refresh token hết hạn, đã bị thay hoặc đã dùng | hệ thống trả 401 INVALID_TOKEN, giao diện xoá token và chuyển về /login |
-| TC-IDENTITY-05-EX02 | Ngoại lệ | Access token nằm trong danh sách thu hồi | gateway trả 401 AUTH.TOKEN_REVOKED |
+| TC-IDENTITY-05-MAIN | Luồng chính | Một request nhận 401 AUTH.TOKEN_EXPIRED hoặc AUTH.TOKEN_STALE → Giao diện gọi POST /api/v1/auth/refresh với refresh token → Hệ thống xoay refresh token, cấp access token mang quyền hiện tại → Giao diện gửi lại request → Khi xong việc, người dùng bấm đăng xuất; giao diện gọi POST /api/v1/auth/logout | Cặp token mới thay cặp cũ, hoặc phiên bị thu hồi sau khi đăng xuất |
+| TC-IDENTITY-05-AF01 | Luồng phụ | Hai tab cùng làm mới trong 30 giây | tab gửi sau nhận cặp mới; refresh token tab kia vừa nhận bị thu hồi, tab đó dùng lại sau 30 giây thì cả phiên bị thu hồi (`AUTH.REFRESH_REUSED`). Giao diện phải làm mới một luồng giữa các tab (Web Locks, T-19) |
+| TC-IDENTITY-05-AF02 | Luồng phụ | Pháp nhân đang làm việc bị thu hồi | phản hồi có enterprise_changed true, giao diện tải lại ngữ cảnh |
+| TC-IDENTITY-05-EX01 | Ngoại lệ | Refresh token cũ bị gửi lại sau 30 giây | 401 AUTH.REFRESH_REUSED, cả phiên bị thu hồi |
+| TC-IDENTITY-05-EX02 | Ngoại lệ | Làm mới trong 60 giây cuối trước thời hạn tối đa của phiên | 401 AUTH.SESSION_EXPIRED; sau hạn → 401 AUTH.REFRESH_INVALID |
+| TC-IDENTITY-05-EX03 | Ngoại lệ | Phiên đã thu hồi hoặc tài khoản ngừng | 401 AUTH.REFRESH_INVALID; giao diện về trang đăng nhập |
+| TC-IDENTITY-05-EX04 | Ngoại lệ | Không còn quyền ở pháp nhân nào | 403 AUTH.NO_ENTERPRISE_ACCESS, cả phiên bị thu hồi |
 
 ### UC-IDENTITY-06 · Quản lý vai trò thành viên
 
-Điều kiện trước: Người dùng đăng nhập với vai trò MANAGER
+Điều kiện trước: MANAGER có quyền ở cả pháp nhân đang làm việc
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-IDENTITY-06-MAIN | Luồng chính | Hệ thống tải danh sách thành viên của doanh nghiệp → MANAGER chọn một thành viên và chọn vai trò mới trong bốn vai trò → Hệ thống kiểm tra người gọi là MANAGER và thay đổi không làm mất MANAGER cuối cùng → Hệ thống lưu vai trò mới và giao diện cập nhật danh sách | Vai trò hoặc trạng thái của thành viên được cập nhật trong enterprise_users và có hiệu lực từ lần cấp token kế tiếp |
-| TC-IDENTITY-06-AF01 | Luồng phụ | MANAGER mời thành viên mới bằng email và vai trò ngay trên màn hình này | Theo mô tả của nhánh |
-| TC-IDENTITY-06-AF02 | Luồng phụ | MANAGER tạm ngừng hoặc kích hoạt lại một thành viên | Theo mô tả của nhánh |
-| TC-IDENTITY-06-AF03 | Luồng phụ | MANAGER xoá một thành viên; hệ thống xoá mềm bằng cách đặt trạng thái deleted | Theo mô tả của nhánh |
-| TC-IDENTITY-06-EX01 | Ngoại lệ | Người gọi không phải MANAGER | hệ thống trả 403 |
-| TC-IDENTITY-06-EX02 | Ngoại lệ | Thay đổi làm doanh nghiệp không còn MANAGER active | hệ thống trả 409 last-manager |
-| TC-IDENTITY-06-EX03 | Ngoại lệ | Email mời đã tồn tại trong doanh nghiệp | hệ thống trả 409 user-already-exists |
+| TC-IDENTITY-06-MAIN | Luồng chính | Hệ thống tải danh sách qua GET /api/v1/org/users → MANAGER chọn một thành viên cần đổi vai → MANAGER thu hồi quyền hiện tại (DELETE /api/v1/org/users/{user}/grants/{enterprise}) → MANAGER mời lại cùng email với vai mới (POST /api/v1/org/invitations) → Thành viên làm mới token và nhận vai mới | Quyền của thành viên được cấp hoặc thu hồi; token cũ của người đó nhận AUTH.TOKEN_STALE |
+| TC-IDENTITY-06-AF01 | Luồng phụ | Khi có T-06, MANAGER đổi vai trong một bước (PATCH /api/v1/org/users/{user}/grants/{enterprise}) | Theo mô tả của nhánh |
+| TC-IDENTITY-06-EX01 | Ngoại lệ | Thu hồi người quản lý cuối cùng đang hoạt động | 409 ORG.LAST_MANAGER |
+| TC-IDENTITY-06-EX02 | Ngoại lệ | Người gọi không phải MANAGER | 403 AUTH.PERMISSION_DENIED |
 
 ### UC-IDENTITY-07 · Đổi mật khẩu khi đang đăng nhập
 
-Điều kiện trước: Người dùng đã đăng nhập và biết mật khẩu hiện tại
+Điều kiện trước: Người dùng đã đăng nhập và nhớ mật khẩu hiện tại. Chưa có route (T-11, bước B6.8)
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-IDENTITY-07-MAIN | Luồng chính | Client gửi mật khẩu hiện tại và mật khẩu mới → Gateway kiểm tra JWT và chuyển X-User-ID xuống auth-service → Hệ thống đối chiếu mật khẩu hiện tại → Hệ thống lưu mật khẩu mới và trả 204 | Mật khẩu mới có hiệu lực; cờ must_change_password bị tắt; refresh token bị xoá nên các phiên khác phải đăng nhập lại |
-| TC-IDENTITY-07-AF01 | Luồng phụ | Người dùng được mời đổi mật khẩu ngay lần đăng nhập đầu; luồng này cần màn hình riêng, hiện chưa có | Theo mô tả của nhánh |
-| TC-IDENTITY-07-EX01 | Ngoại lệ | Mật khẩu hiện tại sai | hệ thống trả 400 INVALID_PASSWORD |
-| TC-IDENTITY-07-EX02 | Ngoại lệ | Request không đi qua gateway nên thiếu X-User-ID | hệ thống trả 401 UNAUTHENTICATED |
+| TC-IDENTITY-07-MAIN | Luồng chính | Người dùng nhập mật khẩu hiện tại và mật khẩu mới → Giao diện gọi POST /api/v1/auth/password → Hệ thống kiểm mật khẩu cũ, kiểm VR-003 cho mật khẩu mới, lưu băm mới → Hệ thống thu hồi các phiên khác, giữ phiên hiện tại | Mật khẩu mới có hiệu lực; các phiên khác bị thu hồi |
+| TC-IDENTITY-07-EX01 | Ngoại lệ | Mật khẩu hiện tại sai | từ chối và tính vào bộ đếm khoá tạm |
+| TC-IDENTITY-07-EX02 | Ngoại lệ | Quá ngưỡng theo IP | 429 AUTH.RATE_LIMITED |
 
-### UC-IDENTITY-08 · Đồng ý chính sách khi đăng ký
+### UC-IDENTITY-08 · Đồng ý chính sách khi nhận lời mời
 
-Điều kiện trước: Có khoá kích hoạt hợp lệ; hai văn bản đã có phiên bản hiện hành
+Điều kiện trước: Hai văn bản bắt buộc đã có phiên bản hiện hành
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-IDENTITY-08-MAIN | Luồng chính | Người dùng điền thông tin đăng ký → Người dùng mở và đọc toàn văn từng văn bản → Người dùng tự đánh dấu hai ô đồng ý → Người dùng bấm đăng ký → Hệ thống kiểm phiên bản đã đồng ý là bản hiện hành → Hệ thống tạo tài khoản và hai bản ghi đồng ý trong cùng một giao dịch | Tài khoản được tạo cùng hai bản ghi đồng ý |
+| TC-IDENTITY-08-MAIN | Luồng chính | Giao diện tải bản hiện hành qua GET /api/v1/auth/policies/current → Người dùng mở và đọc toàn văn từng văn bản (GET /api/v1/auth/policies/{version_id}) → Người dùng tự đánh dấu hai ô đồng ý → Giao diện gửi mã các phiên bản đã đồng ý cùng mật khẩu → Hệ thống kiểm phiên bản là bản hiện hành, ghi tài khoản và sự đồng ý trong cùng giao dịch | Tài khoản active cùng bản ghi đồng ý cách thức register_form, ghi trong cùng giao dịch |
 | TC-IDENTITY-08-AF01 | Luồng phụ | Người dùng đổi ngôn ngữ giao diện | toàn văn hiển thị bằng ngôn ngữ mới, các ô đồng ý trở về chưa đánh dấu |
-| TC-IDENTITY-08-EX01 | Ngoại lệ | Thiếu một trong hai ô | nút đăng ký không bật; gọi thẳng API thì nhận lỗi POLICY.CONSENT_MISSING, không tài khoản nào được tạo |
-| TC-IDENTITY-08-EX02 | Ngoại lệ | Chính sách vừa có phiên bản mới trong lúc người dùng điền form | hệ thống trả POLICY.VERSION_OUTDATED, giao diện tải bản mới và yêu cầu đồng ý lại |
+| TC-IDENTITY-08-EX01 | Ngoại lệ | Thiếu văn bản | 422 POLICY.CONSENT_MISSING, không ghi gì |
+| TC-IDENTITY-08-EX02 | Ngoại lệ | Chính sách vừa có phiên bản mới | 409 POLICY.VERSION_OUTDATED; giao diện tải bản mới và yêu cầu đồng ý lại |
 
 ### UC-IDENTITY-09 · Đồng ý lại khi đăng nhập
 
-Điều kiện trước: Tài khoản hợp lệ
+Điều kiện trước: Tài khoản hợp lệ, đã đăng nhập
 
 | Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
 |---|---|---|---|
-| TC-IDENTITY-09-MAIN | Luồng chính | Người dùng đăng nhập → Hệ thống báo còn thiếu sự đồng ý và danh sách phiên bản → Giao diện hiện điều đã thay đổi và toàn văn → Người dùng đánh dấu và bấm đồng ý → Hệ thống ghi bản ghi đồng ý → Người dùng vào hệ thống | Có bản ghi đồng ý cho bản hiện hành; người dùng vào được hệ thống |
-| TC-IDENTITY-09-AF01 | Luồng phụ | Người dùng được mời hoặc đăng nhập một lần lần đầu | cùng màn hình, không có phần điều đã thay đổi |
-| TC-IDENTITY-09-EX01 | Ngoại lệ | Người dùng không đồng ý | hệ thống đăng xuất; tài khoản giữ nguyên nhưng chưa dùng được |
-| TC-IDENTITY-09-EX02 | Ngoại lệ | Token chưa đồng ý gọi một endpoint nghiệp vụ | lỗi 403 POLICY.CONSENT_REQUIRED |
+| TC-IDENTITY-09-MAIN | Luồng chính | Giao diện lấy danh sách còn thiếu qua GET /api/v1/auth/policies/pending → Giao diện hiện điều đã thay đổi và toàn văn → Người dùng đánh dấu từng ô → Giao diện gọi POST /api/v1/auth/policies/consent → Người dùng dùng tiếp hệ thống | Có bản ghi đồng ý cho bản hiện hành (first_login hoặc reconsent); mọi route mở lại ở request kế tiếp |
+| TC-IDENTITY-09-AF01 | Luồng phụ | Người dùng không đồng ý | giao diện gọi POST /api/v1/auth/logout; tài khoản giữ nguyên, chưa dùng được |
+| TC-IDENTITY-09-EX01 | Ngoại lệ | Gửi thiếu một văn bản bắt buộc | 422 POLICY.CONSENT_MISSING, không ghi gì |
+| TC-IDENTITY-09-EX02 | Ngoại lệ | Phiên bản vừa bị thay | 409 POLICY.VERSION_OUTDATED |
+| TC-IDENTITY-09-EX03 | Ngoại lệ | Văn bản không áp cho loại tài khoản | 422 POLICY.NOT_APPLICABLE |
+
+### UC-IDENTITY-10 · Bật MFA cho tài khoản
+
+Điều kiện trước: Đã đăng nhập, đã đồng ý chính sách; có ứng dụng xác thực TOTP
+
+| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| TC-IDENTITY-10-MAIN | Luồng chính | Người dùng nhập lại mật khẩu → Giao diện gọi POST /api/v1/auth/mfa/enroll và nhận bí mật cùng otpauth_uri để hiện mã QR → Người dùng quét mã và nhập mã đầu tiên → Giao diện gọi POST /api/v1/auth/mfa/confirm → Giao diện làm mới token để nhận token mang cờ đã qua MFA | Bí mật TOTP được lưu mã hoá; phiên hiện tại được tính là đã qua MFA từ lần làm mới token kế tiếp; nhật ký có auth.mfa_begin và auth.mfa_enable |
+| TC-IDENTITY-10-EX01 | Ngoại lệ | Mật khẩu sai | 403 AUTH.PASSWORD_INCORRECT, tính vào bộ đếm khoá tạm |
+| TC-IDENTITY-10-EX02 | Ngoại lệ | Đã bật MFA | 409 AUTH.MFA_ALREADY_ENABLED |
+| TC-IDENTITY-10-EX03 | Ngoại lệ | Mã sai hoặc đã dùng | 422 AUTH.MFA_INVALID |
+| TC-IDENTITY-10-EX04 | Ngoại lệ | Xác nhận khi chưa bắt đầu | 409 AUTH.MFA_NOT_STARTED |
+
+### UC-IDENTITY-11 · Đổi pháp nhân làm việc
+
+Điều kiện trước: Người dùng có quyền ở nhiều pháp nhân đang hoạt động
+
+| Mã ca | Loại | Bước hoặc điều kiện | Kết quả mong đợi |
+|---|---|---|---|
+| TC-IDENTITY-11-MAIN | Luồng chính | Giao diện lấy danh sách pháp nhân được cấp quyền từ GET /api/v1/auth/me → Người dùng chọn pháp nhân → Giao diện gọi POST /api/v1/auth/switch-enterprise → Hệ thống kiểm quyền, cập nhật phiên, cấp access token mới → Giao diện tải lại dữ liệu theo pháp nhân mới | Phiên chuyển sang pháp nhân mới; access token mới mang vai ở pháp nhân đó; nhật ký có auth.switch_enterprise |
+| TC-IDENTITY-11-EX01 | Ngoại lệ | Pháp nhân không được cấp quyền | 403 AUTH.ENTERPRISE_NOT_GRANTED, ghi nhật ký kết quả denied |
+| TC-IDENTITY-11-EX02 | Ngoại lệ | Phiên vừa bị thu hồi | 401 AUTH.SESSION_REVOKED |

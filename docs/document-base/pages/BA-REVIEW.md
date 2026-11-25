@@ -2,11 +2,11 @@
 code: BA-REVIEW
 title: "Rà soát nghiệp vụ và câu hỏi mở"
 doc_type: business
-version: 0.5.0
+version: 0.6.0
 status: in_review
-updated: 2026-11-22
+updated: 2026-11-24
 source: docs/source/pages/business/BA-REVIEW.md
-hash: sha256:79c84f5d76c6410380b19c698c0fe709c843ab419fee5e5a72ef9fb4ddb269f2
+hash: sha256:b73a140aa3787f28579849021d3acdbb825a583578aba70665ec823867001aa6
 ---
 
 # Rà soát nghiệp vụ và câu hỏi mở
@@ -17,24 +17,18 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 
 **IDENTITY · Định danh và truy cập**
 
-- Xác thực nhiều lớp cho người dùng doanh nghiệp (GAP-007 đã có giải pháp): vai trò nào bắt buộc, và bắt buộc từ khi nào?
-- Người dùng được mời có cờ must_change_password nhưng /login không xử lý cờ. Có cần màn hình đổi mật khẩu bắt buộc, hay chỉ dựa vào liên kết đặt lại trong email mời?
-- Mỗi người dùng chỉ có một refresh token, nên đăng nhập trên thiết bị thứ hai làm thiết bị thứ nhất không làm mới phiên được. Đây là chủ ý hay cần hỗ trợ nhiều thiết bị?
-- Các endpoint /auth/* của người dùng doanh nghiệp trả ErrorResponse thay vì RFC 7807 như gateway và cổng platform. Có chuẩn hoá về một dạng lỗi không?
-- Bốn màn hình /p2/authz/custom-role, abac-builder, simulate, audits gọi /api/v2 chưa tồn tại. Giữ route chờ Phase 2 hay gỡ khỏi bản phát hành?
-- Permission Claims (FR-CLM-01..08) được tài liệu BA ghi là đã áp dụng cho một số route, nhưng JWT hiện không có claim permissions. Phạm vi và thời điểm triển khai thực tế là gì?
-- CR-007: người dùng không đồng ý phiên bản mới thì dữ liệu tài khoản được giữ bao lâu trước khi xoá?
+- Khoá tạm theo tài khoản để kẻ biết email khoá được tài khoản người khác (BASE mục 7). Chọn cách nào trước khi có khách production: khoá theo cặp IP và tài khoản, khoá tăng dần, hay thử thách sau N lần sai?
+- SSO (D4 còn ở trạng thái đề xuất): Product Owner có xác nhận SSO là module sau, và khách nào cần trước?
+- CR-007, SRS-CONSENT mục 9: người dùng không đồng ý phiên bản mới thì dữ liệu tài khoản được giữ bao lâu trước khi xoá?
+- Quyền giới hạn theo chi nhánh hoặc phòng ban đã lưu nhưng RLS chưa lọc theo chi nhánh. Module nghiệp vụ đầu tiên có cần lọc dữ liệu theo chi nhánh không?
+- Màn của khuôn mới phía doanh nghiệp (đăng nhập, MFA, bắt buộc bật MFA lần đầu, nhận lời mời kèm đồng ý, đồng ý lại, hồ sơ cá nhân, đổi pháp nhân): Product Owner duyệt danh sách ở BASE 12.3 trước bước B6.4?
 
 **ORG · Tổ chức doanh nghiệp**
 
-- Sidebar trỏ tới /p2/users và /p2/subscription nhưng hai địa chỉ này không có trang; trang thật là /p2/users/manager và /p2/subscription/quota-screen. Địa chỉ chính thức của hai màn hình này là gì?
-- Hai màn hình gói cước /p2 gọi /api/v1/subscription/* chưa tồn tại, trong khi backend phục vụ ở /api/v1/enterprises/me/subscription. Sửa giao diện theo backend hay thêm đường dẫn mới?
-- Yêu cầu nâng cấp gói được ghi vào subscription_change_requests nhưng chưa có API nào để nhân viên Kaori duyệt hay đổi gói. Ai xử lý yêu cầu và bằng công cụ nào?
-- Phạm vi thương hiệu doanh nghiệp: tài liệu và màn hình nói tới logo tải lên, khẩu hiệu, tên người gửi email và giới hạn theo gói, còn backend chỉ lưu URL logo và màu nhấn. Phần nào thuộc bản phát hành hiện tại?
-- Các API tập đoàn, mảng kinh doanh, chuyển doanh nghiệp và tạo phòng ban không kiểm tra vai trò người gọi. Có giới hạn các thao tác ghi này cho MANAGER không?
-- Phòng ban tạo rồi không sửa, ngừng hay xoá được; chi nhánh không có API quản lý. Có cần các thao tác này trước khi mở cho khách hàng nhiều chi nhánh?
-- GET /enterprises/{enterprise_id}/bootstrap-status và các endpoint workflow-mode có ở ai-orchestrator nhưng gateway không định tuyến. Có cần mở để giao diện biết doanh nghiệp đã bootstrap chưa?
-- Màn hình chi tiết người dùng gọi ba endpoint chưa có và nằm ở route tĩnh /p2/users/id-detail. Có làm tiếp màn hình này với route động, hay bỏ?
+- Gửi lời mời qua thư: chọn nhà cung cấp gửi thư nào và khi nào? Cho tới lúc đó token lời mời phải chuyển tay.
+- Tài khoản chờ không ai nhận giữ email đó mãi, nên khách khác không mời được (BASE mục 8). Giữ email của tài khoản chờ tối đa bao lâu?
+- T-15 menu theo quyền: thêm tên hiển thị và đường dẫn trang vào danh mục quyền, hay thêm route `GET /api/v1/org/modules` riêng?
+- T-09 tra cứu kiểm toán: MANAGER được xem `details` nào của dòng nhật ký (ví dụ địa chỉ IP, trình duyệt của người khác), phần nào phải che?
 
 **DATA · Dữ liệu và pipeline**
 
@@ -113,14 +107,9 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 
 **PLATFORM · Quản trị nền tảng**
 
-- Tài liệu BA yêu cầu bắt buộc MFA với SUPER_ADMIN, nhưng mã nguồn chỉ hỏi MFA khi admin đã tự bật. Có chặn đăng nhập của SUPER_ADMIN chưa bật MFA không, và từ khi nào?
-- Admin được mời hoặc được reset nhận email có liên kết /reset-password?token=...&platform=1, nhưng không có endpoint nào tiêu thụ token trong platform_admin_password_resets. Admin mới đặt mật khẩu bằng cách nào?
-- Gateway và SecurityConfig cho cả ba vai trò SUPER_ADMIN, ADMIN, SUPPORT gọi mọi API /api/v1/platform/**, trong khi ghi chú trong mã nguồn nói SUPPORT chỉ đọc và quản lý admin chỉ dành cho SUPER_ADMIN. Ma trận quyền chính thức theo vai trò là gì?
-- Sửa platform admin không có kiểm tra tự vô hiệu hoá chính mình hay hạ vai trò SUPER_ADMIN cuối cùng. Có cần ràng buộc tương tự quy tắc MANAGER cuối cùng không?
-- Workspace tạo không có ngành thì không có bản ghi doanh nghiệp, nên activation key của nó không kích hoạt được. Ngành có nên là trường bắt buộc khi tạo workspace?
-- workspace_audit_log lấy email người thực hiện từ header X-User-Email, nhưng gateway không sinh header này. Người thực hiện cần được ghi nhận bằng thông tin nào?
-- Vai trò CSM có trong tài liệu BA và danh mục màn hình nhưng không có trong mã nguồn. CSM có phải một vai trò platform riêng không?
-- Đăng xuất trên giao diện /platform chỉ xoá token ở trình duyệt, không gọi POST /auth/logout nên phiên trong admin_sessions vẫn sống tới khi hết hạn idle. Có cần thu hồi phiên ngay khi đăng xuất không?
+- Nhân viên Kaori quên mật khẩu (còn điện thoại): route đặt lại mật khẩu chỉ nhận người dùng doanh nghiệp, còn phát lại lời mời không dùng được vì tài khoản đã active. Làm theo cách nào?
+- Đóng workspace thì email người dùng bị giữ mãi và chưa có đường xoá dữ liệu theo Nghị định 13 (BASE 12.6 E). Cần quyết định riêng trước khách production: giữ bao lâu, ai yêu cầu xoá?
+- T-17: thêm route xuất bằng chứng đồng ý cho nhân viên Kaori (`/api/v1/platform/users/{user}/policy-consents`) vào BASE 12.2, hay nhân viên dùng chung route phía doanh nghiệp?
 
 ## 2. Câu hỏi mở cấp dự án
 
@@ -159,16 +148,20 @@ Nhóm API, bảng và trang chưa được phân hệ nào nhận là dấu hi�
 | `Agent Studio Builder` | 1 |
 | `Agents` | 2 |
 | `CDFL Planner` | 1 |
+| `Corporate Tree` | 11 |
+| `Enterprise Users` | 2 |
 | `Health` | 1 |
 | `Industry Compare (RAG)` | 1 |
 | `Observability` | 6 |
 | `Process Mining` | 9 |
 | `ROI Billing` | 7 |
+| `Role Templates` | 2 |
+| `SSO` | 3 |
 | `Strategy & AI` | 3 |
 | `Workflow` | 1 |
-Còn **48** bảng chưa gán phân hệ:
+Còn **72** bảng chưa gán phân hệ:
 
-`adoption_health_snapshots`, `agent_sessions`, `agent_transcripts`, `analysis_results_v1`, `analysis_runs_v1`, `api_request_log`, `bot_approval_callbacks`, `decision_outcomes`, `distilled_decisions`, `enterprise_roi_billing_lines`, `enterprise_roi_subscriptions`, `etl_run_log`, `event_outbox`, `industry_benchmarks`, `intervention_outcomes`, `job_leases`, `kpi_definitions`, `kpi_measurements`, `lifecycle_state_transitions`, `notification_outbox`, `ontology_edge_types`, `policy_rules`, `processed_events`, `silver_customers`, `silver_employees`, `silver_finance_periods`, `silver_inventory`, `silver_orders`, `silver_tickets`, `tenant_quota_usage`, `tenant_quotas`, `user_session_consent`, `user_session_recordings`, `v_billing_summary`, `v_corporate_tree`, `v_enterprise_kpis`, `v_industry_overview`, `v_pipeline_summary`, `v_workflow_cross_links_enriched`, `v_workflow_version_status`, `workflow_alerts`, `workflow_calendar_intake`, `workflow_change_requests`, `workflow_chat_intake`, `workflow_dashboard_tiles`, `workflow_export_files`, `workflow_insights`, `workflow_tasks`
-Còn **6** trang chưa có trong đặc tả màn hình:
+`admin_sessions`, `adoption_health_snapshots`, `agent_sessions`, `agent_transcripts`, `analysis_results_v1`, `analysis_runs_v1`, `api_request_log`, `bot_approval_callbacks`, `branches`, `business_divisions`, `corporate_groups`, `decision_outcomes`, `department_role_templates`, `distilled_decisions`, `enterprise_monthly_billing`, `enterprise_roi_billing_lines`, `enterprise_roi_subscriptions`, `enterprise_users`, `enterprises`, `etl_run_log`, `event_outbox`, `industry_benchmarks`, `intervention_outcomes`, `job_leases`, `kpi_definitions`, `kpi_measurements`, `lifecycle_state_transitions`, `mfa_backup_codes`, `mfa_challenges`, `mfa_secrets`, `notification_outbox`, `ontology_edge_types`, `password_reset_tokens`, `platform_admin_audit_log`, `platform_admin_password_resets`, `platform_admins`, `policy_rules`, `processed_events`, `silver_customers`, `silver_employees`, `silver_finance_periods`, `silver_inventory`, `silver_orders`, `silver_tickets`, `sso_exchange_codes`, `sso_identities`, `sso_oauth_state`, `subscription_change_requests`, `subscription_plans`, `tenant_quota_usage`, `tenant_quotas`, `tenant_settings`, `user_session_consent`, `user_session_recordings`, `v_billing_summary`, `v_corporate_tree`, `v_enterprise_kpis`, `v_industry_overview`, `v_pipeline_summary`, `v_workflow_cross_links_enriched`, `v_workflow_version_status`, `workflow_alerts`, `workflow_calendar_intake`, `workflow_change_requests`, `workflow_chat_intake`, `workflow_dashboard_tiles`, `workflow_export_files`, `workflow_insights`, `workflow_tasks`, `workspace_audit_log`, `workspace_keys`, `workspaces`
+Còn **42** trang chưa có trong đặc tả màn hình:
 
-`/p2/about`, `/p2/charts`, `/p2/dashboard`, `/p2/insights`, `/platform/billing`, `/platform/security`
+`/login`, `/p2/about`, `/p2/authz/abac-builder`, `/p2/authz/custom-role`, `/p2/authz/rbac`, `/p2/authz/simulate`, `/p2/branding`, `/p2/branding/email`, `/p2/charts`, `/p2/dashboard`, `/p2/insights`, `/p2/org-tree`, `/p2/settings`, `/p2/subscription/quota-screen`, `/p2/subscription/upgrade`, `/p2/users/id-detail`, `/p2/users/invite`, `/p2/users/manager`, `/platform`, `/platform/admins`, `/platform/admins/[id]`, `/platform/admins/[id]/reset-password`, `/platform/admins/invite`, `/platform/billing`, `/platform/billing/enterprises/[id]`, `/platform/billing/export`, `/platform/billing/overview`, `/platform/billing/quota`, `/platform/login`, `/platform/login/mfa`, `/platform/security`, `/platform/security/mfa`, `/platform/security/sessions`, `/platform/workspaces`, `/platform/workspaces/[id]`, `/platform/workspaces/[id]/audit`, `/platform/workspaces/[id]/billing`, `/platform/workspaces/[id]/edit`, `/platform/workspaces/[id]/keys`, `/platform/workspaces/[id]/members`, `/platform/workspaces/new`, `/register`

@@ -792,12 +792,20 @@
     "by": "Kaori",
     "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
     "change": "CHG-0025"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "26c7892f9d10179617a54ff498bd91a6babcbed47b72aef76f0611839c013cfa"
+  "updated": "2026-11-24",
+  "hash": "0bf08aac08e9a34d24be9ab877f2ef082946eaa8e7f0477a7e8be2ae83b63ee9"
  },
  "API-AI": {
   "history": [
@@ -920,12 +928,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "024a6ad8b5b7ea49004ca55e868a873943427558ea0d2eedc05eded988faf506"
+  "updated": "2026-11-24",
+  "hash": "4ab9b78a4e50fe6a4aad89986fb020c02d74f0fb6aa6d9723e34d09b469b96a7"
  },
  "API-ORG": {
   "history": [
@@ -936,12 +952,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "c1a983a2aa079b06f851a087803f9c823898abb469cb995063b76c4957ca5d6c"
+  "updated": "2026-11-24",
+  "hash": "fd7fa611dcaf47934db7359d4c3efc0f08affe8125ad067d1ef270b2bec008b3"
  },
  "API-PLATFORM": {
   "history": [
@@ -952,12 +976,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "7c41fe76aa21fa9dfed3fff3bfe98369115a7358fa03372ec25bb9ef4b931cde"
+  "updated": "2026-11-24",
+  "hash": "10663b7d3989035366f83540199360ac90455c63f8a215bbe9386a50999183cc"
  },
  "API-WORKFLOW": {
   "history": [
@@ -1112,12 +1144,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-010 bước 1–2 xong (kaori-db, hàng đợi Postgres, PR #461); GAP-039 ghi bốn chỗ lớp truy cập dữ liệu còn dựa vào kỷ luật",
     "change": "CHG-0009"
+   },
+   {
+    "version": "0.6.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.5.0",
+  "version": "0.6.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "79c84f5d76c6410380b19c698c0fe709c843ab419fee5e5a72ef9fb4ddb269f2"
+  "updated": "2026-11-24",
+  "hash": "b73a140aa3787f28579849021d3acdbb825a583578aba70665ec823867001aa6"
  },
  "BASE": {
   "history": [
@@ -1280,12 +1320,20 @@
     "by": "Kaori",
     "note": "BASE 12.6 thiết kế bảo mật B6 (đã qua rà độc lập, sửa 4 lỗi mức cao: origin riêng mỗi cổng, cookie __Host- theo kênh vào, khôi phục tài khoản theo bảng trạng thái và password_origin, ân hạn làm mới ở chế độ cookie); quyết định D18–D21; ma trận vai 12.4 bổ sung; TEST-SEC 23 ca B6-SEC",
     "change": "CHG-0039"
+   },
+   {
+    "version": "0.21.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.20.0",
+  "version": "0.21.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "0934327c7cc98695e9ed1bbd59b97907b6721428e688575ed04bd7e261e4a3f2"
+  "hash": "fa6f4c454aef83c296d6d2aed3ac137677afae3356698916ffe038d79fda8ce0"
  },
  "BRD": {
   "history": [
@@ -1344,12 +1392,20 @@
     "by": "Kaori",
     "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
     "change": "CHG-0025"
+   },
+   {
+    "version": "0.7.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.6.0",
+  "version": "0.7.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "f8b6001a32abf26d92ab34355c5ab96a38212696eb5787d8e97339cb492d7605"
+  "updated": "2026-11-24",
+  "hash": "e99a401f5f14ded701da96c15de4dff6a07415fea85074a22ee113502987cf40"
  },
  "CR": {
   "history": [
@@ -1480,12 +1536,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "257a31156a2c9417730b1dbb2f6c5ec0478d7ba0ce383d4fde282c83dad4bde4"
+  "updated": "2026-11-24",
+  "hash": "fe8cac8f4dcb1f66ec4f9dccf37af8bd06ccbf7ec4b9dfba45ac4f98d5e3ea48"
  },
  "ENT-AI": {
   "history": [
@@ -1608,12 +1672,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "308afcdc54590a5b8a776f2ae380f2db305cfbf282b423f031a83a93b7361266"
+  "updated": "2026-11-24",
+  "hash": "4fe9f3fa43bac74f90228e95760096c3de5d5acb3f81a623981df17152bc5648"
  },
  "ENT-ORG": {
   "history": [
@@ -1624,12 +1696,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "1f54a330f86974ff56d0ce835739d92ed43dc767ab83fd3ba82e64efee780f06"
+  "updated": "2026-11-24",
+  "hash": "f0a1f16dff733881b436aa5405eb76a9ed10e4576575833e0aa3ea0cca8cd8e1"
  },
  "ENT-PLATFORM": {
   "history": [
@@ -1640,12 +1720,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "1196a67d9b5cae687f218083082438c589c033587510d0bea482a713a8ef88aa"
+  "updated": "2026-11-24",
+  "hash": "e7f5019c37441ac588d24b73574443977fffeed310fb028e9e65185c8dd80aa2"
  },
  "ENT-WORKFLOW": {
   "history": [
@@ -1776,12 +1864,20 @@
     "by": "Kaori",
     "note": "BASE B5a bộ dựng module: trait Module, ModuleRoutes, ModuleState chỉ có Db tenant_only, sổ đăng ký kiểm quy ước, ghép migration và gỡ module có khai báo, danh mục quyền, testkit ba lớp canh N3, module mẫu sample; Dockerfile dựng được (gộp sau hai PR vá bảo mật)",
     "change": "CHG-0033"
+   },
+   {
+    "version": "0.15.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.14.0",
+  "version": "0.15.0",
   "status": "in_review",
   "updated": "2026-11-24",
-  "hash": "8ffa30770defd564efd4380f3f77f6c06c997db7e30c43511668f873c7dac356"
+  "hash": "caa31a7ab77a1d7ec4845d6e88a64782c8ed338d83bead3407acb501c77bd0cf"
  },
  "FDD": {
   "history": [
@@ -2120,12 +2216,20 @@
     "by": "Kaori",
     "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
     "change": "CHG-0025"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "45ef2955e64bb3cd3a556168a077f950fdb27c2364864a47bae230e3b98054bb"
+  "updated": "2026-11-24",
+  "hash": "5109c0b0b7dfab51b4ec182a474103f93c178d45ee4fcead53f33006ebc2f8da"
  },
  "FDD-ORG": {
   "history": [
@@ -2160,12 +2264,20 @@
     "by": "Kaori",
     "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
     "change": "CHG-0025"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "bf1b974171bb143ebe7b1c9c3841bcac8b3b86a1c55828697837195c4d8553f6"
+  "updated": "2026-11-24",
+  "hash": "928ce6f8fc7c3dd6a667a882bde5f8ff4d5285d23ea15c0d1e7d2543cb45bc1d"
  },
  "FDD-PLATFORM": {
   "history": [
@@ -2208,12 +2320,20 @@
     "by": "Kaori",
     "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
     "change": "CHG-0025"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "eff2282c9254c74acdf57c369614d2b001482c29b253ab097e042f0192d13fcb"
+  "updated": "2026-11-24",
+  "hash": "b30ec5dc25b4740bf63b3d274fc6b7d9c748aae0b4e29d250669e2ea691bf436"
  },
  "FDD-WORKFLOW": {
   "history": [
@@ -2528,12 +2648,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "00a3c46b8607065ae80909f711444892d4f559dc93fc6f1d602c4d314a084c9a"
+  "updated": "2026-11-24",
+  "hash": "e342bd842abfd53f502da4635175d7ac1f0812360ba9af23d4a8e92e038a1513"
  },
  "PLAN": {
   "history": [
@@ -2680,12 +2808,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "31108e2b0bf98921ffbb2b3edc2c8c461e7f5bdf7e5bb9decbb8f71d5413c40e"
+  "updated": "2026-11-24",
+  "hash": "f3305bbd34e052f1512be8be28c5dd7cf63364ce2028c7f79aed84623a76eb58"
  },
  "PRD-AI": {
   "history": [
@@ -2832,12 +2968,20 @@
     "by": "Kaori",
     "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
     "change": "CHG-0025"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "e7360c687d88e4d896bbed1aeb849bc1976fadbd0c83ba774054b2e399a3d4a0"
+  "updated": "2026-11-24",
+  "hash": "2c330473a9b72a1055e2ecc04db275a168a9060ec17c0322ab8caf2e870a5d52"
  },
  "PRD-ORG": {
   "history": [
@@ -2856,12 +3000,20 @@
     "by": "Kaori",
     "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
     "change": "CHG-0025"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "631a59a92cf312376478f177cba595bb15a4748c699205dc1cb2746680ee5696"
+  "updated": "2026-11-24",
+  "hash": "69b8ed19275e33506343fc144aca95d718357f4292bbcb16bcd0129b51d8570f"
  },
  "PRD-PLATFORM": {
   "history": [
@@ -2888,12 +3040,20 @@
     "by": "Kaori",
     "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
     "change": "CHG-0025"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "ec4311fccb2be2537b0ef2ed7a475bc5437972575d968f03153653e41fc1cfb3"
+  "updated": "2026-11-24",
+  "hash": "abf5a52d09fbfbbb459cd8d496cdf289672545cbe4bd0fad31516178f39c7274"
  },
  "PRD-WORKFLOW": {
   "history": [
@@ -3152,12 +3312,20 @@
     "by": "Kaori",
     "note": "Gỡ Java khỏi dự án (BASE D11): auth-service, api-gateway, Kafka, ZooKeeper, kafka-ui; nguồn yêu cầu BA trỏ sang mã Rust hoặc lịch sử git",
     "change": "CHG-0025"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
-  "updated": "2026-11-23",
-  "hash": "a139f37c43a559a600273e84c02e2703abae7b9327d5a6c699e5c3ae6b4f1f3e"
+  "updated": "2026-11-24",
+  "hash": "436e4f54017f52b17012f3b068f7cd76475d16f6e1651613095778540deb2644"
  },
  "SEC": {
   "history": [
@@ -3336,12 +3504,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "0177c7cd2806f002ea9767775fef8ef7d8b2c91476d7f1f6330f168ec19f1c96"
+  "updated": "2026-11-24",
+  "hash": "1b53562e636a4d816ba5a1a253abc9e988fef72c7c81bf479b6ec33c88bc3ba6"
  },
  "SRD-ORG": {
   "history": [
@@ -3352,12 +3528,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "9ee867ae7116e010d9bc42b75366e58823362dd4744074e605cb4353dbf78526"
+  "updated": "2026-11-24",
+  "hash": "56eca37a0b2bd7026b380b1161e315edfc87c75b11e51435d7ac943818f0f4ee"
  },
  "SRD-PLATFORM": {
   "history": [
@@ -3368,12 +3552,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "fadda5cd2279107da6a6382232386d67dc03b29cf5f22594e18517df3b659b61"
+  "updated": "2026-11-24",
+  "hash": "9967bee7751b295b648606884c7bc73872bc5a1c10e3793cd6cfb1f1b98408f4"
  },
  "SRD-WORKFLOW": {
   "history": [
@@ -3616,12 +3808,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "f37e7122d3752bea8b39c4508396fbca7941ed409856206dc1a29d60446e4f6a"
+  "updated": "2026-11-24",
+  "hash": "12ccc5889c51a014058965007ea351f50181fd4754c89ac35c11d34a1ae19d65"
  },
  "TC-ORG": {
   "history": [
@@ -3632,12 +3832,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "db3f59e62534e51308551c91bc55b6b431845320a0d7ced66394f8ea72e55a0f"
+  "updated": "2026-11-24",
+  "hash": "a721cf553183bf8f1e1397b0627f686d860420a2ff782f28e4c25d933825b59b"
  },
  "TC-PLATFORM": {
   "history": [
@@ -3648,12 +3856,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-004, CR-006: bộ tài liệu đầy đủ (PRN, BRD, FDD/PRD/SRD/ENT/API/TC cho 11 phân hệ, UC, RTM, kiểm thử, an ninh, triển khai) và kiến trúc sẵn sàng cho cloud",
     "change": "CHG-0003"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "2622ee54d9cd666b988bd4a48211537c6bc95223bdba12fa7e016f4580110413"
+  "updated": "2026-11-24",
+  "hash": "db736c3929f6b25a3d19e19df7462ffbf68e95b18802b274e1371d84477cef09"
  },
  "TC-WORKFLOW": {
   "history": [
@@ -3904,12 +4120,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-007: đồng ý chính sách trước khi có tài khoản (SRS-CONSENT, LEGAL, POLICY-TERMS, POLICY-PRIVACY); sổ khoảng trống và giải pháp GAPS (32 mục); bộ agent rà soát",
     "change": "CHG-0005"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-24",
+    "by": "Kaori",
+    "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
+    "change": "CHG-0040"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-22",
-  "hash": "6ab9354a6edbbae04c7806503d089714d7dcc07a8d40aeb7fc2ed2f66e54b182"
+  "updated": "2026-11-24",
+  "hash": "1939cd59af2baa34ce29b4d1f32f6da7701c537971afccd6726ac89b21f4a0d6"
  },
  "VERSIONS": {
   "history": [

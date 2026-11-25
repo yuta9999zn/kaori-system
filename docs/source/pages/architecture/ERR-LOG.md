@@ -184,13 +184,13 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `AUTH.TOKEN_INVALID` | `unauthenticated` | Chữ ký sai, sai loại token, token không đúng hình dạng |
 | `AUTH.TOKEN_EXPIRED` | `unauthenticated` | Access token hết hạn: làm mới token |
 | `AUTH.SESSION_REVOKED` | `unauthenticated` | Phiên đã đăng xuất, bị thu hồi, hoặc tài khoản không còn hoạt động |
-| `AUTH.SESSION_EXPIRED` | `unauthenticated` | Phiên tới thời hạn tối đa |
+| `AUTH.SESSION_EXPIRED` | `unauthenticated` | Làm mới token trong 60 giây cuối trước thời hạn tối đa của phiên. Sau hạn, refresh token đã hết hiệu lực nên làm mới trả `AUTH.REFRESH_INVALID`, còn access token của phiên đó nhận `AUTH.SESSION_REVOKED` |
 | `AUTH.TOKEN_STALE` | `unauthenticated` | Quyền vừa đổi sau khi cấp token: làm mới token |
 | `AUTH.INVALID_CREDENTIALS` | `unauthenticated` | Sai email hoặc mật khẩu, hoặc tài khoản đang khoá tạm, hoặc không còn hoạt động (một mã cho mọi trường hợp để không lộ tài khoản nào tồn tại) |
 | `AUTH.BUSY` | `rate_limited` | Quá nhiều lần kiểm mật khẩu cùng lúc; có `Retry-After` |
 | `AUTH.PASSWORD_INCORRECT` | `forbidden` | Nhập lại mật khẩu sai khi bật MFA |
 | `AUTH.MFA_INVALID` | `unauthenticated` khi đăng nhập, `validation` khi bật MFA | Mã sai hoặc đã dùng |
-| `AUTH.MFA_REQUIRED` | `forbidden` | `SUPER_ADMIN` chưa qua MFA |
+| `AUTH.MFA_REQUIRED` | `forbidden` | Nhân viên Kaori, ở bất kỳ vai nào, gọi route quản trị khi phiên chưa qua MFA (D9) |
 | `AUTH.MFA_ALREADY_ENABLED`, `AUTH.MFA_NOT_STARTED` | `conflict` | Bật MFA sai thứ tự |
 | `AUTH.REFRESH_INVALID` | `unauthenticated` | Refresh token không còn hiệu lực |
 | `AUTH.REFRESH_REUSED` | `unauthenticated` | Refresh token đã đổi bị gửi lại; cả phiên bị thu hồi |
@@ -213,11 +213,11 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `ORG.LAST_MANAGER` | `conflict` | Thu hồi người quản lý cuối cùng đang hoạt động của pháp nhân |
 | `ORG.SCOPE_LIMITED` | `forbidden` | Quản lý chỉ có quyền ở một chi nhánh hoặc phòng ban mà muốn quản người dùng |
 | `AUTH.WORKSPACE_INACTIVE` | `forbidden` | Nhận lời mời khi doanh nghiệp đang tạm ngừng |
-| `USER.ALREADY_ACTIVE` | `conflict` | Phát lại lời mời cho tài khoản đã nhận lời mời |
+| `USER.ALREADY_ACTIVE` | `conflict` | Phát lại lời mời cho tài khoản không còn chờ (đã kích hoạt, bị vô hiệu hoá, đã rút đồng ý) |
 | `USER.MFA_REQUIRED_FOR_RESET` | `conflict` | Nhân viên Kaori đặt lại mật khẩu cho tài khoản chưa bật MFA (D10) |
-| `PLATFORM.ASSIGNMENT_INVALID`, `PLATFORM.ASSIGNMENT_NOT_FOUND` | `validation`, `not_found` | Gán workspace cho `SUPER_ADMIN`; bỏ gán một gán không có |
+| `PLATFORM.ASSIGNMENT_INVALID`, `PLATFORM.ASSIGNMENT_NOT_FOUND` | `validation`, `not_found` | Mời `SUPER_ADMIN` kèm danh sách workspace (route gán workspace hiện chưa chặn gán cho `SUPER_ADMIN`); bỏ gán một gán không có |
 | `USER.EMAIL_UNAVAILABLE` | `conflict` | Email đã thuộc workspace khác |
-| `USER.NOT_FOUND`, `USER.NOT_ACTIVE` | `not_found`, `conflict` | Đặt lại mật khẩu cho người không có hoặc chưa kích hoạt |
+| `USER.NOT_FOUND`, `USER.NOT_ACTIVE` | `not_found`, `conflict` | Đặt lại mật khẩu cho người không có, hoặc tài khoản không `active` |
 | `PLATFORM.ALREADY_BOOTSTRAPPED`, `PLATFORM.ADMIN_NOT_FOUND` | `conflict`, `not_found` | Tạo admin đầu tiên lần hai; gán workspace cho nhân viên không có |
 | `POLICY.DOCUMENT_NOT_FOUND`, `POLICY.NOTHING_TO_PUBLISH` | `not_found`, `validation` | Phát hành cho văn bản không có; danh sách rỗng |
 | `IDEMPOTENCY.KEY_REQUIRED`, `IDEMPOTENCY.KEY_INVALID` | `validation` (400) | POST thiếu `Idempotency-Key`, hoặc khoá sai dạng |
@@ -240,4 +240,20 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `JOB.TIMEOUT` | `timeout` | Người xử lý chạy quá thời hạn của worker |
 | `JOB.LEASE_EXPIRED` | (chỉ trong lý do của hàng đợi lỗi) | Worker giữ việc ở lần thử cuối rồi không báo kết quả (tiến trình chết) |
 | `AUTH.RATE_LIMITED` | `rate_limited` (429) | Một địa chỉ IP gửi quá nhiều request tới đăng nhập, MFA, làm mới token hoặc nhận lời mời; có `Retry-After` |
+| `HTTP.INVALID_BODY` | `validation` (400 sai cú pháp JSON; 422 sai hình dạng như sai kiểu, thiếu trường, trường lạ; 415 thiếu `Content-Type: application/json`) | Thân request không đọc được thành kiểu mà route nhận |
+| `HTTP.ROUTE_NOT_FOUND` | `not_found` (404) | Không có route này |
+| `HTTP.METHOD_NOT_ALLOWED` | `validation` (405) | Route không nhận phương thức đã dùng |
+| `HTTP.TIMEOUT` | `timeout` | Request chạy quá `KAORI_REQUEST_TIMEOUT_S` |
+| `VALIDATION.INVALID_FIELD` | `validation` (422) | Một hay nhiều trường sai; danh sách trường nằm trong `errors` |
+| `DB.DUPLICATE` | `conflict` (409) | Trùng khoá duy nhất (Postgres 23505) |
+| `DB.REFERENCE` | `conflict` (409) | Vi phạm khoá ngoại (23503) |
+| `DB.CONSTRAINT` | `validation` (422) | Vi phạm ràng buộc kiểm tra (23514) |
+| `DB.NOT_FOUND` | `not_found` (404) | Câu lệnh đòi một dòng mà không có |
+| `DB.RETRY` | `unavailable` (503, `Retry-After: 1`) | Xung đột tuần tự hoá hoặc khoá chết; thử lại |
+| `DB.TIMEOUT` | `timeout` | Câu lệnh quá thời hạn (57014) |
+| `DB.UNAVAILABLE` | `unavailable` (503, `Retry-After: 2`) | Cơ sở dữ liệu tắt, đang khởi động, hết kết nối, mất kết nối |
+| `INTERNAL.UNEXPECTED` | `internal` (500) | Lỗi không lường trước; chi tiết chỉ có trong log, tra bằng `error_id` |
 | `HTTP.INVALID_PATH`, `HTTP.INVALID_QUERY` | `validation` (400) | Tham số trên đường dẫn hoặc truy vấn sai kiểu; dùng `ApiPath`, `ApiQuery` của `kaori-http` |
+| `STORE.INVALID_KEY` | `validation` (trong mã); coi như `internal` | Cổng kho tệp (`kaori-infra/src/object_store.rs`): mã tenant hay đường dẫn rỗng, có đoạn `.` hoặc `..`, hoặc ký tự ngoài chữ, số, `-`, `_`, `.`. Cổng hạ tầng nội bộ, chưa route nào trả mã này: khoá tệp do mã Kaori dựng, sai là lỗi lập trình |
+| `STORE.ALREADY_EXISTS` | `conflict` (trong mã); coi như `internal` | Cổng kho tệp: ghi ở chế độ chỉ tạo mới (`CreateOnly`, tầng chỉ ghi thêm K-2) vào một tệp đã có |
+| `STORE.NOT_FOUND` | `not_found` (trong mã); coi như `internal` | Cổng kho tệp: đọc tệp không có |

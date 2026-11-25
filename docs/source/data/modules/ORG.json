@@ -351,7 +351,7 @@
   },
   {
    "code": "RULE-ORG-11",
-   "rule": "Quản lý doanh nghiệp mời một email đang chờ sẵn trong workspace thì chỉ cấp thêm quyền, KHÔNG nhận token lời mời: tài khoản đó có thể có quyền ở pháp nhân ngoài phạm vi người mời. Chỉ nhân viên Kaori được gán workspace mới được phát lại lời mời, và theo D21 chỉ phát lại lời mời của người quản lý đầu tiên (mã chưa giới hạn, T-22).",
+   "rule": "Quản lý doanh nghiệp mời một email đang chờ sẵn trong workspace thì chỉ cấp thêm quyền, KHÔNG nhận token lời mời: tài khoản đó có thể có quyền ở pháp nhân ngoài phạm vi người mời. Tài khoản còn chờ lời mời của nhân viên Kaori thì quản lý doanh nghiệp không cấp thêm quyền được (409 `ORG.PENDING_STAFF_INVITATION`): token do nhân viên cầm không được mở quyền do khách cấp. Chỉ nhân viên Kaori được gán workspace mới được phát lại lời mời, và theo D21 chỉ lời mời của người quản lý đầu tiên còn chờ.",
    "source": "backend/crates/kaori-admin/src/invite.rs"
   },
   {

@@ -1388,7 +1388,7 @@
         "tags": [
           "platform"
         ],
-        "summary": "Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).",
+        "summary": "Phát lại lời mời người quản lý đầu tiên còn chờ; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).",
         "operationId": "resend_user_invitation",
         "parameters": [
           {
@@ -1760,7 +1760,7 @@
         "tags": [
           "platform"
         ],
-        "summary": "Mời người dùng vào một pháp nhân của workspace, thường là người quản lý đầu tiên (SUPER_ADMIN, ADMIN, CSM).",
+        "summary": "Mời người quản lý đầu tiên của một pháp nhân (SUPER_ADMIN, ADMIN, CSM). Sau đó người quản lý của doanh nghiệp mời thêm người.",
         "operationId": "invite_user",
         "parameters": [
           {
@@ -3297,7 +3297,7 @@
       },
       "InviteToEnterprise": {
         "type": "object",
-        "description": "Người được mời vào một pháp nhân của workspace.",
+        "description": "Người quản lý đầu tiên của một pháp nhân. Quyền luôn ở cả pháp nhân: không\ncó chi nhánh hay phòng ban (D21).",
         "required": [
           "email",
           "display_name",
@@ -3305,20 +3305,6 @@
           "enterprise_id"
         ],
         "properties": {
-          "branch_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "department_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
           "display_name": {
             "type": "string"
           },
@@ -3330,7 +3316,8 @@
             "format": "uuid"
           },
           "role": {
-            "$ref": "#/components/schemas/Role"
+            "$ref": "#/components/schemas/Role",
+            "description": "Chỉ nhận `MANAGER`."
           }
         },
         "additionalProperties": false

@@ -29,6 +29,7 @@ use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use kaori_auth::crypto::sha256_hex;
 use kaori_auth::invitation::{self, IssuedToken, Purpose};
+use kaori_auth::managers;
 use kaori_auth::{Client, PlatformAuth, PlatformRole, Role, SubjectKind};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, AuditEntry, Outcome};
@@ -42,7 +43,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::invite::{display_name, invite_into, normalize_email, InviteUser, Invited, Reissue};
+use crate::invite::{display_name, first_manager_only, invite_into, normalize_email, Existing, InviteUser, Invited};
 use crate::AdminState;
 
 use PlatformRole::{Admin, Csm, SuperAdmin, Support};
@@ -563,21 +564,23 @@ async fn create_department(
 
 // ---------------------------------------------------------------- người dùng
 
-/// Người được mời vào một pháp nhân của workspace.
+/// Người quản lý đầu tiên của một pháp nhân. Quyền luôn ở cả pháp nhân: không
+/// có chi nhánh hay phòng ban (D21).
 #[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct InviteToEnterprise {
     email: String,
     display_name: String,
+    /// Chỉ nhận `MANAGER`.
     role: Role,
     enterprise_id: Uuid,
-    #[serde(default)]
-    branch_id: Option<Uuid>,
-    #[serde(default)]
-    department_id: Option<Uuid>,
 }
 
-/// Mời người dùng vào một pháp nhân của workspace, thường là người quản lý đầu tiên (SUPER_ADMIN, ADMIN, CSM).
+// D21: chỉ khi pháp nhân chưa có người quản lý đang hoạt động (kể cả quản lý
+// chi nhánh). Lời mời người quản lý đầu tiên đang chờ khác của pháp nhân bị
+// thay. Email đã có: tài khoản đang hoạt động chỉ được cấp quyền, không token
+// (D22); tài khoản đang chờ thì từ chối.
+/// Mời người quản lý đầu tiên của một pháp nhân (SUPER_ADMIN, ADMIN, CSM). Sau đó người quản lý của doanh nghiệp mời thêm người.
 #[utoipa::path(
     post,
     path = "/platform/workspaces/{ws}/invitations",
@@ -601,19 +604,18 @@ async fn invite_user(
         display_name: b.display_name,
         role: b.role,
         enterprise_id: Some(ent),
-        branch_id: b.branch_id,
-        department_id: b.department_id,
+        branch_id: None,
+        department_id: None,
     };
     let mut tx = tx(&state, "platform.user_invite").await?;
     ensure_workspace(tx.conn(), &pa, ws).await?;
-    // D9 đã kiểm ở trên: nhân viên được gán workspace này được phát lại lời mời.
     let out = invite_into(
         tx.conn(),
         ws,
         ent,
         &b,
         actor(&pa),
-        Reissue::Allowed,
+        Existing::StaffFirstManager,
         client.request_id.as_deref(),
     )
     .await?;
@@ -678,6 +680,60 @@ async fn reset_password(
     Ok(data(token).no_replay())
 }
 
+/// D21 cho việc phát lại lời mời: khoá các pháp nhân của tài khoản (id tăng
+/// dần), rồi dòng người dùng, rồi đọc lại quyền. Mọi quyền còn hiệu lực phải là
+/// MANAGER đầy đủ do nhân viên Kaori cấp, ở pháp nhân chưa có người quản lý
+/// đang hoạt động.
+async fn ensure_pending_first_manager(conn: &mut PgConnection, user: Uuid) -> Result<(), Problem> {
+    let mut ents: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT enterprise_id FROM user_enterprise_grants WHERE user_id = $1 AND revoked_at IS NULL",
+    )
+    .bind(user)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(map_error)?;
+    ents.sort_unstable();
+    ents.dedup();
+    if ents.is_empty() {
+        return Err(first_manager_only());
+    }
+    for ent in &ents {
+        let m = managers::lock_managers(&mut *conn, *ent)
+            .await?
+            .ok_or_else(first_manager_only)?;
+        if m.any_active() {
+            return Err(first_manager_only());
+        }
+    }
+    let status: Option<String> = sqlx::query_scalar("SELECT status FROM users WHERE id = $1 FOR UPDATE")
+        .bind(user)
+        .fetch_optional(&mut *conn)
+        .await
+        .map_err(map_error)?;
+    if status.as_deref() != Some("invited") {
+        return Err(first_manager_only());
+    }
+    // Đọc lại dưới khoá: quyền do quản lý doanh nghiệp cấp trong lúc chờ khoá
+    // làm tài khoản không còn là người quản lý đầu tiên thuần.
+    let grants: Vec<(Uuid, String, bool, bool)> = sqlx::query_as(
+        "SELECT g.enterprise_id, g.role, g.branch_id IS NULL AND g.department_id IS NULL,                 EXISTS (SELECT 1 FROM platform_admins a WHERE a.id = g.granted_by)            FROM user_enterprise_grants g WHERE g.user_id = $1 AND g.revoked_at IS NULL",
+    )
+    .bind(user)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(map_error)?;
+    let mut now: Vec<Uuid> = grants.iter().map(|g| g.0).collect();
+    now.sort_unstable();
+    now.dedup();
+    let pure = grants
+        .iter()
+        .all(|(_, role, full, by_staff)| role == Role::Manager.as_str() && *full && *by_staff);
+    if now != ents || !pure {
+        return Err(first_manager_only());
+    }
+    Ok(())
+}
+
 /// Ghi một dòng nhật ký cho MỖI pháp nhân người dùng có quyền: quản lý của
 /// doanh nghiệp đọc được việc nhân viên Kaori đã làm với người của mình
 /// (nhật ký lọc theo pháp nhân).
@@ -716,7 +772,9 @@ async fn audit_for_user_enterprises(
 }
 
 // Dùng khi lời mời cũ hết hạn hoặc thất lạc; lời mời cũ hết hiệu lực ngay.
-/// Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).
+// D21: chỉ cho người quản lý đầu tiên còn chờ — mọi quyền của tài khoản là
+// MANAGER đầy đủ do nhân viên cấp, và các pháp nhân đó vẫn chưa có người quản lý.
+/// Phát lại lời mời người quản lý đầu tiên còn chờ; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).
 #[utoipa::path(
     post,
     path = "/platform/users/{user}/invitation",
@@ -748,6 +806,7 @@ async fn resend_user_invitation(
         )
         .into());
     }
+    ensure_pending_first_manager(tx.conn(), user).await?;
     let token = invitation::issue(
         tx.conn(),
         SubjectKind::User,

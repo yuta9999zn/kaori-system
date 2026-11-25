@@ -3,12 +3,12 @@
  "name": "Quản trị nền tảng",
  "name_en": "Platform Administration",
  "description": "Phân hệ cho nhân viên Kaori: đăng nhập cổng quản trị bắt buộc MFA, dựng cơ cấu doanh nghiệp (workspace, pháp nhân, chi nhánh, phòng ban), mời người quản lý đầu tiên, quản lý nhân viên và phân công workspace, đặt lại mật khẩu, phát hành chính sách, xử lý hàng đợi việc nền. Mã ở `kaori-admin` (`platform.rs`, `queue.rs`, lệnh tạo admin đầu tiên), route `/api/v1/platform/*`; màn hình của khuôn mới dựng ở bước B6, giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào.",
- "purpose": "Kaori đưa một doanh nghiệp vào dùng trong dưới một giờ (tiêu chí N1): nhân viên Kaori dựng sẵn cơ cấu, mời người quản lý đầu tiên, rồi doanh nghiệp tự mời đội của mình; theo D21 nhân viên chỉ mời được người quản lý đầu tiên (mã chưa ép, T-22). Vì nhân viên đọc được dữ liệu của khách, mọi vai đều phải qua MFA và chỉ thấy workspace được gán (D9); mỗi thao tác lên dữ liệu khách để lại dấu vết mà quản lý doanh nghiệp đọc được. Khi chưa có kênh gửi thư, nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA (D10), nên không ai đăng nhập được dưới tên khách. Hàng đợi việc nền trong Postgres thay Kafka và có trang quản trị riêng. Dữ liệu nằm ở các bảng `workspaces`, `enterprises`, `branches`, `departments`, `platform_admins`, `platform_admin_workspaces`, `invitations`, `policy_documents`, `policy_versions`, `audit_log`, `job_queue` (migration 0152–0158); ảnh chụp schema mà tài liệu ENT đọc vẫn là schema cũ nên mục bảng để trống.",
+ "purpose": "Kaori đưa một doanh nghiệp vào dùng trong dưới một giờ (tiêu chí N1): nhân viên Kaori dựng sẵn cơ cấu, mời người quản lý đầu tiên, rồi doanh nghiệp tự mời đội của mình; theo D21 nhân viên chỉ mời được người quản lý đầu tiên (T-22, đã ép ở B6.3a). Vì nhân viên đọc được dữ liệu của khách, mọi vai đều phải qua MFA và chỉ thấy workspace được gán (D9); mỗi thao tác lên dữ liệu khách để lại dấu vết mà quản lý doanh nghiệp đọc được. Khi chưa có kênh gửi thư, nhân viên chỉ đặt lại mật khẩu cho tài khoản đã bật MFA (D10), nên không ai đăng nhập được dưới tên khách. Hàng đợi việc nền trong Postgres thay Kafka và có trang quản trị riêng. Dữ liệu nằm ở các bảng `workspaces`, `enterprises`, `branches`, `departments`, `platform_admins`, `platform_admin_workspaces`, `invitations`, `policy_documents`, `policy_versions`, `audit_log`, `job_queue` (migration 0152–0158); ảnh chụp schema mà tài liệu ENT đọc vẫn là schema cũ nên mục bảng để trống.",
  "scope_in": [
   "Đăng nhập cổng nền tảng, MFA bắt buộc với mọi vai nhân viên, phiên và làm mới token",
   "Lệnh tạo SUPER_ADMIN đầu tiên trên hệ thống trống",
   "Tạo và liệt kê workspace; tạo và liệt kê pháp nhân kèm trụ sở; thêm chi nhánh, phòng ban",
-  "Mời người quản lý đầu tiên của pháp nhân (D21; mã chưa giới hạn, T-22), phát lại lời mời, đặt lại mật khẩu (D10)",
+  "Mời người quản lý đầu tiên của pháp nhân (D21, D22), phát lại lời mời đó, đặt lại mật khẩu (D10)",
   "Mời nhân viên Kaori, phát lại lời mời, gán và bỏ gán workspace (D9)",
   "Phát hành phiên bản chính sách bắt buộc",
   "Trang hàng đợi việc nền: số liệu, việc lỗi, giao lại, bỏ",
@@ -30,7 +30,7 @@
   },
   {
    "role": "ADMIN",
-   "can": "Ở workspace được gán: dựng cơ cấu, mời người quản lý đầu tiên (D21, T-22), phát lại lời mời, đặt lại mật khẩu, duyệt yêu cầu khôi phục (khi có); tạo workspace mới thì tự được gán"
+   "can": "Ở workspace được gán: dựng cơ cấu, mời người quản lý đầu tiên (D21, D22), phát lại lời mời đó, đặt lại mật khẩu, duyệt yêu cầu khôi phục (khi có); tạo workspace mới thì tự được gán"
   },
   {
    "role": "SUPPORT",
@@ -38,7 +38,7 @@
   },
   {
    "role": "CSM",
-   "can": "Ở workspace được gán: xem workspace và pháp nhân, mời người quản lý đầu tiên và phát lại lời mời đó (D21; mã hiện chưa giới hạn vào người quản lý đầu tiên, T-22)"
+   "can": "Ở workspace được gán: xem workspace và pháp nhân, mời người quản lý đầu tiên và phát lại lời mời đó (D21, D22)"
   },
   {
    "role": "Người vận hành",
@@ -151,7 +151,7 @@
   {
    "code": "FR-PLATFORM-008",
    "title": "Chặn API quản trị theo vai",
-   "description": "Hệ thống phải kiểm vai ở từng route `/api/v1/platform/*` (`require_role`) theo ma trận BASE 12.4; vai không được phép nhận 403 `AUTH.PERMISSION_DENIED`. Đã có: tạo workspace, pháp nhân, chi nhánh, phòng ban chỉ SUPER_ADMIN, ADMIN; mời người dùng và phát lại lời mời SUPER_ADMIN, ADMIN, CSM; đặt lại mật khẩu SUPER_ADMIN, ADMIN, SUPPORT; quản lý nhân viên, phát hành chính sách, hàng đợi chỉ SUPER_ADMIN. Một phần: dòng \"mời người quản lý đầu tiên, phát lại lời mời đó\" của 12.4 mới kiểm vai người gọi. D21 chưa ép (T-22, lỗ hổng hiện tại): mã cho nhân viên mời người dùng với mọi vai, cả khi pháp nhân đã có MANAGER đang hoạt động, cấp thêm quyền cho tài khoản đang hoạt động, và trả token lời mời cho tài khoản đang chờ sẵn dù tài khoản đó có vai khác; nên SUPER_ADMIN, ADMIN, CSM có thể tự tạo tài khoản trong doanh nghiệp của khách và tự nhận token. Đích: chỉ mời được vai MANAGER khi pháp nhân chưa có MANAGER đang hoạt động (kiểm trong cùng giao dịch, khoá dòng), và chỉ phát lại lời mời của chính người quản lý đầu tiên đó. Các dòng khác của 12.4 (đình chỉ, đóng workspace, đổi vai, vô hiệu hoá, thu hồi phiên, khôi phục, tra cứu kiểm toán) chưa có route.",
+   "description": "Hệ thống phải kiểm vai ở từng route `/api/v1/platform/*` (`require_role`) theo ma trận BASE 12.4; vai không được phép nhận 403 `AUTH.PERMISSION_DENIED`. Đã có: tạo workspace, pháp nhân, chi nhánh, phòng ban chỉ SUPER_ADMIN, ADMIN; mời người dùng và phát lại lời mời SUPER_ADMIN, ADMIN, CSM; đặt lại mật khẩu SUPER_ADMIN, ADMIN, SUPPORT; quản lý nhân viên, phát hành chính sách, hàng đợi chỉ SUPER_ADMIN. Dòng \"mời người quản lý đầu tiên, phát lại lời mời đó\" của 12.4: D21 đã ép (B6.3a): chỉ vai MANAGER, quyền ở cả pháp nhân (thân không có chi nhánh, phòng ban), khi pháp nhân chưa có người quản lý đang hoạt động, kể cả quản lý chi nhánh (`PLATFORM.ROLE_NOT_ALLOWED` 422, `PLATFORM.FIRST_MANAGER_ONLY` 409); mời lần hai thì lời mời người quản lý đầu tiên trước đó bị thay; email đã có: tài khoản đang hoạt động chỉ được cấp quyền, không token (D22), tài khoản khác bị từ chối; bước nhận lời mời kiểm lại D21 (`AUTH.INVITATION_SUPERSEDED`). Các dòng khác của 12.4 (đình chỉ, đóng workspace, đổi vai, vô hiệu hoá, thu hồi phiên, khôi phục, tra cứu kiểm toán) chưa có route.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
@@ -175,7 +175,7 @@
   {
    "code": "FR-PLATFORM-011",
    "title": "Quản lý thành viên workspace",
-   "description": "Hệ thống phải cho nhân viên Kaori mời người quản lý đầu tiên của một pháp nhân (D21) và hỗ trợ người dùng của workspace. Một phần: đã có mời ở `POST /api/v1/platform/workspaces/{ws}/invitations` (SUPER_ADMIN, ADMIN, CSM: email, tên, vai, pháp nhân, chi nhánh và phòng ban tuỳ chọn; trả token lời mời một lần), phát lại lời mời (FR-PLATFORM-035), đặt lại mật khẩu (FR-PLATFORM-034). D21 chưa ép (T-22, lỗ hổng hiện tại): mã cho nhân viên mời người dùng với mọi vai, cả khi pháp nhân đã có MANAGER đang hoạt động, cấp thêm quyền cho tài khoản đang hoạt động, và trả token lời mời cho tài khoản đang chờ sẵn dù tài khoản đó có vai khác; nên SUPER_ADMIN, ADMIN, CSM có thể tự tạo tài khoản trong doanh nghiệp của khách và tự nhận token. Đích: chỉ mời được vai MANAGER khi pháp nhân chưa có MANAGER đang hoạt động (kiểm trong cùng giao dịch, khoá dòng), và chỉ phát lại lời mời của chính người quản lý đầu tiên đó. Chưa có danh sách, chi tiết (T-01), đổi vai (T-06), vô hiệu hoá (T-07) ở cổng nền tảng. Giao diện chưa nối, làm ở B6.",
+   "description": "Hệ thống phải cho nhân viên Kaori mời người quản lý đầu tiên của một pháp nhân (D21) và hỗ trợ người dùng của workspace. Một phần: đã có mời ở `POST /api/v1/platform/workspaces/{ws}/invitations` (SUPER_ADMIN, ADMIN, CSM: email, tên, vai MANAGER, pháp nhân; trả token lời mời một lần), phát lại lời mời (FR-PLATFORM-035), đặt lại mật khẩu (FR-PLATFORM-034). D21 đã ép (B6.3a): chỉ vai MANAGER, quyền ở cả pháp nhân (thân không có chi nhánh, phòng ban), khi pháp nhân chưa có người quản lý đang hoạt động, kể cả quản lý chi nhánh (`PLATFORM.ROLE_NOT_ALLOWED` 422, `PLATFORM.FIRST_MANAGER_ONLY` 409); mời lần hai thì lời mời người quản lý đầu tiên trước đó bị thay; email đã có: tài khoản đang hoạt động chỉ được cấp quyền, không token (D22), tài khoản khác bị từ chối; bước nhận lời mời kiểm lại D21 (`AUTH.INVITATION_SUPERSEDED`). Chưa có danh sách, chi tiết (T-01), đổi vai (T-06), vô hiệu hoá (T-07) ở cổng nền tảng. Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
@@ -367,7 +367,7 @@
   {
    "code": "FR-PLATFORM-035",
    "title": "Phát lại lời mời",
-   "description": "Hệ thống phải cho phát lại lời mời cho người chưa nhận: người dùng doanh nghiệp ở `POST /api/v1/platform/users/{user}/invitation` (SUPER_ADMIN, ADMIN, CSM), nhân viên ở `POST /api/v1/platform/admins/{admin}/invitation` (SUPER_ADMIN). Token cũ hết hiệu lực. Tài khoản không ở trạng thái chờ (đã kích hoạt, bị vô hiệu hoá hay đã rút đồng ý) trả 409 `USER.ALREADY_ACTIVE`. Một phần: với người dùng doanh nghiệp, D21 chỉ cho phát lại lời mời của người quản lý đầu tiên; mã hiện phát lại cho mọi tài khoản đang chờ ở workspace được gán, bất kể vai (T-22, lỗ hổng hiện tại). Giao diện chưa nối, làm ở B6.",
+   "description": "Hệ thống phải cho phát lại lời mời cho người chưa nhận: người dùng doanh nghiệp ở `POST /api/v1/platform/users/{user}/invitation` (SUPER_ADMIN, ADMIN, CSM), nhân viên ở `POST /api/v1/platform/admins/{admin}/invitation` (SUPER_ADMIN). Token cũ hết hiệu lực. Tài khoản không ở trạng thái chờ (đã kích hoạt, bị vô hiệu hoá hay đã rút đồng ý) trả 409 `USER.ALREADY_ACTIVE`. Với người dùng doanh nghiệp, D21 chỉ cho phát lại lời mời của người quản lý đầu tiên còn chờ: mọi quyền của tài khoản là MANAGER đầy đủ do nhân viên cấp, ở pháp nhân chưa có người quản lý đang hoạt động; không thì 409 `PLATFORM.FIRST_MANAGER_ONLY` (B6.3a). Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"
@@ -614,8 +614,8 @@
    "actor": "SUPER_ADMIN, ADMIN, CSM",
    "goal": "Pháp nhân có người quản lý đầu tiên để tự mời đội của mình (D21)",
    "trigger": "Cơ cấu doanh nghiệp đã dựng xong",
-   "preconditions": "Nhân viên được gán workspace (D9); pháp nhân đang hoạt động và chưa có MANAGER đang hoạt động",
-   "postconditions": "Người quản lý có tài khoản chờ, quyền MANAGER ở pháp nhân và một token lời mời sống 7 ngày; nhật ký có org.user_invite",
+   "preconditions": "Nhân viên được gán workspace (D9); pháp nhân đang hoạt động và chưa có người quản lý đang hoạt động, kể cả quản lý chi nhánh (D21)",
+   "postconditions": "Người quản lý có tài khoản chờ, quyền MANAGER ở cả pháp nhân và một token lời mời sống 7 ngày; lời mời người quản lý đầu tiên trước đó (nếu có) bị thay; nhật ký có org.user_invite",
    "main": [
     "Nhân viên nhập email, tên, chọn vai MANAGER và pháp nhân",
     "Giao diện gọi POST /api/v1/platform/workspaces/{ws}/invitations",
@@ -624,14 +624,16 @@
     "Từ đây mọi lời mời do người quản lý bên khách làm (UC-ORG-04)"
    ],
    "alt": [
-    "AF-01: Token hết hạn hoặc thất lạc → POST /api/v1/platform/users/{user}/invitation phát token mới, token cũ hết hiệu lực"
+    "AF-01: Token hết hạn hoặc thất lạc → POST /api/v1/platform/users/{user}/invitation phát token mới, token cũ hết hiệu lực",
+    "AF-02: Email là tài khoản đang hoạt động trong workspace (ví dụ người quản lý công ty mẹ) → chỉ cấp quyền MANAGER, không token; nhật ký có platform.first_manager_grant (D22)"
    ],
    "exceptions": [
     "EX-01: Email thuộc workspace khác → 409 USER.EMAIL_UNAVAILABLE",
     "EX-02: Người đó đã có quyền ở pháp nhân → 409 ORG.ALREADY_GRANTED",
     "EX-03: Phát lại cho tài khoản không còn ở trạng thái chờ → 409 USER.ALREADY_ACTIVE",
     "EX-04: Vai SUPPORT → 403 AUTH.PERMISSION_DENIED",
-    "EX-05: Pháp nhân đã có MANAGER đang hoạt động, hoặc vai khác MANAGER → phải từ chối theo D21; mã CHƯA chặn (T-22, lỗ hổng hiện tại): lời mời vẫn được tạo và token vẫn trả cho nhân viên"
+    "EX-05: Vai khác MANAGER → 422 PLATFORM.ROLE_NOT_ALLOWED; pháp nhân đã có người quản lý đang hoạt động, hoặc email là tài khoản đang chờ → 409 PLATFORM.FIRST_MANAGER_ONLY (D21)",
+    "EX-06: Người được mời nhận lời mời sau khi pháp nhân đã có người quản lý → 409 AUTH.INVITATION_SUPERSEDED, quyền ở pháp nhân đó và lời mời bị thu hồi"
    ],
    "requirements": [
     "FR-PLATFORM-011",

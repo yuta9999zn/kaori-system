@@ -493,7 +493,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM). */
+        /** Phát lại lời mời người quản lý đầu tiên còn chờ; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM). */
         post: operations["resend_user_invitation"];
         delete?: never;
         options?: never;
@@ -563,7 +563,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mời người dùng vào một pháp nhân của workspace, thường là người quản lý đầu tiên (SUPER_ADMIN, ADMIN, CSM). */
+        /** Mời người quản lý đầu tiên của một pháp nhân (SUPER_ADMIN, ADMIN, CSM). Sau đó người quản lý của doanh nghiệp mời thêm người. */
         post: operations["invite_user"];
         delete?: never;
         options?: never;
@@ -969,16 +969,16 @@ export interface components {
             status: string;
             version: string;
         };
-        /** @description Người được mời vào một pháp nhân của workspace. */
+        /**
+         * @description Người quản lý đầu tiên của một pháp nhân. Quyền luôn ở cả pháp nhân: không
+         *     có chi nhánh hay phòng ban (D21).
+         */
         InviteToEnterprise: {
-            /** Format: uuid */
-            branch_id?: string | null;
-            /** Format: uuid */
-            department_id?: string | null;
             display_name: string;
             email: string;
             /** Format: uuid */
             enterprise_id: string;
+            /** @description Chỉ nhận `MANAGER`. */
             role: components["schemas"]["Role"];
         };
         /** @description Người được mời và quyền sẽ có. */

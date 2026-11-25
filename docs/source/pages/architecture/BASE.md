@@ -102,7 +102,7 @@ Quy tắc của module: chỉ chạm cơ sở dữ liệu qua `TenantTx`; không
 | D19 | Người dùng **mất cả điện thoại lẫn mật khẩu** khi chưa có kênh gửi thư: quy trình ngoại lệ có ghi chép. SUPER_ADMIN mở hồ sơ khôi phục, xác minh danh tính ngoài hệ thống kèm xác nhận của người quản lý bên khách; một nhân viên khác duyệt; tài khoản được đặt lại cả mật khẩu lẫn MFA, người dùng phải tự đổi mật khẩu ngay ở lần đăng nhập đầu | Không khôi phục được cho tới khi có kênh thư | Product Owner ngày 25/11/2026 |
 | D20 | Nhật ký kiểm toán phía khách (`/org/audit`) hiện việc nhân viên Kaori đã làm trên dữ liệu của khách, kèm **vai** và mã tham chiếu để hỏi Kaori; không hiện tên hay email nhân viên | Khách không thấy việc nhân viên đọc dữ liệu của mình | Product Owner ngày 25/11/2026 |
 | D21 | **Nhân viên Kaori chỉ mời được người quản lý đầu tiên**, tức khi pháp nhân chưa có MANAGER đang hoạt động. Sau đó mọi lời mời do người quản lý bên khách làm | SUPER_ADMIN, ADMIN, CSM mời được người dùng với mọi vai và tự nhận token, nên có thể tự tạo tài khoản quản lý cho mình trong doanh nghiệp của khách | Product Owner ngày 25/11/2026 |
-| D22 | Ngoại lệ của D21: khi pháp nhân chưa có người quản lý đầy đủ đang hoạt động, nhân viên Kaori được **cấp quyền MANAGER cho một tài khoản đang hoạt động sẵn có** trong workspace, không phát token (tập đoàn có một người quản lý chung cho công ty mẹ và công ty con). Tài khoản đang chờ thì không | Không cho: công ty con phải có người quản lý mới bằng email khác | Product Owner ngày 25/11/2026 |
+| D22 | Ngoại lệ của D21: khi pháp nhân chưa có người quản lý đang hoạt động (kể cả quản lý chi nhánh), nhân viên Kaori được **cấp quyền MANAGER cho một tài khoản đang hoạt động sẵn có** trong workspace, không phát token (tập đoàn có một người quản lý chung cho công ty mẹ và công ty con). Tài khoản đang chờ thì không | Không cho: công ty con phải có người quản lý mới bằng email khác | Product Owner ngày 25/11/2026 |
 | D23 | Người duyệt yêu cầu khôi phục **chưa từng** được người tạo yêu cầu mời vào (không giới hạn thời gian) | Giới hạn 30 ngày: một SUPER_ADMIN tự mời tài khoản phụ, chờ 30 ngày rồi tự duyệt | Product Owner ngày 25/11/2026 |
 | D24 | Duyệt đặt lại toàn bộ (D19): token đặt lại mật khẩu giao cho **người duyệt**, không cho người tạo yêu cầu, để không ai vừa mở yêu cầu vừa cầm token | Giao cho người tạo yêu cầu | Product Owner ngày 25/11/2026 |
 | D25 | Giới hạn tần suất theo người gọi cho route khôi phục tài khoản, lời mời và route đọc ở `/platform` làm ở B6.8 (trước khách production). Riêng mã TOTP sai khi xác thực lại để tạo hay duyệt khôi phục tính vào bộ đếm khoá tài khoản ngay từ B6.3 | Làm hết ở B6.3 | Product Owner ngày 25/11/2026, theo rà kế hoạch [[page:PLAN-B63]] |
@@ -412,7 +412,7 @@ Nguồn đã đối chiếu: [[page:BRD]] và yêu cầu BR, NFR; [[page:SRS]], 
 | T-19 | Refresh token trong cookie, làm mới một luồng giữa các tab | P0 | `POST /auth/refresh` đọc cookie; `logout` xoá cookie | D15; chống CSRF; cookie mỗi cổng một đường dẫn |
 | T-20 | Đình chỉ pháp nhân | P2 | `PATCH /platform/enterprises/{ent}` | Kiểm thử phiên bị cắt ngay |
 | T-21 | Phiên nhân viên ngắn hơn | P1 | Cấu hình bỏ quên, tối đa riêng cho `platform_admin` | D16 |
-| T-22 | Nhân viên chỉ mời và phát lại lời mời của người quản lý đầu tiên | P0 | Không thêm route; sửa `POST /api/v1/platform/workspaces/{ws}/invitations` và `POST /api/v1/platform/users/{user}/invitation` | D21. Kiểm "pháp nhân chưa có MANAGER đang hoạt động" trong cùng giao dịch, khoá dòng; vai phải là MANAGER; không trả token cho tài khoản đang chờ có vai khác; tài khoản đang hoạt động có sẵn chỉ được cấp quyền MANAGER khi pháp nhân chưa có người quản lý đầy đủ, không phát token (D22); bước nhận lời mời do nhân viên tạo kiểm lại D21; mỗi pháp nhân chỉ một lời mời người quản lý đầu tiên đang mở. Hiện mã cho mời mọi vai, mọi lúc (lỗ hổng, rà B6.1b phát hiện) |
+| T-22 | Nhân viên chỉ mời và phát lại lời mời của người quản lý đầu tiên | P0 | Không thêm route; sửa `POST /api/v1/platform/workspaces/{ws}/invitations` và `POST /api/v1/platform/users/{user}/invitation` | D21. Kiểm "pháp nhân chưa có MANAGER đang hoạt động" trong cùng giao dịch, khoá dòng; vai phải là MANAGER; không trả token cho tài khoản đang chờ có vai khác; tài khoản đang hoạt động có sẵn chỉ được cấp quyền MANAGER khi pháp nhân chưa có người quản lý đang hoạt động, không phát token (D22); bước nhận lời mời do nhân viên tạo kiểm lại D21; mỗi pháp nhân chỉ một lời mời người quản lý đầu tiên đang mở. **Đã làm ở B6.3a** ([[page:PLAN-B63]] mục 3) |
 
 ### 12.3 Màn của khuôn ở B6
 
@@ -454,7 +454,7 @@ Màn nền mà khuôn còn thiếu, phải bổ sung:
 | Hàng đợi việc nền | ✓ | – | – | – |
 | Tra cứu kiểm toán (T-09) | mọi workspace | workspace được gán | workspace được gán | – |
 
-Các dòng đã có route khớp với mã, trừ dòng mời người quản lý đầu tiên: mã hiện cho SUPER_ADMIN, ADMIN, CSM mời mọi vai và phát lại mọi lời mời (T-22, làm ở B6.3). Bảng theo các quyết định D9, D10, D14, D19, D21; Product Owner duyệt ngày 25/11/2026. Menu cổng nền tảng dựng theo bảng này; backend vẫn kiểm vai ở mọi route.
+Các dòng đã có route khớp với mã; dòng mời người quản lý đầu tiên khớp từ B6.3a (T-22). Bảng theo các quyết định D9, D10, D14, D19, D21; Product Owner duyệt ngày 25/11/2026. Menu cổng nền tảng dựng theo bảng này; backend vẫn kiểm vai ở mọi route.
 
 ### 12.5 Thứ tự làm
 

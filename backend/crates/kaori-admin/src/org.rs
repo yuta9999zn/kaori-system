@@ -17,6 +17,7 @@
 
 use axum::extract::State;
 use axum::http::StatusCode;
+use kaori_auth::managers;
 use kaori_auth::{Auth, Client, Permission, Role};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, Outcome};
@@ -29,7 +30,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::invite::{invite_into, InviteUser, Invited, Reissue};
+use crate::invite::{invite_into, Existing, InviteUser, Invited};
 use crate::OrgState;
 
 /// Xem danh sách người dùng của pháp nhân.
@@ -149,7 +150,7 @@ async fn invite(
         &b,
         Actor::User(auth.user_id()),
         // Không bao giờ trao token của một tài khoản đang chờ có sẵn cho quản lý.
-        Reissue::Never,
+        Existing::GrantMore,
         client.request_id.as_deref(),
     )
     .await?;
@@ -157,8 +158,9 @@ async fn invite(
     Ok(created(out).no_replay())
 }
 
-// Người quản lý cuối cùng còn DÙNG ĐƯỢC (tài khoản đang hoạt động) không bị
-// thu hồi: doanh nghiệp luôn cần ít nhất một người quản lý.
+// Người quản lý đầy đủ cuối cùng còn DÙNG ĐƯỢC (tài khoản đang hoạt động,
+// không giới hạn chi nhánh hay phòng ban) không bị thu hồi: doanh nghiệp luôn
+// cần ít nhất một người quản được người dùng.
 /// Thu hồi quyền của một người ở một pháp nhân. Không thu hồi được người quản lý cuối cùng.
 #[utoipa::path(
     delete,
@@ -176,16 +178,12 @@ async fn revoke(
 ) -> ApiResult<StatusCode> {
     require_whole_enterprise(&auth, ent, &USERS_MANAGE)?;
     let mut tx = state.db.tenant(auth.tenant()).await?;
-    // Khoá mọi quyền MANAGER còn hiệu lực của pháp nhân: hai người quản lý thu
-    // hồi lẫn nhau cùng lúc thì một người phải chờ và thấy mình là người cuối.
-    let managers: Vec<(Uuid, bool)> = sqlx::query_as(
-        "SELECT g.user_id, u.status = 'active' FROM user_enterprise_grants g JOIN users u ON u.id = g.user_id \
-          WHERE g.enterprise_id = $1 AND g.role = 'MANAGER' AND g.revoked_at IS NULL FOR UPDATE OF g",
-    )
-    .bind(ent)
-    .fetch_all(tx.conn())
-    .await
-    .map_err(map_error)?;
+    // Khoá pháp nhân rồi mọi quyền MANAGER còn hiệu lực (cùng một cách khoá với
+    // mời, nhận lời mời, đổi vai): hai người quản lý thu hồi lẫn nhau cùng lúc
+    // thì một người phải chờ và thấy mình là người cuối.
+    let managers = managers::lock_managers(tx.conn(), ent)
+        .await?
+        .ok_or_else(|| Problem::not_found("ENTERPRISE.NOT_FOUND", "Không tìm thấy pháp nhân này."))?;
     let target: Option<String> = sqlx::query_scalar(
         "SELECT role FROM user_enterprise_grants WHERE user_id = $1 AND enterprise_id = $2 AND revoked_at IS NULL FOR UPDATE",
     )
@@ -196,11 +194,10 @@ async fn revoke(
     .map_err(map_error)?;
     let role =
         target.ok_or_else(|| Problem::not_found("ORG.GRANT_NOT_FOUND", "Người này không có quyền ở pháp nhân này."))?;
-    let other_active_manager = managers.iter().any(|(m, active)| *m != user && *active);
-    if role == Role::Manager.as_str() && !other_active_manager {
+    if managers.is_full_active(user) && !managers.full_active_other_than(user) {
         return Err(Problem::conflict(
             "ORG.LAST_MANAGER",
-            "Đây là người quản lý cuối cùng đang hoạt động của pháp nhân. Mời một người quản lý khác và chờ họ nhận lời mời trước.",
+            "Đây là người quản lý cuối cùng có quyền ở cả pháp nhân. Mời một người quản lý khác (không giới hạn chi nhánh) và chờ họ nhận lời mời trước.",
         )
         .into());
     }

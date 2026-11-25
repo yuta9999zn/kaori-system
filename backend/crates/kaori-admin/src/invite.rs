@@ -3,6 +3,7 @@
 //! phạm vi pháp nhân).
 
 use kaori_auth::invitation::{self, IssuedToken, Purpose};
+use kaori_auth::managers;
 use kaori_auth::{Role, SubjectKind};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, AuditEntry, Outcome};
@@ -79,22 +80,39 @@ fn email_unavailable() -> Problem {
     )
 }
 
-/// Ai được nhận lại token lời mời của một tài khoản đang chờ đã có từ trước.
+/// Ai mời, và vì vậy làm gì với email đã có trong workspace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Reissue {
-    /// Nhân viên Kaori (đã qua kiểm D9 cho workspace này).
-    Allowed,
-    /// Quản lý doanh nghiệp: KHÔNG BAO GIỜ. Tài khoản đang chờ có thể có quyền
-    /// ở pháp nhân ngoài phạm vi người mời; trao token cho người mời là trao
-    /// luôn các quyền đó.
-    Never,
+pub enum Existing {
+    /// Quản lý doanh nghiệp: cấp thêm quyền, KHÔNG BAO GIỜ phát lại token
+    /// (tài khoản đang chờ có thể có quyền ở pháp nhân ngoài phạm vi người
+    /// mời). Tài khoản còn chờ lời mời của nhân viên Kaori thì từ chối: token
+    /// do nhân viên cầm không được mở quyền do khách cấp (PLAN-B63 mục 3).
+    GrantMore,
+    /// Nhân viên Kaori (đã qua kiểm D9): chỉ người quản lý đầu tiên (D21), quyền
+    /// đầy đủ cả pháp nhân, khi pháp nhân chưa có người quản lý đang hoạt động.
+    /// Email đã có: tài khoản `active` chỉ được cấp quyền, không token (D22);
+    /// tài khoản khác thì từ chối.
+    StaffFirstManager,
+}
+
+pub fn first_manager_only() -> Problem {
+    Problem::conflict(
+        "PLATFORM.FIRST_MANAGER_ONLY",
+        "Nhân viên Kaori chỉ cho doanh nghiệp người quản lý đầu tiên. Doanh nghiệp đã có người quản lý, hoặc email này đã có tài khoản đang chờ: người quản lý của doanh nghiệp mời thêm người.",
+    )
+}
+
+pub fn role_not_allowed() -> Problem {
+    Problem::validation(
+        "PLATFORM.ROLE_NOT_ALLOWED",
+        "Nhân viên Kaori chỉ mời người quản lý đầu tiên, với quyền ở cả pháp nhân (vai MANAGER, không giới hạn chi nhánh hay phòng ban).",
+    )
 }
 
 /// Mời `who` vào pháp nhân `enterprise_id` của workspace `workspace_id`.
 ///
 /// - Email chưa có: tạo tài khoản chờ (`invited`), cấp quyền, phát lời mời.
-/// - Email đã có trong workspace: cấp thêm quyền. Tài khoản còn chờ thì chỉ
-///   phát lại lời mời khi `reissue` cho phép; nếu không, lời mời gốc giữ nguyên.
+/// - Email đã có trong workspace: theo [`Existing`].
 /// - Email thuộc workspace khác: từ chối, không nói thêm.
 pub async fn invite_into(
     conn: &mut PgConnection,
@@ -102,9 +120,13 @@ pub async fn invite_into(
     enterprise_id: Uuid,
     who: &InviteUser,
     by: Actor,
-    reissue: Reissue,
+    existing: Existing,
     request_id: Option<&str>,
 ) -> Result<Invited, Problem> {
+    let staff = existing == Existing::StaffFirstManager;
+    if staff && (who.role != Role::Manager || who.branch_id.is_some() || who.department_id.is_some()) {
+        return Err(role_not_allowed());
+    }
     let email = normalize_email(&who.email)?;
     let name = display_name(&who.display_name)?;
     let ent_ok: bool = sqlx::query_scalar(
@@ -154,15 +176,40 @@ pub async fn invite_into(
             ));
         }
     }
-    let existing: Option<(Uuid, Uuid, String)> =
+    // D21: khoá pháp nhân và các grant MANAGER (trước khi khoá `users`, theo
+    // thứ tự khoá chung), rồi kiểm chưa có người quản lý đang hoạt động.
+    let managers = if staff {
+        let m = managers::lock_managers(&mut *conn, enterprise_id)
+            .await?
+            .ok_or_else(|| Problem::not_found("ENTERPRISE.NOT_FOUND", "Không tìm thấy pháp nhân này."))?;
+        if m.any_active() {
+            return Err(first_manager_only());
+        }
+        Some(m)
+    } else {
+        None
+    };
+    let found: Option<(Uuid, Uuid, String)> =
         sqlx::query_as("SELECT id, workspace_id, status FROM users WHERE email = $1 FOR UPDATE")
             .bind(&email)
             .fetch_optional(&mut *conn)
             .await
             .map_err(map_error)?;
-    let (user_id, needs_invite) = match existing {
+    let (user_id, needs_invite) = match found {
         Some((_, ws, _)) if ws != workspace_id => return Err(email_unavailable()),
-        Some((id, _, status)) => (id, status == "invited" && reissue == Reissue::Allowed),
+        // D22: tài khoản đang hoạt động sẵn có chỉ được cấp quyền, không token.
+        Some((id, _, status)) if staff && status == "active" => (id, false),
+        // Tài khoản đang chờ: nhận lại token là chiếm tài khoản đó.
+        Some(_) if staff => return Err(first_manager_only()),
+        Some((id, _, status)) => {
+            if status == "invited" && pending_staff_invitation(&mut *conn, id).await? {
+                return Err(Problem::conflict(
+                    "ORG.PENDING_STAFF_INVITATION",
+                    "Người này đang chờ nhận lời mời của Kaori. Mời thêm sau khi họ đã nhận lời mời.",
+                ));
+            }
+            (id, false)
+        }
         None => {
             let id = Uuid::now_v7();
             let inserted = sqlx::query(
@@ -217,6 +264,9 @@ pub async fn invite_into(
     .await
     .map_err(map_error)?;
 
+    if let Some(m) = &managers {
+        managers::revoke_other_pending_first_managers(&mut *conn, m, enterprise_id, Some(user_id)).await?;
+    }
     let invitation = if needs_invite {
         Some(
             invitation::issue(
@@ -232,9 +282,15 @@ pub async fn invite_into(
     } else {
         None
     };
+    // D22 cấp quyền cho tài khoản sẵn có mà không mời: action riêng để dễ soát.
+    let action = if staff && !needs_invite {
+        "platform.first_manager_grant"
+    } else {
+        "org.user_invite"
+    };
     audit::record(
         conn,
-        &AuditEntry::new(by, "org.user_invite", Outcome::Success)
+        &AuditEntry::new(by, action, Outcome::Success)
             .workspace(Some(workspace_id))
             .enterprise(Some(enterprise_id))
             .target("user", user_id)
@@ -247,6 +303,17 @@ pub async fn invite_into(
         enterprise_id,
         invitation,
     })
+}
+
+/// Tài khoản có lời mời còn hạn do nhân viên Kaori phát.
+async fn pending_staff_invitation(conn: &mut PgConnection, user: Uuid) -> Result<bool, Problem> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM invitations WHERE subject_kind = 'user' AND subject_id = $1                           AND purpose = 'invite' AND created_by_kind = 'platform_admin'                           AND used_at IS NULL AND revoked_at IS NULL AND expires_at > now())",
+    )
+    .bind(user)
+    .fetch_one(conn)
+    .await
+    .map_err(map_error)
 }
 
 #[cfg(test)]

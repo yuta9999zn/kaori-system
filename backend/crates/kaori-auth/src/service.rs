@@ -1071,15 +1071,15 @@ impl AuthService {
         let token_hash = sha256_hex(token.trim().as_bytes());
         const OPEN: &str = "used_at IS NULL AND revoked_at IS NULL AND expires_at > now()";
         let mut tx = self.tx("auth.invitation_read").await?;
-        let found: Option<(Uuid, String, Uuid, String)> = sqlx::query_as(&format!(
-            "SELECT id, subject_kind, subject_id, purpose FROM invitations WHERE token_hash = $1 AND {OPEN}"
+        let found: Option<(Uuid, String, Uuid, String, String)> = sqlx::query_as(&format!(
+            "SELECT id, subject_kind, subject_id, purpose, created_by_kind FROM invitations WHERE token_hash = $1 AND {OPEN}"
         ))
         .bind(&token_hash)
         .fetch_optional(tx.conn())
         .await
         .map_err(map_error)?;
         tx.rollback().await?;
-        let (inv_id, kind, subject_id, purpose) = found.ok_or_else(invitation::invalid)?;
+        let (inv_id, kind, subject_id, purpose, created_by_kind) = found.ok_or_else(invitation::invalid)?;
         let kind = parse_kind(&kind)?;
         let seen = self
             .peek(kind, By::Id(subject_id), "")
@@ -1089,7 +1089,45 @@ impl AuthService {
         // Băm ngoài giao dịch, rồi khoá và kiểm lại lời mời.
         let new_hash = crate::password::hash(password).await?;
 
-        let mut tx = self.tx("auth.invitation_accept").await?;
+        // D21: lời mời người quản lý đầu tiên do nhân viên Kaori phát chỉ còn
+        // giá trị ở pháp nhân chưa có người quản lý đang hoạt động. Khoá các pháp
+        // nhân đó (id tăng dần) TRƯỚC dòng tài khoản, theo thứ tự khoá chung; tập
+        // pháp nhân đổi trong lúc chờ khoá thì làm lại (PLAN-B63 mục 3).
+        let staff_first_manager =
+            kind == SubjectKind::User && purpose == "invite" && created_by_kind == "platform_admin";
+        let mut attempt = 0;
+        let (mut tx, superseded) = loop {
+            let mut tx = self.tx("auth.invitation_accept").await?;
+            if !staff_first_manager {
+                break (tx, Vec::new());
+            }
+            let before = staff_manager_enterprises(tx.conn(), subject_id).await?;
+            let mut superseded = Vec::new();
+            for e in &before {
+                if let Some(m) = crate::managers::lock_managers(tx.conn(), *e).await? {
+                    if m.any_active() {
+                        superseded.push(*e);
+                    }
+                }
+            }
+            sqlx::query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE")
+                .bind(subject_id)
+                .execute(tx.conn())
+                .await
+                .map_err(map_error)?;
+            if staff_manager_enterprises(tx.conn(), subject_id).await? == before {
+                break (tx, superseded);
+            }
+            tx.rollback().await?;
+            attempt += 1;
+            if attempt >= 3 {
+                return Err(Problem::unavailable(
+                    "DB.RETRY",
+                    "Thao tác bị xung đột với thao tác khác. Vui lòng thử lại.",
+                )
+                .with_retry_after(1));
+            }
+        };
         // Thứ tự khoá như mọi chỗ khác: dòng tài khoản trước, dòng lời mời sau.
         let s = fetch_subject(tx.conn(), kind, By::Id(subject_id), "", true)
             .await?
@@ -1117,6 +1155,35 @@ impl AuthService {
                 "AUTH.WORKSPACE_INACTIVE",
                 "Doanh nghiệp này đang tạm ngừng. Liên hệ người quản lý của doanh nghiệp.",
             ));
+        }
+        if !superseded.is_empty() {
+            for e in &superseded {
+                crate::managers::revoke_grant_and_orphan_invitation(tx.conn(), s.id, *e).await?;
+            }
+            let left: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM user_enterprise_grants WHERE user_id = $1 AND revoked_at IS NULL)",
+            )
+            .bind(s.id)
+            .fetch_one(tx.conn())
+            .await
+            .map_err(map_error)?;
+            if !left {
+                // Ghi lần thu hồi rồi mới trả lỗi: trả lỗi trong giao dịch sẽ huỷ nó.
+                audit::record(
+                    tx.conn(),
+                    &AuditEntry::new(actor(kind, s.id), "auth.invitation_accept", Outcome::Denied)
+                        .workspace(s.workspace_id)
+                        .target("invitation", inv_id)
+                        .request(client.request_id.as_deref())
+                        .details(json!({ "reason": "superseded" })),
+                )
+                .await?;
+                tx.commit().await?;
+                return Err(Problem::conflict(
+                    "AUTH.INVITATION_SUPERSEDED",
+                    "Doanh nghiệp đã có người quản lý nên lời mời này không còn hiệu lực. Liên hệ người quản lý của doanh nghiệp.",
+                ));
+            }
         }
         if kind == SubjectKind::User && !reset {
             let grants = Self::grants(tx.conn(), s.id, s.workspace_id).await?;
@@ -1530,6 +1597,20 @@ async fn pending_policies(
     .await
     .map_err(map_error)?;
     Ok(rows.into_iter().map(PolicyRow::into_version).collect())
+}
+
+/// Pháp nhân có grant MANAGER do nhân viên Kaori cấp cho tài khoản, id tăng dần.
+async fn staff_manager_enterprises(conn: &mut PgConnection, user: Uuid) -> Result<Vec<Uuid>, Problem> {
+    sqlx::query_scalar(
+        "SELECT DISTINCT g.enterprise_id FROM user_enterprise_grants g \
+          WHERE g.user_id = $1 AND g.role = 'MANAGER' AND g.revoked_at IS NULL \
+            AND EXISTS (SELECT 1 FROM platform_admins a WHERE a.id = g.granted_by) \
+          ORDER BY g.enterprise_id",
+    )
+    .bind(user)
+    .fetch_all(conn)
+    .await
+    .map_err(map_error)
 }
 
 async fn revoke_family(conn: &mut PgConnection, family: Uuid, reason: &str) -> Result<(), Problem> {

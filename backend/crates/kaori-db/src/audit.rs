@@ -4,11 +4,84 @@
 //! với thay đổi được ghi nhận: thay đổi lưu thì dòng nhật ký lưu, thay đổi bị
 //! huỷ thì dòng nhật ký cũng không còn, không có nửa nọ nửa kia.
 
+use std::collections::BTreeSet;
+use std::sync::{LazyLock, RwLock};
+
 use kaori_core::Problem;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::map_error;
+
+/// Khoá cấp đầu được phép trong `details` (BASE 12.6 D, B6-SEC-22).
+///
+/// `details` là dữ liệu kiểm toán mà khách và nhân viên Kaori đọc lại; chỉ
+/// những khoá đã liệt kê mới được ghi, để không ai vô tình đưa email, số điện
+/// thoại hay chuỗi tìm kiếm vào nhật ký (K-5). Thêm khoá mới thì thêm vào đây
+/// (nền) hoặc khai ở `Module::audit_detail_keys` (module).
+pub const CORE_DETAIL_KEYS: &[&str] = &[
+    "attempt",
+    "changed",
+    "country_code",
+    "document",
+    "fields",
+    "from",
+    "job_id",
+    "kind",
+    "language",
+    "locked",
+    "mfa",
+    "new_invitation",
+    "parent",
+    "purpose",
+    "reason",
+    "requires_reconsent",
+    "role",
+    "subject_id",
+    "subject_kind",
+    "tenant_id",
+    "version",
+    "versions",
+    "wanted",
+    "workspaces",
+];
+
+static MODULE_DETAIL_KEYS: LazyLock<RwLock<BTreeSet<&'static str>>> = LazyLock::new(|| RwLock::new(BTreeSet::new()));
+
+/// Thêm khoá `details` của một module vào danh sách được phép. Gọi khi dựng
+/// sổ đăng ký module; gọi nhiều lần (nhiều sổ trong cùng tiến trình kiểm thử)
+/// thì cộng dồn.
+pub fn register_detail_keys(keys: &[&'static str]) {
+    if keys.is_empty() {
+        return;
+    }
+    let mut set = MODULE_DETAIL_KEYS
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    set.extend(keys.iter().copied());
+}
+
+fn detail_key_allowed(key: &str) -> bool {
+    CORE_DETAIL_KEYS.contains(&key)
+        || MODULE_DETAIL_KEYS
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .contains(key)
+}
+
+/// `details` phải là đối tượng JSON chỉ có khoá được phép. Sai là lỗi lập
+/// trình: trả lỗi nội bộ, tên khoá chỉ nằm trong log.
+fn check_details(details: &serde_json::Value) -> Result<(), Problem> {
+    let Some(obj) = details.as_object() else {
+        return Err(Problem::internal_msg("audit details phải là đối tượng JSON"));
+    };
+    match obj.keys().find(|k| !detail_key_allowed(k)) {
+        Some(k) => Err(Problem::internal_msg(format!(
+            "khoá `{k}` không có trong danh sách khoá kiểm toán được phép (audit::CORE_DETAIL_KEYS hoặc Module::audit_detail_keys)"
+        ))),
+        None => Ok(()),
+    }
+}
 
 /// Ai thực hiện.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,6 +160,7 @@ impl<'a> AuditEntry<'a> {
 
 /// Ghi một dòng trên giao dịch đang mở (`TenantTx::conn()` hoặc `AdminTx::conn()`).
 pub async fn record(conn: &mut PgConnection, e: &AuditEntry<'_>) -> Result<(), Problem> {
+    check_details(&e.details)?;
     let (kind, actor_id) = match e.actor {
         Actor::User(id) => ("user", Some(id)),
         Actor::PlatformAdmin(id) => ("platform_admin", Some(id)),
@@ -117,4 +191,27 @@ pub async fn record(conn: &mut PgConnection, e: &AuditEntry<'_>) -> Result<(), P
     .await
     .map_err(map_error)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod detail_key_tests {
+    use super::*;
+
+    #[test]
+    fn only_listed_keys_may_be_recorded() {
+        assert!(check_details(&serde_json::json!({ "role": "MANAGER", "reason": "x" })).is_ok());
+        assert!(check_details(&serde_json::json!({})).is_ok());
+        let err = check_details(&serde_json::json!({ "email": "a@b.vn" })).err();
+        assert_eq!(err.map(|p| p.code.clone()).as_deref(), Some("INTERNAL.UNEXPECTED"));
+        assert!(check_details(&serde_json::json!(["role"])).is_err());
+        assert!(check_details(&serde_json::Value::Null).is_err());
+    }
+
+    #[test]
+    fn module_keys_accumulate_across_registrations() {
+        assert!(check_details(&serde_json::json!({ "zz_test_a": 1 })).is_err());
+        register_detail_keys(&["zz_test_a"]);
+        register_detail_keys(&["zz_test_b"]);
+        assert!(check_details(&serde_json::json!({ "zz_test_a": 1, "zz_test_b": 2 })).is_ok());
+    }
 }

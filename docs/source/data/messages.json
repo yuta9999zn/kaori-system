@@ -1135,9 +1135,9 @@
   {
     "code": "BIZ-ERR13",
     "type": "User",
-    "message": "Mỗi công ty phải còn ít nhất một người quản lý đang hoạt động. Hãy mời người quản lý khác và chờ họ nhận lời mời trước.",
-    "message_en": "Each company must keep at least one active manager. Invite another manager and wait until they accept first.",
-    "description": "Bảo vệ người quản lý cuối cùng: thu hồi quyền của MANAGER cuối cùng có tài khoản đang hoạt động của pháp nhân. Người quản lý đã mời mà chưa nhận lời mời không được tính (RULE-ORG-01).",
+    "message": "Mỗi công ty phải còn ít nhất một người quản lý có quyền ở cả công ty. Hãy mời người quản lý khác (không giới hạn chi nhánh) và chờ họ nhận lời mời trước.",
+    "message_en": "Each company must keep at least one active manager with company-wide access. Invite another manager (not limited to a branch) and wait until they accept first.",
+    "description": "Bảo vệ người quản lý cuối cùng: thu hồi quyền của người quản lý đầy đủ (không giới hạn chi nhánh hay phòng ban) cuối cùng có tài khoản đang hoạt động. Người quản lý còn chờ nhận lời mời, và người quản lý bị giới hạn chi nhánh, không được tính vì họ không quản được người dùng (PLAN-B63 mục 2).",
     "action": "Dialog: mời một người quản lý khác, chờ họ nhận lời mời rồi thử lại.",
     "backend_code": "ORG.LAST_MANAGER",
     "http_status": "409",
@@ -1692,5 +1692,71 @@
     "backend_code": "",
     "http_status": "",
     "source": "docs/specs/MESSAGE_DEFINITIONS.md"
+  },
+  {
+    "code": "BIZ-ERR27",
+    "type": "User",
+    "message": "Nhân viên Kaori chỉ mời người quản lý đầu tiên của công ty, với quyền ở cả công ty.",
+    "message_en": "Kaori staff can only invite a company's first manager, with company-wide access.",
+    "description": "D21: lời mời của nhân viên Kaori phải có vai MANAGER (thân request không có chi nhánh hay phòng ban). Chỉ nhân viên Kaori thấy.",
+    "action": "Inline: chọn vai người quản lý. Người dùng khác do người quản lý của công ty mời.",
+    "backend_code": "PLATFORM.ROLE_NOT_ALLOWED",
+    "http_status": "422",
+    "source": "backend/crates/kaori-admin/src/invite.rs"
+  },
+  {
+    "code": "BIZ-ERR28",
+    "type": "User",
+    "message": "Công ty đã có người quản lý, hoặc email này đang chờ một lời mời khác. Người quản lý của công ty sẽ mời thêm người.",
+    "message_en": "This company already has a manager, or this email is waiting for another invitation. The company's manager invites further people.",
+    "description": "D21: pháp nhân đã có người quản lý đang hoạt động (kể cả quản lý chi nhánh); hoặc email thuộc tài khoản đang chờ, bị vô hiệu hoá hay đã rút đồng ý; hoặc phát lại lời mời cho tài khoản không còn là người quản lý đầu tiên thuần. Chỉ nhân viên Kaori thấy.",
+    "action": "Dialog: liên hệ người quản lý của công ty.",
+    "backend_code": "PLATFORM.FIRST_MANAGER_ONLY",
+    "http_status": "409",
+    "source": "backend/crates/kaori-admin/src/invite.rs"
+  },
+  {
+    "code": "BIZ-ERR29",
+    "type": "User",
+    "message": "Công ty đã có người quản lý nên lời mời này không còn hiệu lực. Hãy liên hệ người quản lý của công ty.",
+    "message_en": "This company already has a manager, so this invitation is no longer valid. Please contact the company's manager.",
+    "description": "D21: lời mời người quản lý đầu tiên do Kaori phát được nhận sau khi pháp nhân đã có người quản lý đang hoạt động. Quyền quản lý ở pháp nhân đó và lời mời bị thu hồi.",
+    "action": "Dialog: liên hệ người quản lý của công ty.",
+    "backend_code": "AUTH.INVITATION_SUPERSEDED",
+    "http_status": "409",
+    "source": "backend/crates/kaori-auth/src/service.rs"
+  },
+  {
+    "code": "BIZ-ERR30",
+    "type": "User",
+    "message": "Người này đang chờ nhận lời mời của Kaori. Hãy mời thêm sau khi họ đã nhận lời mời.",
+    "message_en": "This person is waiting to accept an invitation from Kaori. Invite them again after they have accepted.",
+    "description": "D26: người quản lý doanh nghiệp cấp thêm quyền hay phát lại lời mời cho tài khoản còn lời mời chưa dùng của nhân viên Kaori (kể cả đã hết hạn): từ chối, để token do nhân viên cầm không mở được quyền do khách cấp (PLAN-B63 mục 3).",
+    "action": "Dialog: chờ người này nhận lời mời rồi mời lại.",
+    "backend_code": "ORG.PENDING_STAFF_INVITATION",
+    "http_status": "409",
+    "source": "backend/crates/kaori-admin/src/invite.rs"
+  },
+  {
+    "code": "BIZ-ERR31",
+    "type": "User",
+    "message": "Người này có quyền ở công ty ngoài phạm vi quản lý của bạn. Người quản lý có quyền ở mọi công ty đó mới làm được việc này.",
+    "message_en": "This person has access in a company outside your management scope. Only a manager of every such company can do this.",
+    "description": "D26: tài khoản đang chờ có quyền ở pháp nhân ngoài các pháp nhân người gọi quản lý đầy đủ; cấp thêm quyền hay phát lại lời mời bị từ chối vì token sẽ mở cả các quyền đó.",
+    "action": "Dialog: nhờ người quản lý có quyền ở mọi công ty của người này.",
+    "backend_code": "ORG.OUTSIDE_SCOPE",
+    "http_status": "403",
+    "source": "backend/crates/kaori-admin/src/invite.rs"
+  },
+  {
+    "code": "BIZ-ERR32",
+    "type": "User",
+    "message": "Người này đang chờ một lời mời do người khác gửi. Hãy phát lại lời mời trước, rồi cấp thêm quyền.",
+    "message_en": "This person is waiting for an invitation someone else sent. Resend the invitation first, then add access.",
+    "description": "D26: cấp thêm quyền cho tài khoản đang chờ khi lời mời đang mở do người khác phát; người cầm token phải luôn là người cấp quyền.",
+    "action": "Dialog: bấm phát lại lời mời, rồi cấp thêm quyền.",
+    "backend_code": "ORG.PENDING_FOREIGN_INVITATION",
+    "http_status": "409",
+    "source": "backend/crates/kaori-admin/src/invite.rs"
   }
 ]

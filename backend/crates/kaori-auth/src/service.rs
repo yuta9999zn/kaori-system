@@ -953,7 +953,8 @@ impl AuthService {
         let mut locked: Vec<Uuid> = Vec::new();
         for _ in 0..2 {
             locked = sqlx::query_scalar(
-                "SELECT id FROM auth_sessions WHERE family_id = $1 AND subject_kind = $2 AND subject_id = $3                    AND revoked_at IS NULL AND expires_at > now() FOR UPDATE",
+                "SELECT id FROM auth_sessions WHERE family_id = $1 AND subject_kind = $2 AND subject_id = $3 \
+                  AND revoked_at IS NULL AND expires_at > now() FOR UPDATE",
             )
             .bind(id.session_id)
             // Phiên phải là của chính chủ thể: `Identity` dựng được từ mọi crate,
@@ -1071,15 +1072,15 @@ impl AuthService {
         let token_hash = sha256_hex(token.trim().as_bytes());
         const OPEN: &str = "used_at IS NULL AND revoked_at IS NULL AND expires_at > now()";
         let mut tx = self.tx("auth.invitation_read").await?;
-        let found: Option<(Uuid, String, Uuid, String)> = sqlx::query_as(&format!(
-            "SELECT id, subject_kind, subject_id, purpose FROM invitations WHERE token_hash = $1 AND {OPEN}"
+        let found: Option<(Uuid, String, Uuid, String, String)> = sqlx::query_as(&format!(
+            "SELECT id, subject_kind, subject_id, purpose, created_by_kind FROM invitations WHERE token_hash = $1 AND {OPEN}"
         ))
         .bind(&token_hash)
         .fetch_optional(tx.conn())
         .await
         .map_err(map_error)?;
         tx.rollback().await?;
-        let (inv_id, kind, subject_id, purpose) = found.ok_or_else(invitation::invalid)?;
+        let (inv_id, kind, subject_id, purpose, created_by_kind) = found.ok_or_else(invitation::invalid)?;
         let kind = parse_kind(&kind)?;
         let seen = self
             .peek(kind, By::Id(subject_id), "")
@@ -1089,7 +1090,30 @@ impl AuthService {
         // Băm ngoài giao dịch, rồi khoá và kiểm lại lời mời.
         let new_hash = crate::password::hash(password).await?;
 
-        let mut tx = self.tx("auth.invitation_accept").await?;
+        // D21: lời mời người quản lý đầu tiên do nhân viên Kaori phát chỉ còn
+        // giá trị ở pháp nhân chưa có người quản lý đang hoạt động. Khoá các pháp
+        // nhân đó (id tăng dần) TRƯỚC dòng tài khoản, theo thứ tự khoá chung; tập
+        // pháp nhân đổi trong lúc chờ khoá thì làm lại (PLAN-B63 mục 3).
+        let staff_first_manager =
+            kind == SubjectKind::User && purpose == "invite" && created_by_kind == "platform_admin";
+        let mut attempt = 0;
+        let (mut tx, superseded) = loop {
+            let mut tx = self.tx("auth.invitation_accept").await?;
+            if !staff_first_manager {
+                break (tx, Vec::new());
+            }
+            if let Some(locked) =
+                crate::managers::lock_for_user(tx.conn(), subject_id, crate::managers::UserGrants::StaffManager).await?
+            {
+                let superseded: Vec<Uuid> = locked.iter().filter(|(_, m)| m.any_active()).map(|(e, _)| *e).collect();
+                break (tx, superseded);
+            }
+            tx.rollback().await?;
+            attempt += 1;
+            if attempt >= 3 {
+                return Err(kaori_db::retry_conflict());
+            }
+        };
         // Thứ tự khoá như mọi chỗ khác: dòng tài khoản trước, dòng lời mời sau.
         let s = fetch_subject(tx.conn(), kind, By::Id(subject_id), "", true)
             .await?
@@ -1117,6 +1141,41 @@ impl AuthService {
                 "AUTH.WORKSPACE_INACTIVE",
                 "Doanh nghiệp này đang tạm ngừng. Liên hệ người quản lý của doanh nghiệp.",
             ));
+        }
+        if !superseded.is_empty() {
+            let mut grants_left = true;
+            for e in &superseded {
+                grants_left = crate::managers::revoke_manager_grant(tx.conn(), s.id, *e)
+                    .await?
+                    .grants_left;
+                // K-6, D20: một dòng cho mỗi pháp nhân, để quản lý ở đó đọc được.
+                audit::record(
+                    tx.conn(),
+                    &AuditEntry::new(actor(kind, s.id), "auth.invitation_superseded", Outcome::Success)
+                        .workspace(s.workspace_id)
+                        .enterprise(Some(*e))
+                        .target("invitation", inv_id)
+                        .request(client.request_id.as_deref()),
+                )
+                .await?;
+            }
+            if !grants_left {
+                // Ghi lần thu hồi rồi mới trả lỗi: trả lỗi trong giao dịch sẽ huỷ nó.
+                audit::record(
+                    tx.conn(),
+                    &AuditEntry::new(actor(kind, s.id), "auth.invitation_accept", Outcome::Denied)
+                        .workspace(s.workspace_id)
+                        .target("invitation", inv_id)
+                        .request(client.request_id.as_deref())
+                        .details(json!({ "reason": "superseded" })),
+                )
+                .await?;
+                tx.commit().await?;
+                return Err(Problem::conflict(
+                    "AUTH.INVITATION_SUPERSEDED",
+                    "Doanh nghiệp đã có người quản lý nên lời mời này không còn hiệu lực. Liên hệ người quản lý của doanh nghiệp.",
+                ));
+            }
         }
         if kind == SubjectKind::User && !reset {
             let grants = Self::grants(tx.conn(), s.id, s.workspace_id).await?;
@@ -1392,6 +1451,7 @@ pub(crate) async fn record_consent(
     ids.sort();
     ids.dedup();
     let mut recorded = Vec::with_capacity(ids.len());
+    let mut documents = Vec::with_capacity(ids.len());
     for vid in &ids {
         let row: Option<(Uuid, String, String, String, bool)> = sqlx::query_as(
             "SELECT v.document_id, d.code, d.audience, v.language, \
@@ -1443,7 +1503,8 @@ pub(crate) async fn record_consent(
         .execute(&mut *conn)
         .await
         .map_err(map_error)?;
-        recorded.push(json!({ "document": code, "version_id": vid }));
+        recorded.push(vid);
+        documents.push(code);
     }
     let missing: i64 = sqlx::query_scalar("SELECT count(*) FROM kaori_policy_pending($1, $2)")
         .bind(who.kind.as_str())
@@ -1463,7 +1524,7 @@ pub(crate) async fn record_consent(
             .workspace(who.workspace_id)
             .enterprise(who.enterprise_id)
             .request(client.request_id.as_deref())
-            .details(json!({ "versions": recorded })),
+            .details(json!({ "versions": recorded, "documents": documents })),
     )
     .await?;
     Ok(())

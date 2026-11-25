@@ -702,7 +702,21 @@ async fn setup_org(f: &Fixture) -> Org {
 }
 
 impl Org {
-    /// Nhân viên Kaori mời một người vào pháp nhân; trả (user_id, token).
+    /// Người quản lý Lan (công ty mẹ P) mời một người vào P; trả (user_id, token).
+    /// Sau người quản lý đầu tiên, mọi lời mời do doanh nghiệp làm (D21).
+    async fn org_invite(&self, f: &Fixture, email: &str, role: &str) -> (String, String) {
+        let (s, v) = f
+            .post(
+                "/api/v1/org/invitations",
+                Some(&self.lan),
+                json!({ "email": email, "display_name": email, "role": role }),
+            )
+            .await;
+        assert_eq!(s, StatusCode::CREATED, "{v}");
+        (str_of(&v["user_id"]), str_of(&v["invitation"]["token"]))
+    }
+
+    /// Nhân viên Kaori mời người quản lý đầu tiên của một pháp nhân; trả (user_id, token).
     async fn invite(&self, f: &Fixture, email: &str, role: &str, ent: &str) -> (String, String) {
         let (s, v) = f
             .post(
@@ -718,12 +732,28 @@ impl Org {
 
 #[tokio::test]
 #[ignore = "cần Postgres"]
-async fn k12_an_org_manager_cannot_take_over_a_pending_invitation_outside_their_scope() {
+async fn k12_an_org_manager_cannot_add_grants_to_an_account_waiting_for_a_kaori_invitation() {
     let f = fixture().await;
     let o = setup_org(&f).await;
-    // Kenji được mời làm MANAGER công ty con JP, chưa nhận lời mời.
+    // Kenji được Kaori mời làm người quản lý đầu tiên của JP, chưa nhận lời mời.
     let (_, kenji_token) = o.invite(&f, "kenji@con.jp", "MANAGER", &o.jp).await;
-    // Lan (chỉ quản lý P) mời cùng email vào P: được cấp quyền ở P nhưng KHÔNG nhận token.
+    // Lan (quản lý P) cấp thêm quyền cho cùng email: bị từ chối. Nếu cho, token do
+    // nhân viên Kaori cầm sẽ mở luôn quyền ở P, nơi đã có người quản lý (D21).
+    let (s, v) = f
+        .post(
+            "/api/v1/org/invitations",
+            Some(&o.lan),
+            json!({ "email": "kenji@con.jp", "display_name": "Kenji", "role": "VIEWER" }),
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "ORG.PENDING_STAFF_INVITATION"),
+        "{v}"
+    );
+    assert!(!v.to_string().contains("token"), "{v}");
+    // Kenji nhận lời mời với đúng một quyền; sau đó Lan cấp thêm được, không có token.
+    let (kenji, _) = f.accept(&kenji_token, &o.pw, &o.policies).await;
     let (s, v) = f
         .post(
             "/api/v1/org/invitations",
@@ -732,18 +762,10 @@ async fn k12_an_org_manager_cannot_take_over_a_pending_invitation_outside_their_
         )
         .await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
-    assert!(
-        v["invitation"].is_null(),
-        "quản lý không bao giờ nhận token của tài khoản đang chờ: {v}"
-    );
-    // Lời mời gốc của Kenji vẫn dùng được, và Kenji có đủ hai quyền.
-    let (kenji, _) = f.accept(&kenji_token, &o.pw, &o.policies).await;
-    let (_, me) = f.get("/api/v1/auth/me", &kenji).await;
-    let roles: Vec<String> = me["grants"]
-        .as_array()
-        .map(|g| g.iter().map(|x| str_of(&x["role"])).collect())
-        .unwrap_or_default();
-    assert_eq!(roles.len(), 2, "{me}");
+    assert!(v["invitation"].is_null(), "quản lý không bao giờ nhận token: {v}");
+    // Quyền đổi: token cũ phải làm mới (phiên bản quyền tăng).
+    let (s, v) = f.get("/api/v1/auth/me", &kenji).await;
+    assert_eq!((s, code(&v)), (StatusCode::UNAUTHORIZED, "AUTH.TOKEN_STALE"), "{v}");
     f.drop_schema().await;
 }
 
@@ -752,7 +774,7 @@ async fn k12_an_org_manager_cannot_take_over_a_pending_invitation_outside_their_
 async fn an_expired_invitation_is_resent_and_the_old_token_stops_working() {
     let f = fixture().await;
     let o = setup_org(&f).await;
-    let (user, old) = o.invite(&f, "cham@me.vn", "OPERATOR", &o.p).await;
+    let (user, old) = o.invite(&f, "cham@con.jp", "MANAGER", &o.jp).await;
     let mut tx = ok(f.db.admin(&f.grant, "test.expire").await);
     ok(
         sqlx::query("UPDATE invitations SET expires_at = now() - interval '1 minute' WHERE subject_id = $1::uuid")
@@ -809,7 +831,7 @@ async fn an_expired_invitation_is_resent_and_the_old_token_stops_working() {
 async fn accepting_after_access_was_revoked_changes_nothing_and_the_invitation_survives() {
     let f = fixture().await;
     let o = setup_org(&f).await;
-    let (user, token) = o.invite(&f, "tre@me.vn", "VIEWER", &o.p).await;
+    let (user, token) = o.org_invite(&f, "tre@me.vn", "VIEWER").await;
     let (s, _) = f
         .call(
             Method::DELETE,
@@ -893,9 +915,9 @@ async fn a_branch_limited_manager_cannot_manage_users() {
     let hn = str_of(&v["id"]);
     let (s, v) = f
         .post(
-            &format!("/api/v1/platform/workspaces/{}/invitations", o.ws),
-            Some(&o.root),
-            json!({ "email": "hn@me.vn", "display_name": "Quản lý HN", "role": "MANAGER", "enterprise_id": o.p, "branch_id": hn }),
+            "/api/v1/org/invitations",
+            Some(&o.lan),
+            json!({ "email": "hn@me.vn", "display_name": "Quản lý HN", "role": "MANAGER", "branch_id": hn }),
         )
         .await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
@@ -977,7 +999,7 @@ async fn d9_an_unassigned_admin_cannot_touch_the_workspace_and_token_responses_a
         ),
         (
             format!("/api/v1/platform/workspaces/{}/invitations", o.ws),
-            json!({ "email": "z@me.vn", "display_name": "Z", "role": "VIEWER", "enterprise_id": o.p }),
+            json!({ "email": "z@me.vn", "display_name": "Z", "role": "MANAGER", "enterprise_id": o.jp }),
         ),
         (
             format!("/api/v1/platform/users/{}/password-reset", o.lan_id),
@@ -998,7 +1020,7 @@ async fn d9_an_unassigned_admin_cannot_touch_the_workspace_and_token_responses_a
             .header("idempotency-key", Uuid::now_v7().to_string())
             .header(header::CONTENT_TYPE, "application/json")
             .body(Body::from(
-                json!({ "email": "moi@me.vn", "display_name": "Mới", "role": "VIEWER", "enterprise_id": o.p })
+                json!({ "email": "moi@me.vn", "display_name": "Mới", "role": "MANAGER", "enterprise_id": o.jp })
                     .to_string(),
             ))))
         .await);
@@ -1111,7 +1133,7 @@ async fn k13_a_failed_request_is_not_stored_and_secrets_are_never_replayed() {
     assert_eq!(n, 0, "kết quả thất bại không được lưu");
 
     // Lời mời chứa token: gửi lại không trả token lần hai.
-    let invite = json!({ "email": "bimat@me.vn", "display_name": "Bí mật", "role": "VIEWER", "enterprise_id": o.p });
+    let invite = json!({ "email": "bimat@me.vn", "display_name": "Bí mật", "role": "MANAGER", "enterprise_id": o.jp });
     let ipath = format!("/api/v1/platform/workspaces/{}/invitations", o.ws);
     let (s1, v1, _) = f
         .raw(
@@ -1803,7 +1825,7 @@ async fn k6_concurrent_queue_actions_do_not_exhaust_the_admin_pool() {
 async fn the_permission_catalog_lists_core_and_module_permissions_with_what_the_caller_holds() {
     let f = fixture().await;
     let o = setup_org(&f).await;
-    let (_, viewer_token) = o.invite(&f, "xem@me.vn", "VIEWER", &o.p).await;
+    let (_, viewer_token) = o.org_invite(&f, "xem@me.vn", "VIEWER").await;
     let (viewer, _) = f.accept(&viewer_token, &o.pw, &o.policies).await;
     let granted = |v: &Value, code: &str| {
         v.as_array()
@@ -1829,5 +1851,773 @@ async fn the_permission_catalog_lists_core_and_module_permissions_with_what_the_
         .post("/api/v1/sample/items", Some(&viewer), json!({ "name": "Không được" }))
         .await;
     assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "AUTH.PERMISSION_DENIED"));
+    f.drop_schema().await;
+}
+
+// ---------------------------------------------------------------- B6.3a: người quản lý đầu tiên (D21, D22)
+
+impl Fixture {
+    /// Chạy một câu lệnh trên giao dịch quản trị (dựng trạng thái mà API không cho dựng, để thử chỗ chặn).
+    async fn exec(&self, sql: &str) {
+        let mut tx = ok(self.db.admin(&self.grant, "test.exec").await);
+        ok(sqlx::query(sql).execute(tx.conn()).await);
+        ok(tx.commit().await);
+    }
+}
+
+/// Cấp thẳng cho `user` quyền MANAGER đầy đủ ở `ent`, do SUPER_ADMIN gốc cấp.
+fn grant_sql(user: &str, ent: &str) -> String {
+    format!(
+        "INSERT INTO user_enterprise_grants (id, user_id, enterprise_id, role, granted_by) \
+         VALUES (gen_random_uuid(), '{user}', '{ent}', 'MANAGER', (SELECT id FROM platform_admins WHERE email = 'root@kaori.vn'))"
+    )
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn b6_sec_19_staff_invite_only_a_whole_enterprise_first_manager() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let ipath = format!("/api/v1/platform/workspaces/{}/invitations", o.ws);
+    // Vai khác MANAGER, hoặc kèm chi nhánh: không được.
+    let (s, v) = f
+        .post(
+            &ipath,
+            Some(&o.root),
+            json!({ "email": "v@con.jp", "display_name": "V", "role": "VIEWER", "enterprise_id": o.jp }),
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::UNPROCESSABLE_ENTITY, "PLATFORM.ROLE_NOT_ALLOWED")
+    );
+    let (s, _) = f
+        .post(
+            &ipath,
+            Some(&o.root),
+            json!({ "email": "v@con.jp", "display_name": "V", "role": "MANAGER", "enterprise_id": o.jp, "branch_id": o.jp }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "thân không còn trường chi nhánh");
+    // P đã có Lan: nhân viên không mời thêm người quản lý.
+    let (s, v) = f
+        .post(
+            &ipath,
+            Some(&o.root),
+            json!({ "email": "m2@me.vn", "display_name": "M2", "role": "MANAGER", "enterprise_id": o.p }),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "PLATFORM.FIRST_MANAGER_ONLY"));
+    // Kể cả khi người quản lý duy nhất bị giới hạn chi nhánh (D21 tính mọi người quản lý đang hoạt động).
+    let (_, b) = f
+        .post(
+            &format!("/api/v1/platform/enterprises/{}/branches", o.p),
+            Some(&o.root),
+            json!({ "code": "HN", "name": "Hà Nội" }),
+        )
+        .await;
+    f.exec(&format!(
+        "UPDATE user_enterprise_grants SET branch_id = '{}' WHERE user_id = '{}' AND enterprise_id = '{}'",
+        str_of(&b["id"]),
+        o.lan_id,
+        o.p
+    ))
+    .await;
+    let (s, v) = f
+        .post(
+            &ipath,
+            Some(&o.root),
+            json!({ "email": "m3@me.vn", "display_name": "M3", "role": "MANAGER", "enterprise_id": o.p }),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "PLATFORM.FIRST_MANAGER_ONLY"));
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d21_a_second_first_manager_invitation_replaces_the_first() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (first, first_token) = o.invite(&f, "go-nham@con.jp", "MANAGER", &o.jp).await;
+    let (_, second_token) = o.invite(&f, "dung@con.jp", "MANAGER", &o.jp).await;
+    assert_eq!(
+        f.count(&format!(
+            "SELECT count(*) FROM user_enterprise_grants WHERE user_id = '{first}' AND revoked_at IS NULL"
+        ))
+        .await,
+        0,
+        "grant của lời mời đầu bị thu hồi"
+    );
+    assert_eq!(
+        f.count("SELECT count(*) FROM audit_log WHERE action = 'platform.first_manager_superseded'")
+            .await,
+        1,
+        "lần thay lời mời để lại dấu vết"
+    );
+    let (s, v) = f
+        .post(
+            "/api/v1/auth/invitations/accept",
+            None,
+            json!({ "token": first_token, "password": o.pw }),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::NOT_FOUND, "AUTH.INVITATION_INVALID"));
+    f.accept(&second_token, &o.pw, &o.policies).await;
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d21_a_staff_invitation_accepted_after_the_company_got_a_manager_is_refused() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (kenji, token) = o.invite(&f, "kenji@con.jp", "MANAGER", &o.jp).await;
+    // JP có người quản lý đang hoạt động bằng đường khác (dựng thẳng: Lan).
+    f.exec(&grant_sql(&o.lan_id, &o.jp)).await;
+    // Phát lại cũng không được.
+    let (s, v) = f
+        .post(
+            &format!("/api/v1/platform/users/{kenji}/invitation"),
+            Some(&o.root),
+            Value::Null,
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "PLATFORM.FIRST_MANAGER_ONLY"));
+    let (s, v) = f
+        .post(
+            "/api/v1/auth/invitations/accept",
+            None,
+            json!({ "token": token, "password": o.pw, "accepted_policy_versions": o.policies }),
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "AUTH.INVITATION_SUPERSEDED"),
+        "{v}"
+    );
+    // Lần thu hồi được lưu dù request trả lỗi; tài khoản không bị kích hoạt.
+    for (sql, want) in [
+        (
+            format!("SELECT count(*) FROM user_enterprise_grants WHERE user_id = '{kenji}' AND revoked_at IS NULL"),
+            0,
+        ),
+        (
+            format!("SELECT count(*) FROM invitations WHERE subject_id = '{kenji}' AND revoked_at IS NOT NULL"),
+            1,
+        ),
+        (
+            format!("SELECT count(*) FROM users WHERE id = '{kenji}' AND status = 'invited'"),
+            1,
+        ),
+        (
+            format!(
+                "SELECT count(*) FROM audit_log WHERE action = 'auth.invitation_superseded' AND enterprise_id = '{}'",
+                o.jp
+            ),
+            1,
+        ),
+        (
+            "SELECT count(*) FROM audit_log WHERE action = 'auth.invitation_accept' AND outcome = 'denied'".to_string(),
+            1,
+        ),
+    ] {
+        assert_eq!(f.count(&sql).await, want, "{sql}");
+    }
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d21_accepting_keeps_only_grants_where_the_company_has_no_manager_yet() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (_, v) = f
+        .post(
+            &format!("/api/v1/platform/workspaces/{}/enterprises", o.ws),
+            Some(&o.root),
+            json!({ "legal_name": "Con Hàn", "country_code": "KR", "base_currency": "KRW", "parent_enterprise_id": o.p }),
+        )
+        .await;
+    let kr = str_of(&v["id"]);
+    let (kenji, token) = o.invite(&f, "kenji@con.jp", "MANAGER", &o.jp).await;
+    f.exec(&grant_sql(&kenji, &kr)).await;
+    f.exec(&grant_sql(&o.lan_id, &o.jp)).await;
+    f.accept(&token, &o.pw, &o.policies).await;
+    assert_eq!(
+        f.count(&format!(
+            "SELECT count(*) FROM user_enterprise_grants WHERE user_id = '{kenji}' AND enterprise_id = '{}' AND revoked_at IS NOT NULL",
+            o.jp
+        ))
+        .await,
+        1,
+        "grant ở JP (đã có quản lý) bị thu hồi"
+    );
+    assert_eq!(
+        f.count(&format!(
+            "SELECT count(*) FROM user_enterprise_grants WHERE user_id = '{kenji}' AND enterprise_id = '{kr}' AND revoked_at IS NULL"
+        ))
+        .await,
+        1,
+        "grant ở KR còn"
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d21_accepting_and_granting_a_manager_at_the_same_time_leave_one_manager() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (_, token) = o.invite(&f, "kenji@con.jp", "MANAGER", &o.jp).await;
+    let ipath = format!("/api/v1/platform/workspaces/{}/invitations", o.ws);
+    let accept = json!({ "token": token, "password": o.pw, "accepted_policy_versions": o.policies });
+    let grant = json!({ "email": "lan@me.vn", "display_name": "Lan", "role": "MANAGER", "enterprise_id": o.jp });
+    let ((s1, v1), (s2, v2)) = tokio::join!(
+        f.post("/api/v1/auth/invitations/accept", None, accept),
+        f.post(&ipath, Some(&o.root), grant),
+    );
+    // Một trong hai thắng; không bao giờ cả hai.
+    assert!(s1.is_success() != s2.is_success(), "{s1} {v1} / {s2} {v2}");
+    assert_eq!(
+        f.count(&format!(
+            "SELECT count(*) FROM user_enterprise_grants g JOIN users u ON u.id = g.user_id \
+              WHERE g.enterprise_id = '{}' AND g.role = 'MANAGER' AND g.revoked_at IS NULL AND u.status = 'active'",
+            o.jp
+        ))
+        .await,
+        1
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d22_staff_may_grant_an_active_account_but_never_take_a_pending_one() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let ipath = format!("/api/v1/platform/workspaces/{}/invitations", o.ws);
+    // Lan mời một người ở P trước (sau khi Lan có quyền mới thì token của Lan phải làm mới).
+    let (tre, _) = o.org_invite(&f, "tre@me.vn", "VIEWER").await;
+    // Lan đang hoạt động: chỉ được cấp quyền ở JP, không có token.
+    let (s, v) = f
+        .post(
+            &ipath,
+            Some(&o.root),
+            json!({ "email": "lan@me.vn", "display_name": "Lan", "role": "MANAGER", "enterprise_id": o.jp }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    assert!(v["invitation"].is_null(), "{v}");
+    assert_eq!(
+        f.count("SELECT count(*) FROM audit_log WHERE action = 'platform.first_manager_grant'")
+            .await,
+        2,
+        "D27: một dòng cho mỗi pháp nhân của workspace (P, JP)"
+    );
+    // Tài khoản đang chờ (Lan mời ở P): nhân viên không được nhận lại token.
+    let (_, v) = f
+        .post(
+            &format!("/api/v1/platform/workspaces/{}/enterprises", o.ws),
+            Some(&o.root),
+            json!({ "legal_name": "Con Hàn", "country_code": "KR", "base_currency": "KRW" }),
+        )
+        .await;
+    let kr = str_of(&v["id"]);
+    let (s, v) = f
+        .post(
+            &ipath,
+            Some(&o.root),
+            json!({ "email": "tre@me.vn", "display_name": "Trẻ", "role": "MANAGER", "enterprise_id": kr }),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "PLATFORM.FIRST_MANAGER_ONLY"));
+    // Phát lại lời mời của tài khoản do doanh nghiệp mời: không được.
+    let (s, v) = f
+        .post(
+            &format!("/api/v1/platform/users/{tre}/invitation"),
+            Some(&o.root),
+            Value::Null,
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "PLATFORM.FIRST_MANAGER_ONLY"));
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_branch_manager_does_not_count_as_another_manager_when_the_last_full_one_leaves() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (_, b) = f
+        .post(
+            &format!("/api/v1/platform/enterprises/{}/branches", o.p),
+            Some(&o.root),
+            json!({ "code": "HN", "name": "Hà Nội" }),
+        )
+        .await;
+    let (s, v) = f
+        .post(
+            "/api/v1/org/invitations",
+            Some(&o.lan),
+            json!({ "email": "hn@me.vn", "display_name": "Quản lý HN", "role": "MANAGER", "branch_id": str_of(&b["id"]) }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    f.accept(&str_of(&v["invitation"]["token"]), &o.pw, &o.policies).await;
+    let (s, v) = f
+        .call(
+            Method::DELETE,
+            &format!("/api/v1/org/users/{}/grants/{}", o.lan_id, o.p),
+            Some(&o.lan),
+            None,
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "ORG.LAST_MANAGER"), "{v}");
+    f.drop_schema().await;
+}
+
+/// Tạo thêm pháp nhân "Con Hàn" (KR) trong workspace của `o`.
+async fn add_kr(f: &Fixture, o: &Org) -> String {
+    let (s, v) = f
+        .post(
+            &format!("/api/v1/platform/workspaces/{}/enterprises", o.ws),
+            Some(&o.root),
+            json!({ "legal_name": "Con Hàn", "country_code": "KR", "base_currency": "KRW", "parent_enterprise_id": o.p }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    str_of(&v["id"])
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d21_resend_needs_every_grant_to_be_a_whole_enterprise_staff_manager_grant() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let kr = add_kr(&f, &o).await;
+    let (kenji, _) = o.invite(&f, "kenji@con.jp", "MANAGER", &o.jp).await;
+    let resend = format!("/api/v1/platform/users/{kenji}/invitation");
+    // Một quyền do khách cấp ở KR (chưa có quản lý): không còn là người quản lý đầu tiên thuần.
+    f.exec(&format!(
+        "INSERT INTO user_enterprise_grants (id, user_id, enterprise_id, role, granted_by) \
+         VALUES (gen_random_uuid(), '{kenji}', '{kr}', 'VIEWER', '{}')",
+        o.lan_id
+    ))
+    .await;
+    let (s, v) = f.post(&resend, Some(&o.root), Value::Null).await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "PLATFORM.FIRST_MANAGER_ONLY"),
+        "{v}"
+    );
+    f.exec(&format!(
+        "UPDATE user_enterprise_grants SET revoked_at = now() WHERE user_id = '{kenji}' AND enterprise_id = '{kr}'"
+    ))
+    .await;
+    // Quyền MANAGER bị giới hạn chi nhánh: cũng không.
+    let (_, b) = f
+        .post(
+            &format!("/api/v1/platform/enterprises/{}/branches", o.jp),
+            Some(&o.root),
+            json!({ "code": "TK", "name": "Tokyo" }),
+        )
+        .await;
+    let limit = |branch: String| {
+        format!(
+            "UPDATE user_enterprise_grants SET branch_id = {branch} WHERE user_id = '{kenji}' AND enterprise_id = '{}' AND revoked_at IS NULL",
+            o.jp
+        )
+    };
+    f.exec(&limit(format!("'{}'", str_of(&b["id"])))).await;
+    let (s, v) = f.post(&resend, Some(&o.root), Value::Null).await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "PLATFORM.FIRST_MANAGER_ONLY"),
+        "{v}"
+    );
+    // Trở lại quyền đầy đủ: phát lại được.
+    f.exec(&limit("NULL".into())).await;
+    let (s, v) = f.post(&resend, Some(&o.root), Value::Null).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d21_accepting_waits_for_the_company_lock_and_sees_a_manager_granted_meanwhile() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (kenji, token) = o.invite(&f, "kenji@con.jp", "MANAGER", &o.jp).await;
+    // Giữ khoá pháp nhân JP ở một giao dịch khác, như một lần cấp quyền D22 đang chạy.
+    let mut hold = ok(f.db.admin(&f.grant, "test.hold").await);
+    ok(
+        sqlx::query(&format!("SELECT 1 FROM enterprises WHERE id = '{}' FOR UPDATE", o.jp))
+            .execute(hold.conn())
+            .await,
+    );
+    let accept = json!({ "token": token, "password": o.pw, "accepted_policy_versions": o.policies });
+    let ((s, v), ()) = tokio::join!(f.post("/api/v1/auth/invitations/accept", None, accept), async {
+        // Chờ tới khi bước nhận lời mời đứng đợi khoá pháp nhân (tối đa 20 giây).
+        // Hỏi bằng chính kết nối đang giữ khoá: không cần thêm kết nối của pool.
+        for _ in 0..200 {
+            let waiting: i64 = ok(sqlx::query_scalar(
+                "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' \
+                  AND query LIKE '%FROM enterprises WHERE id = $1 FOR UPDATE%'",
+            )
+            .fetch_one(hold.conn())
+            .await);
+            if waiting > 0 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        ok(sqlx::query(&grant_sql(&o.lan_id, &o.jp)).execute(hold.conn()).await);
+        ok(hold.commit().await);
+    });
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "AUTH.INVITATION_SUPERSEDED"),
+        "bước nhận lời mời phải chờ khoá rồi thấy người quản lý mới: {v}"
+    );
+    assert_eq!(
+        f.count(&format!(
+            "SELECT count(*) FROM users WHERE id = '{kenji}' AND status = 'invited'"
+        ))
+        .await,
+        1
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d21_replacing_a_first_manager_never_touches_grants_the_customer_gave() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (_, b) = f
+        .post(
+            &format!("/api/v1/platform/enterprises/{}/branches", o.p),
+            Some(&o.root),
+            json!({ "code": "HN", "name": "Hà Nội" }),
+        )
+        .await;
+    // Lan mời một quản lý chi nhánh còn chờ, rồi Lan bị vô hiệu hoá: P không còn ai đang hoạt động.
+    let (s, v) = f
+        .post(
+            "/api/v1/org/invitations",
+            Some(&o.lan),
+            json!({ "email": "hn@me.vn", "display_name": "HN", "role": "MANAGER", "branch_id": str_of(&b["id"]) }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let hn = str_of(&v["user_id"]);
+    f.exec(&format!(
+        "UPDATE users SET status = 'disabled' WHERE id = '{}'",
+        o.lan_id
+    ))
+    .await;
+    o.invite(&f, "moi@me.vn", "MANAGER", &o.p).await;
+    for (sql, want) in [
+        (
+            format!("SELECT count(*) FROM user_enterprise_grants WHERE user_id = '{hn}' AND revoked_at IS NULL"),
+            1,
+        ),
+        (
+            format!(
+                "SELECT count(*) FROM invitations WHERE subject_id = '{hn}' AND used_at IS NULL AND revoked_at IS NULL"
+            ),
+            1,
+        ),
+        (
+            "SELECT count(*) FROM audit_log WHERE action = 'platform.first_manager_superseded'".to_string(),
+            0,
+        ),
+    ] {
+        assert_eq!(f.count(&sql).await, want, "{sql}");
+    }
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d26_an_expired_staff_invitation_still_blocks_customer_grants() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let (kenji, _) = o.invite(&f, "kenji@con.jp", "MANAGER", &o.jp).await;
+    f.exec(&format!(
+        "UPDATE invitations SET expires_at = now() - interval '1 minute' WHERE subject_id = '{kenji}'"
+    ))
+    .await;
+    let (s, v) = f
+        .post(
+            "/api/v1/org/invitations",
+            Some(&o.lan),
+            json!({ "email": "kenji@con.jp", "display_name": "Kenji", "role": "VIEWER" }),
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "ORG.PENDING_STAFF_INVITATION"),
+        "{v}"
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d26_a_pending_account_is_only_touched_by_a_manager_of_all_its_companies() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // Kenji làm quản lý JP (có thể là tài khoản phụ của một nhân viên).
+    let (_, kt) = o.invite(&f, "kenji@con.jp", "MANAGER", &o.jp).await;
+    let (kenji, _) = f.accept(&kt, &o.pw, &o.policies).await;
+    // Lan mời Yến ở P; Yến chưa nhận.
+    let (yen, old) = o.org_invite(&f, "yen@me.vn", "VIEWER").await;
+    // Kenji cấp thêm quyền cho Yến ở JP: bị từ chối, vì token của Yến nằm ở tay Lan.
+    let (s, v) = f
+        .post(
+            "/api/v1/org/invitations",
+            Some(&kenji),
+            json!({ "email": "yen@me.vn", "display_name": "Yến", "role": "VIEWER" }),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "ORG.OUTSIDE_SCOPE"), "{v}");
+    // Kenji phát lại lời mời của Yến: không thấy người này.
+    let resend = format!("/api/v1/org/users/{yen}/invitation");
+    let (s, v) = f.post(&resend, Some(&kenji), Value::Null).await;
+    assert_eq!((s, code(&v)), (StatusCode::NOT_FOUND, "USER.NOT_FOUND"), "{v}");
+    // Lan phát lại được (lời mời hết hạn hay thất lạc); token cũ hết hiệu lực.
+    let (s, v) = f.post(&resend, Some(&o.lan), Value::Null).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let fresh = str_of(&v["token"]);
+    let (s, v) = f
+        .post(
+            "/api/v1/auth/invitations/accept",
+            None,
+            json!({ "token": old, "password": o.pw }),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::NOT_FOUND, "AUTH.INVITATION_INVALID"));
+    f.accept(&fresh, &o.pw, &o.policies).await;
+    // Tài khoản đã nhận lời mời thì không phát lại nữa.
+    let (s, v) = f.post(&resend, Some(&o.lan), Value::Null).await;
+    assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "USER.ALREADY_ACTIVE"), "{v}");
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d27_staff_creating_a_company_and_its_first_manager_is_logged_for_every_company() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    let kr = add_kr(&f, &o).await;
+    // P thấy ba lần tạo pháp nhân: P, JP, KR.
+    assert_eq!(
+        f.count(&format!(
+            "SELECT count(*) FROM audit_log WHERE action = 'platform.enterprise_create' AND enterprise_id = '{}'",
+            o.p
+        ))
+        .await,
+        3
+    );
+    let (moi, _) = o.invite(&f, "moi@con.kr", "MANAGER", &kr).await;
+    assert_eq!(
+        f.count(&format!(
+            "SELECT count(*) FROM audit_log WHERE action = 'org.user_invite' AND target_id = '{moi}' AND enterprise_id IN ('{}', '{}', '{kr}')",
+            o.p, o.jp
+        ))
+        .await,
+        3,
+        "một dòng cho mỗi pháp nhân của workspace"
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_pending_full_manager_can_be_revoked_and_two_full_managers_never_remove_each_other() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // Người quản lý còn chờ: thu hồi được.
+    let (cho, _) = o.org_invite(&f, "cho@me.vn", "MANAGER").await;
+    let (s, v) = f
+        .call(
+            Method::DELETE,
+            &format!("/api/v1/org/users/{cho}/grants/{}", o.p),
+            Some(&o.lan),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    // Hai người quản lý đầy đủ thu hồi lẫn nhau cùng lúc: còn đúng một người.
+    let (m2_id, m2_token) = o.org_invite(&f, "m2@me.vn", "MANAGER").await;
+    let (m2, _) = f.accept(&m2_token, &o.pw, &o.policies).await;
+    let (p1, p2) = (
+        format!("/api/v1/org/users/{m2_id}/grants/{}", o.p),
+        format!("/api/v1/org/users/{}/grants/{}", o.lan_id, o.p),
+    );
+    let (a, b) = tokio::join!(
+        f.call(Method::DELETE, &p1, Some(&o.lan), None),
+        f.call(Method::DELETE, &p2, Some(&m2), None),
+    );
+    assert!(a.0.is_success() != b.0.is_success(), "{a:?} / {b:?}");
+    assert_eq!(
+        f.count(&format!(
+            "SELECT count(*) FROM user_enterprise_grants g JOIN users u ON u.id = g.user_id \
+              WHERE g.enterprise_id = '{}' AND g.role = 'MANAGER' AND g.revoked_at IS NULL AND u.status = 'active'",
+            o.p
+        ))
+        .await,
+        1
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d26_the_token_holder_cannot_launder_grants_through_an_account_with_no_grants_left() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // X: tài khoản phụ của một nhân viên, người quản lý đầu tiên của pháp nhân trống KR.
+    let kr = add_kr(&f, &o).await;
+    let (_, xt) = o.invite(&f, "x@phu.vn", "MANAGER", &kr).await;
+    let (x, _) = f.accept(&xt, &o.pw, &o.policies).await;
+    // X mời Y (X cầm token), rồi thu hồi hết quyền của Y.
+    let (s, v) = f
+        .post(
+            "/api/v1/org/invitations",
+            Some(&x),
+            json!({ "email": "y@phu.vn", "display_name": "Y", "role": "VIEWER" }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let y = str_of(&v["user_id"]);
+    let (s, v) = f
+        .call(
+            Method::DELETE,
+            &format!("/api/v1/org/users/{y}/grants/{kr}"),
+            Some(&x),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    // Lan được nhờ "thêm Y": bị từ chối, vì token đang ở tay người khác.
+    let (s, v) = f
+        .post(
+            "/api/v1/org/invitations",
+            Some(&o.lan),
+            json!({ "email": "y@phu.vn", "display_name": "Y", "role": "MANAGER" }),
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "ORG.PENDING_FOREIGN_INVITATION"),
+        "{v}"
+    );
+    assert_eq!(
+        f.count(&format!(
+            "SELECT count(*) FROM user_enterprise_grants WHERE user_id = '{y}' AND revoked_at IS NULL"
+        ))
+        .await,
+        0
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d26_a_manager_takes_over_the_invitation_before_adding_grants() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // M2 (quản lý đầy đủ ở P) mời Yến; Lan muốn cấp thêm quyền cho Yến.
+    let (_, m2t) = o.org_invite(&f, "m2@me.vn", "MANAGER").await;
+    let (m2, _) = f.accept(&m2t, &o.pw, &o.policies).await;
+    let (s, v) = f
+        .post(
+            "/api/v1/org/invitations",
+            Some(&m2),
+            json!({ "email": "yen@me.vn", "display_name": "Yến", "role": "VIEWER" }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let yen = str_of(&v["user_id"]);
+    let old = str_of(&v["invitation"]["token"]);
+    let grant_more = json!({ "email": "yen@me.vn", "display_name": "Yến", "role": "ANALYST", "enterprise_id": o.p });
+    let (s, v) = f
+        .post("/api/v1/org/invitations", Some(&o.lan), grant_more.clone())
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "ORG.PENDING_FOREIGN_INVITATION"),
+        "{v}"
+    );
+    // Lan phát lại (token của M2 hết hiệu lực), rồi mới cấp được — vẫn là ORG.ALREADY_GRANTED vì cùng pháp nhân.
+    let (s, v) = f
+        .post(
+            &format!("/api/v1/org/users/{yen}/invitation"),
+            Some(&o.lan),
+            Value::Null,
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (s, v) = f
+        .post(
+            "/api/v1/auth/invitations/accept",
+            None,
+            json!({ "token": old, "password": o.pw }),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::NOT_FOUND, "AUTH.INVITATION_INVALID"));
+    let (s, v) = f.post("/api/v1/org/invitations", Some(&o.lan), grant_more).await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "ORG.ALREADY_GRANTED"),
+        "đã qua chốt lời mời: {v}"
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d26_resending_from_the_company_portal_needs_every_company_in_scope() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // Yến chờ lời mời của Lan ở P, và (dựng thẳng) có thêm quyền ở JP, ngoài phạm vi của Lan.
+    let (yen, _) = o.org_invite(&f, "yen@me.vn", "VIEWER").await;
+    f.exec(&format!(
+        "INSERT INTO user_enterprise_grants (id, user_id, enterprise_id, role, granted_by) \
+         VALUES (gen_random_uuid(), '{yen}', '{}', 'VIEWER', '{}')",
+        o.jp, o.lan_id
+    ))
+    .await;
+    let (s, v) = f
+        .post(
+            &format!("/api/v1/org/users/{yen}/invitation"),
+            Some(&o.lan),
+            Value::Null,
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "ORG.OUTSIDE_SCOPE"), "{v}");
+    // Tài khoản còn lời mời của nhân viên Kaori: doanh nghiệp không phát lại.
+    let (tre, _) = o.org_invite(&f, "tre@me.vn", "VIEWER").await;
+    f.exec(&format!(
+        "UPDATE invitations SET created_by_kind = 'platform_admin', \
+                created_by = (SELECT id FROM platform_admins WHERE email = 'root@kaori.vn') \
+          WHERE subject_id = '{tre}'"
+    ))
+    .await;
+    let (s, v) = f
+        .post(
+            &format!("/api/v1/org/users/{tre}/invitation"),
+            Some(&o.lan),
+            Value::Null,
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "ORG.PENDING_STAFF_INVITATION"),
+        "{v}"
+    );
     f.drop_schema().await;
 }

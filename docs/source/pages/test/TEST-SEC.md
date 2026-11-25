@@ -50,8 +50,8 @@ Thiết kế ở [[page:BASE]] mục 12.6. Viết cùng API và giao diện củ
 | B6-SEC-16 | Làm mới bằng cookie không kèm header nào khác; gửi cả cookie lẫn token trong thân | Thân phản hồi không có `refresh_token`; trường hợp có cả hai bị từ chối |
 | B6-SEC-17 | Hai cookie trùng tên (một do subdomain đặt) | Từ chối |
 | B6-SEC-18 | Phiên S2 mở trước khi chủ tài khoản bật MFA ở phiên S1 | Sau khi S1 xác nhận MFA, S2 bị thu hồi |
-| B6-SEC-19 | Nhân viên mời người dùng vào pháp nhân đã có MANAGER đang hoạt động | Bị từ chối (D21) |
+| B6-SEC-19 | Nhân viên mời người dùng vào pháp nhân đã có MANAGER đang hoạt động | Bị từ chối (D21). **Đã viết:** `n1_onboarding.rs` `d21_*`, `d22_*` (B6.3a) |
 | B6-SEC-20 | ADMIN đóng hẳn workspace; ADMIN tự nâng vai | 403 |
 | B6-SEC-21 | Quản lý của công ty con A đọc `GET /org/users/{user}` của người chỉ có quyền ở công ty con B cùng workspace; quản lý chỉ có quyền ở một chi nhánh đọc `/org/audit` | 404; 403 |
-| B6-SEC-22 | Ghi kiểm toán với `details` chứa khoá ngoài danh sách cho phép (ví dụ email) | Bị từ chối ngay lúc ghi |
+| B6-SEC-22 | Ghi kiểm toán với `details` chứa khoá ngoài danh sách cho phép (ví dụ email) | Bị từ chối ngay lúc ghi. **Đã viết:** `kaori-db` `audit::detail_key_tests` (B6.3a) |
 | B6-SEC-23 | Cấu hình production thiếu danh sách origin của một cổng, hoặc có `http://` | Tiến trình không khởi động |

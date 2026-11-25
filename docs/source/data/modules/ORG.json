@@ -316,6 +316,14 @@
    "priority": "Should",
    "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/org.rs"
+  },
+  {
+   "code": "FR-ORG-032",
+   "title": "Phát lại lời mời cho người do doanh nghiệp mời",
+   "description": "Hệ thống phải cho người quản lý doanh nghiệp phát lại lời mời cho người chưa nhận ở `POST /api/v1/org/users/{user}/invitation`; token cũ hết hiệu lực, token mới trả một lần. Chỉ khi người gọi quản lý đầy đủ (vai MANAGER, không giới hạn chi nhánh hay phòng ban) ở mọi pháp nhân mà tài khoản có quyền (D26): ngoài phạm vi thì 403 `ORG.OUTSIDE_SCOPE`, không thấy người này thì 404 `USER.NOT_FOUND`; tài khoản còn lời mời của nhân viên Kaori thì 409 `ORG.PENDING_STAFF_INVITATION` (nhân viên phát lại); tài khoản đã nhận lời mời thì 409 `USER.ALREADY_ACTIVE`. Nhật ký `org.invitation_resend`, một dòng cho mỗi pháp nhân của người đó. Một phần: API có (B6.3a), giao diện chưa nối, làm ở B6.",
+   "priority": "Must",
+   "status": "Một phần",
+   "source": "backend/crates/kaori-admin/src/org.rs"
   }
  ],
  "rules": [
@@ -351,7 +359,7 @@
   },
   {
    "code": "RULE-ORG-11",
-   "rule": "Quản lý doanh nghiệp mời một email đang chờ sẵn trong workspace thì chỉ cấp thêm quyền, KHÔNG nhận token lời mời: tài khoản đó có thể có quyền ở pháp nhân ngoài phạm vi người mời. Chỉ nhân viên Kaori được gán workspace mới được phát lại lời mời, và theo D21 chỉ phát lại lời mời của người quản lý đầu tiên (mã chưa giới hạn, T-22).",
+   "rule": "Quản lý doanh nghiệp mời một email đang chờ sẵn trong workspace thì chỉ cấp thêm quyền, KHÔNG nhận token lời mời. Token của tài khoản đang chờ kích hoạt mọi quyền của nó, nên (D26) chỉ người quản lý đầy đủ ở mọi pháp nhân mà tài khoản có quyền mới được cấp thêm quyền hay phát lại lời mời (403 `ORG.OUTSIDE_SCOPE`), và tài khoản còn lời mời của nhân viên Kaori, kể cả đã hết hạn, thì khách không đụng được (409 `ORG.PENDING_STAFF_INVITATION`). Lời mời đang mở do người khác phát thì phải phát lại trước rồi mới cấp thêm quyền (409 `ORG.PENDING_FOREIGN_INVITATION`): người cầm token luôn là người cấp quyền. Lời mời người quản lý đầu tiên còn chờ do nhân viên Kaori phát lại (D21).",
    "source": "backend/crates/kaori-admin/src/invite.rs"
   },
   {

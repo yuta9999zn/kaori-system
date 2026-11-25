@@ -81,6 +81,7 @@ struct Fake {
     perms: &'static [PermissionDoc],
     migrations: &'static sqlx::migrate::Migrator,
     api: ApiFn,
+    keys: &'static [&'static str],
 }
 
 impl Module for Fake {
@@ -99,6 +100,9 @@ impl Module for Fake {
     fn api(&self) -> ModuleRoutes {
         (self.api)()
     }
+    fn audit_detail_keys(&self) -> &'static [&'static str] {
+        self.keys
+    }
 }
 
 fn good_api() -> ModuleRoutes {
@@ -111,6 +115,7 @@ fn fake(name: &'static str) -> Fake {
         perms: &GOOD_PERMS,
         migrations: &EMPTY,
         api: good_api,
+        keys: &[],
     }
 }
 
@@ -392,4 +397,39 @@ mod tables {
         use kaori_infra::JobQueue;
         q.stats().await.map(|_| ())
     }
+}
+
+// ---------------------------------------------------------------- B6-SEC-22: khoá kiểm toán của module
+
+#[test]
+fn b6_sec_22_a_module_may_only_declare_well_formed_audit_keys_without_personal_data() {
+    refused(
+        vec![Box::new(Fake {
+            keys: &["Bad-Key"],
+            ..fake("demo")
+        })],
+        "khoá kiểm toán `Bad-Key`",
+    );
+    refused(
+        vec![Box::new(Fake {
+            keys: &["user_email"],
+            ..fake("demo")
+        })],
+        "gợi ý dữ liệu cá nhân",
+    );
+}
+
+#[test]
+fn b6_sec_22_declared_module_keys_become_recordable_after_registration() {
+    let probe = serde_json::json!({ "demo_items_moved": 3 });
+    assert!(
+        kaori_db::audit::validate_details(&probe).is_err(),
+        "chưa khai thì không ghi được"
+    );
+    Registry::new(vec![Box::new(Fake {
+        keys: &["demo_items_moved"],
+        ..fake("demo")
+    })])
+    .unwrap_or_else(|e| panic!("{e:?}"));
+    assert!(kaori_db::audit::validate_details(&probe).is_ok());
 }

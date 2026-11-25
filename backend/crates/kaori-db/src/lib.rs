@@ -538,6 +538,12 @@ impl AdminTx {
 /// ghi. Coi chúng là `internal` để báo động bắt được, thay vì trả 4xx che lỗi.
 ///
 /// Nguyên nhân gốc luôn được gắn vào `Problem` để vào log; không bao giờ vào phản hồi.
+/// Xung đột với thao tác khác: thử lại sau 1 giây (`DB.RETRY`). Dùng cả khi
+/// mã ứng dụng tự phát hiện dữ liệu đổi trong lúc chờ khoá.
+pub fn retry_conflict() -> Problem {
+    Problem::unavailable("DB.RETRY", "Thao tác bị xung đột với thao tác khác. Vui lòng thử lại.").with_retry_after(1)
+}
+
 pub fn map_error(err: sqlx::Error) -> Problem {
     let problem = match &err {
         sqlx::Error::RowNotFound => Problem::not_found("DB.NOT_FOUND", "Không tìm thấy dữ liệu."),
@@ -554,10 +560,7 @@ pub fn map_error(err: sqlx::Error) -> Problem {
                 // Dữ liệu người dùng gửi có ký tự Postgres không lưu được (NUL...):
                 // lỗi của người gọi, không phải 500.
                 "22021" | "22P05" => Problem::validation("DB.INVALID_TEXT", "Dữ liệu có ký tự không hợp lệ."),
-                "40001" | "40P01" => {
-                    Problem::unavailable("DB.RETRY", "Thao tác bị xung đột với thao tác khác. Vui lòng thử lại.")
-                        .with_retry_after(1)
-                }
+                "40001" | "40P01" => retry_conflict(),
                 "57P01" | "57P02" | "57P03" | "53300" => unavailable(),
                 c if c.starts_with("08") => unavailable(),
                 "57014" => Problem::timeout("DB.TIMEOUT", "Thao tác mất quá nhiều thời gian. Vui lòng thử lại."),

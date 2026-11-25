@@ -56,4 +56,10 @@ impl Module for Sample {
     fn api(&self) -> ModuleRoutes {
         routes::api()
     }
+
+    /// Khoá `details` module ghi vào nhật ký kiểm toán: tên các trường đã sửa
+    /// (không có giá trị). Khoá chưa khai thì ghi nhật ký bị từ chối (B6-SEC-22).
+    fn audit_detail_keys(&self) -> &'static [&'static str] {
+        &["fields"]
+    }
 }

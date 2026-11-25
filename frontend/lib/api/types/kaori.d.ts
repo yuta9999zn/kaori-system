@@ -314,6 +314,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/org/users/{user}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (quản lý có quyền ở cả mọi pháp nhân của người đó). */
+        post: operations["org_resend_invitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/admins/invitations": {
         parameters: {
             query?: never;
@@ -493,7 +510,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM). */
+        /** Phát lại lời mời người quản lý đầu tiên còn chờ; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM). */
         post: operations["resend_user_invitation"];
         delete?: never;
         options?: never;
@@ -563,7 +580,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mời người dùng vào một pháp nhân của workspace, thường là người quản lý đầu tiên (SUPER_ADMIN, ADMIN, CSM). */
+        /** Mời người quản lý đầu tiên của một pháp nhân (SUPER_ADMIN, ADMIN, CSM). Sau đó người quản lý của doanh nghiệp mời thêm người. */
         post: operations["invite_user"];
         delete?: never;
         options?: never;
@@ -969,16 +986,16 @@ export interface components {
             status: string;
             version: string;
         };
-        /** @description Người được mời vào một pháp nhân của workspace. */
+        /**
+         * @description Người quản lý đầu tiên của một pháp nhân. Quyền luôn ở cả pháp nhân: không
+         *     có chi nhánh hay phòng ban (D21).
+         */
         InviteToEnterprise: {
-            /** Format: uuid */
-            branch_id?: string | null;
-            /** Format: uuid */
-            department_id?: string | null;
             display_name: string;
             email: string;
             /** Format: uuid */
             enterprise_id: string;
+            /** @description Chỉ nhận `MANAGER`. */
             role: components["schemas"]["Role"];
         };
         /** @description Người được mời và quyền sẽ có. */
@@ -1982,6 +1999,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    org_resend_invitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Mã người dùng */
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_IssuedToken"];
+                };
             };
             /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
             default: {

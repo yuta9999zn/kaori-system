@@ -118,6 +118,12 @@ pub trait Module: Send + Sync + 'static {
     fn migrations(&self) -> &'static sqlx::migrate::Migrator;
     /// Route kèm đặc tả, đường dẫn bắt đầu bằng `/<tên>`.
     fn api(&self) -> ModuleRoutes;
+    /// Khoá cấp đầu module ghi vào `details` của nhật ký kiểm toán, ngoài các
+    /// khoá của nền (`kaori_db::audit::CORE_DETAIL_KEYS`). Khoá chưa khai thì
+    /// ghi nhật ký bị từ chối (B6-SEC-22): không đưa dữ liệu cá nhân vào nhật ký.
+    fn audit_detail_keys(&self) -> &'static [&'static str] {
+        &[]
+    }
 }
 
 /// Tên dành cho nền; module không được trùng. Gồm vùng đường dẫn của nền và
@@ -171,6 +177,7 @@ impl Registry {
     /// module và lý do (tiến trình không khởi động, kiểm thử của `kaori-server` đỏ).
     pub fn new(modules: Vec<Box<dyn Module>>) -> Result<Self, Problem> {
         let name_re = regex::Regex::new(r"^[a-z][a-z0-9]{1,30}$").map_err(Problem::internal)?;
+        let detail_key_re = regex::Regex::new(r"^[a-z][a-z0-9_]{0,40}$").map_err(Problem::internal)?;
         let mut names = HashSet::new();
         let mut codes = HashSet::new();
         let mut ops = HashSet::new();
@@ -196,6 +203,16 @@ impl Registry {
                 }
                 if p.permission.roles.is_empty() || p.title.trim().is_empty() {
                     return Err(bad(format!("quyền `{code}` phải có vai và tên hiển thị")));
+                }
+            }
+            for k in m.audit_detail_keys() {
+                if !detail_key_re.is_match(k) {
+                    return Err(bad(format!("khoá kiểm toán `{k}` phải dạng [a-z][a-z0-9_]{{0,40}}")));
+                }
+                if kaori_db::audit::detail_key_forbidden(k) {
+                    return Err(bad(format!(
+                        "khoá kiểm toán `{k}` gợi ý dữ liệu cá nhân hay văn bản tự do (K-5)"
+                    )));
                 }
             }
             for v in m.migrations().iter() {
@@ -262,6 +279,9 @@ impl Registry {
                     return Err(bad(format!("lược đồ `{s}` trùng với module khác")));
                 }
             }
+        }
+        for m in &modules {
+            kaori_db::audit::register_detail_keys(m.audit_detail_keys());
         }
         Ok(Registry { modules })
     }

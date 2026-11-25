@@ -17,6 +17,7 @@ pub mod crypto;
 pub mod extract;
 pub mod idempotency;
 pub mod invitation;
+pub mod managers;
 pub mod password;
 pub mod permission;
 pub mod ratelimit;

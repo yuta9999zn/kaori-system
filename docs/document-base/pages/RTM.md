@@ -2,11 +2,11 @@
 code: RTM
 title: "Ma trận truy vết yêu cầu"
 doc_type: test
-version: 0.5.0
+version: 0.6.0
 status: in_review
-updated: 2026-11-24
+updated: 2026-11-25
 source: docs/source/pages/test/RTM.md
-hash: sha256:436e4f54017f52b17012f3b068f7cd76475d16f6e1651613095778540deb2644
+hash: sha256:3e3d074ad2896b54f22881699bc4ec19c7dbf58fa834b486d9e3093135d03aec
 ---
 
 # Ma trận truy vết yêu cầu
@@ -145,6 +145,7 @@ Mỗi yêu cầu nghiệp vụ, phi chức năng và ràng buộc được nối
 | FR-ORG-029 | Xuất bằng chứng đồng ý của người dùng | Chưa có | **chưa có use case** | — | — |
 | FR-ORG-030 | Onboarding phía doanh nghiệp | Một phần | UC-ORG-10 | — | 3 |
 | FR-ORG-031 | Giới hạn quyền theo chi nhánh, phòng ban | Một phần | UC-ORG-04 | — | 11 |
+| FR-ORG-032 | Phát lại lời mời cho người do doanh nghiệp mời | Một phần | **chưa có use case** | — | — |
 
 ### DATA · Dữ liệu và pipeline
 
@@ -390,7 +391,7 @@ Mỗi yêu cầu nghiệp vụ, phi chức năng và ràng buộc được nối
 | FR-PLATFORM-008 | Chặn API quản trị theo vai | Một phần | **chưa có use case** | — | — |
 | FR-PLATFORM-009 | Tạo và liệt kê workspace | Một phần | UC-PLATFORM-03 | — | 7 |
 | FR-PLATFORM-010 | Sửa, đình chỉ, đóng workspace | Chưa có | UC-PLATFORM-04 | — | 3 |
-| FR-PLATFORM-011 | Quản lý thành viên workspace | Một phần | UC-PLATFORM-05 | — | 7 |
+| FR-PLATFORM-011 | Quản lý thành viên workspace | Một phần | UC-PLATFORM-05 | — | 9 |
 | FR-PLATFORM-012 | Sinh và thu hồi activation key | Hoãn | **chưa có use case** | — | — |
 | FR-PLATFORM-013 | Nhật ký kiểm toán của workspace | Chưa có | **chưa có use case** | — | — |
 | FR-PLATFORM-014 | Billing theo từng workspace | Hoãn | **chưa có use case** | — | — |
@@ -414,7 +415,7 @@ Mỗi yêu cầu nghiệp vụ, phi chức năng và ràng buộc được nối
 | FR-PLATFORM-032 | Liệt kê chi nhánh, phòng ban | Chưa có | **chưa có use case** | — | — |
 | FR-PLATFORM-033 | Danh sách, chi tiết người dùng | Chưa có | UC-PLATFORM-12 | — | 6 |
 | FR-PLATFORM-034 | Đặt lại mật khẩu người dùng | Một phần | UC-PLATFORM-12 | — | 6 |
-| FR-PLATFORM-035 | Phát lại lời mời | Một phần | UC-PLATFORM-05 | — | 7 |
+| FR-PLATFORM-035 | Phát lại lời mời | Một phần | UC-PLATFORM-05 | — | 9 |
 | FR-PLATFORM-036 | Đặt lại MFA khi mất điện thoại | Chưa có | **chưa có use case** | — | — |
 | FR-PLATFORM-037 | Lịch sử phiên bản chính sách | Chưa có | UC-PLATFORM-11 | — | 4 |
 | FR-PLATFORM-038 | Hàng đợi việc nền | Một phần | UC-PLATFORM-13 | — | 3 |

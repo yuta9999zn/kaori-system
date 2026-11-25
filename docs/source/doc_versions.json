@@ -1328,12 +1328,28 @@
     "by": "Kaori",
     "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
     "change": "CHG-0040"
+   },
+   {
+    "version": "0.22.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "PLAN-B63: kế hoạch B6.3 (API nhóm P0, 6 PR) qua bốn lượt rà độc lập; BASE thêm D22–D25 (PO chốt 25/11), T-22 bổ sung, 12.5 B6.3/B6.8, 12.6 C người duyệt chưa từng được mời",
+    "change": "CHG-0041"
+   },
+   {
+    "version": "0.23.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
    }
   ],
-  "version": "0.21.0",
+  "version": "0.23.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "fa6f4c454aef83c296d6d2aed3ac137677afae3356698916ffe038d79fda8ce0"
+  "updated": "2026-11-25",
+  "hash": "7ddccd0bc94a177f7d93f8f72764f8b9d82dd35ee6c7fc2f33cab0ba09d71dbd"
  },
  "BRD": {
   "history": [
@@ -1400,12 +1416,20 @@
     "by": "Kaori",
     "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
     "change": "CHG-0040"
+   },
+   {
+    "version": "0.8.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
    }
   ],
-  "version": "0.7.0",
+  "version": "0.8.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "e99a401f5f14ded701da96c15de4dff6a07415fea85074a22ee113502987cf40"
+  "updated": "2026-11-25",
+  "hash": "6c21750583e639dfc39960887b75138eb2ef3d49c39a674ad465ecae5b8d9b11"
  },
  "CR": {
   "history": [
@@ -1872,12 +1896,20 @@
     "by": "Kaori",
     "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
     "change": "CHG-0040"
+   },
+   {
+    "version": "0.16.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
    }
   ],
-  "version": "0.15.0",
+  "version": "0.16.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "caa31a7ab77a1d7ec4845d6e88a64782c8ed338d83bead3407acb501c77bd0cf"
+  "updated": "2026-11-25",
+  "hash": "ff2e2c1edc18648efa2d2e101d9fde0f7fb0ce33a56559c18c6af4b0d4fcf1b6"
  },
  "FDD": {
   "history": [
@@ -2272,12 +2304,20 @@
     "by": "Kaori",
     "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
     "change": "CHG-0040"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "928ce6f8fc7c3dd6a667a882bde5f8ff4d5285d23ea15c0d1e7d2543cb45bc1d"
+  "updated": "2026-11-25",
+  "hash": "95ed4000177867a2f4356e0b350d448b0878299dd92117d7f51207ec1ce67a35"
  },
  "FDD-PLATFORM": {
   "history": [
@@ -2328,12 +2368,20 @@
     "by": "Kaori",
     "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
     "change": "CHG-0040"
+   },
+   {
+    "version": "0.6.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
    }
   ],
-  "version": "0.5.0",
+  "version": "0.6.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "b30ec5dc25b4740bf63b3d274fc6b7d9c748aae0b4e29d250669e2ea691bf436"
+  "updated": "2026-11-25",
+  "hash": "241c4be49aab13c1cb014f761dc616c14a8e23d7fad772c39871a7c729132d82"
  },
  "FDD-WORKFLOW": {
   "history": [
@@ -2656,12 +2704,20 @@
     "by": "Kaori",
     "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
     "change": "CHG-0040"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "e342bd842abfd53f502da4635175d7ac1f0812360ba9af23d4a8e92e038a1513"
+  "updated": "2026-11-25",
+  "hash": "7cd52a910bcd841062fe1a35f76824fa346d770659665e8261b0c2e245995d85"
  },
  "PLAN": {
   "history": [
@@ -2710,6 +2766,30 @@
   "status": "in_review",
   "updated": "2026-11-23",
   "hash": "6e9963a09dfd41679501ae9855ed16eeb691175d82ed6977a9a1b50fda41bb29"
+ },
+ "PLAN-B63": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "PLAN-B63: kế hoạch B6.3 (API nhóm P0, 6 PR) qua bốn lượt rà độc lập; BASE thêm D22–D25 (PO chốt 25/11), T-22 bổ sung, 12.5 B6.3/B6.8, 12.6 C người duyệt chưa từng được mời",
+    "change": "CHG-0041"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
+   }
+  ],
+  "version": "0.2.0",
+  "status": "in_review",
+  "updated": "2026-11-25",
+  "hash": "989d3dc20e40e4d67b4da3086a060a799136f39e5e05cbb704de5ddcb9556f9d"
  },
  "PLAN-GAPS": {
   "history": [
@@ -3008,12 +3088,20 @@
     "by": "Kaori",
     "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
     "change": "CHG-0040"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "69b8ed19275e33506343fc144aca95d718357f4292bbcb16bcd0129b51d8570f"
+  "updated": "2026-11-25",
+  "hash": "2a2287f8170ac63e72fd891a4fb5d664b006fbdc501465c34b043d594e1135e3"
  },
  "PRD-PLATFORM": {
   "history": [
@@ -3048,12 +3136,20 @@
     "by": "Kaori",
     "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
     "change": "CHG-0040"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "abf5a52d09fbfbbb459cd8d496cdf289672545cbe4bd0fad31516178f39c7274"
+  "updated": "2026-11-25",
+  "hash": "4710241fe5e667db227e3cdc39c7b4db00d79b27f8465bde789df6b3faaebac7"
  },
  "PRD-WORKFLOW": {
   "history": [
@@ -3320,12 +3416,20 @@
     "by": "Kaori",
     "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
     "change": "CHG-0040"
+   },
+   {
+    "version": "0.6.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
    }
   ],
-  "version": "0.5.0",
+  "version": "0.6.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "436e4f54017f52b17012f3b068f7cd76475d16f6e1651613095778540deb2644"
+  "updated": "2026-11-25",
+  "hash": "3e3d074ad2896b54f22881699bc4ec19c7dbf58fa834b486d9e3093135d03aec"
  },
  "SEC": {
   "history": [
@@ -3864,12 +3968,20 @@
     "by": "Kaori",
     "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
     "change": "CHG-0040"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "db736c3929f6b25a3d19e19df7462ffbf68e95b18802b274e1371d84477cef09"
+  "updated": "2026-11-25",
+  "hash": "d417f4c64e0a31005b3539f38f67636dd251a1bb92d2cf56a179bbfdc448c7c5"
  },
  "TC-WORKFLOW": {
   "history": [
@@ -4056,12 +4168,20 @@
     "by": "Kaori",
     "note": "BASE 12.6 thiết kế bảo mật B6 (đã qua rà độc lập, sửa 4 lỗi mức cao: origin riêng mỗi cổng, cookie __Host- theo kênh vào, khôi phục tài khoản theo bảng trạng thái và password_origin, ân hạn làm mới ở chế độ cookie); quyết định D18–D21; ma trận vai 12.4 bổ sung; TEST-SEC 23 ca B6-SEC",
     "change": "CHG-0039"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "B6.3a: người quản lý đầu tiên (D21, D22) ép trong mã; quyết định D26 (tài khoản đang chờ chỉ do người quản lý toàn bộ quyền đụng tới, người cầm token là người cấp quyền), D27 (nhật ký khắp workspace); mig 0159; mã lỗi PLATFORM.ROLE_NOT_ALLOWED, PLATFORM.FIRST_MANAGER_ONLY, AUTH.INVITATION_SUPERSEDED, ORG.PENDING_STAFF_INVITATION, ORG.PENDING_FOREIGN_INVITATION, ORG.OUTSIDE_SCOPE; FR-ORG-032",
+    "change": "CHG-0042"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "9e2d86b40429d49f8ee05a366232f635c12e96e6cb8a785bca3bdb3515bc9322"
+  "updated": "2026-11-25",
+  "hash": "d248854b673aef76c5e7fee27e2e113830b932b4f6749793409f64d110733a9c"
  },
  "TEST-UNIT": {
   "history": [

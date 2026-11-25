@@ -29,6 +29,7 @@ use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use kaori_auth::crypto::sha256_hex;
 use kaori_auth::invitation::{self, IssuedToken, Purpose};
+use kaori_auth::managers::{self, UserGrants};
 use kaori_auth::{Client, PlatformAuth, PlatformRole, Role, SubjectKind};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, AuditEntry, Outcome};
@@ -42,7 +43,10 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::invite::{display_name, invite_into, normalize_email, InviteUser, Invited, Reissue};
+use crate::invite::{
+    audit_across_workspace, display_name, first_manager_only, invite_into, normalize_email, Existing, InviteUser,
+    Invited,
+};
 use crate::AdminState;
 
 use PlatformRole::{Admin, Csm, SuperAdmin, Support};
@@ -371,11 +375,13 @@ async fn create_enterprise(
     .map_err(map_error)?;
     let hq = b.headquarters.unwrap_or_default();
     let hq_id = insert_branch(tx.conn(), id, &hq, true, (&country, &timezone, &locale)).await?;
-    audit::record(
+    // D27: một dòng cho mỗi pháp nhân của workspace, để quản lý hiện có của
+    // khách thấy nhân viên Kaori vừa thêm pháp nhân (có thể kèm người quản lý đầu tiên).
+    audit_across_workspace(
         tx.conn(),
+        ws,
         &AuditEntry::new(actor(&pa), "platform.enterprise_create", Outcome::Success)
             .workspace(Some(ws))
-            .enterprise(Some(id))
             .target("enterprise", id)
             .request(client.request_id.as_deref())
             .details(json!({ "country_code": country, "parent": b.parent_enterprise_id })),
@@ -563,21 +569,23 @@ async fn create_department(
 
 // ---------------------------------------------------------------- người dùng
 
-/// Người được mời vào một pháp nhân của workspace.
+/// Người quản lý đầu tiên của một pháp nhân. Quyền luôn ở cả pháp nhân: không
+/// có chi nhánh hay phòng ban (D21).
 #[derive(Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 struct InviteToEnterprise {
     email: String,
     display_name: String,
+    /// Chỉ nhận `MANAGER`.
     role: Role,
     enterprise_id: Uuid,
-    #[serde(default)]
-    branch_id: Option<Uuid>,
-    #[serde(default)]
-    department_id: Option<Uuid>,
 }
 
-/// Mời người dùng vào một pháp nhân của workspace, thường là người quản lý đầu tiên (SUPER_ADMIN, ADMIN, CSM).
+// D21: chỉ khi pháp nhân chưa có người quản lý đang hoạt động (kể cả quản lý
+// chi nhánh). Lời mời người quản lý đầu tiên đang chờ khác của pháp nhân bị
+// thay. Email đã có: tài khoản đang hoạt động chỉ được cấp quyền, không token
+// (D22); tài khoản đang chờ thì từ chối.
+/// Mời người quản lý đầu tiên của một pháp nhân (SUPER_ADMIN, ADMIN, CSM). Sau đó người quản lý của doanh nghiệp mời thêm người.
 #[utoipa::path(
     post,
     path = "/platform/workspaces/{ws}/invitations",
@@ -601,19 +609,18 @@ async fn invite_user(
         display_name: b.display_name,
         role: b.role,
         enterprise_id: Some(ent),
-        branch_id: b.branch_id,
-        department_id: b.department_id,
+        branch_id: None,
+        department_id: None,
     };
     let mut tx = tx(&state, "platform.user_invite").await?;
     ensure_workspace(tx.conn(), &pa, ws).await?;
-    // D9 đã kiểm ở trên: nhân viên được gán workspace này được phát lại lời mời.
     let out = invite_into(
         tx.conn(),
         ws,
         ent,
         &b,
         actor(&pa),
-        Reissue::Allowed,
+        Existing::StaffFirstManager,
         client.request_id.as_deref(),
     )
     .await?;
@@ -678,6 +685,44 @@ async fn reset_password(
     Ok(data(token).no_replay())
 }
 
+/// D21 cho việc phát lại lời mời: khoá các pháp nhân của tài khoản (id tăng
+/// dần), rồi dòng người dùng, rồi đọc lại quyền dưới khoá. Tài khoản phải còn
+/// chờ, và mọi quyền còn hiệu lực phải là MANAGER đầy đủ do nhân viên Kaori
+/// cấp, ở pháp nhân chưa có người quản lý đang hoạt động.
+async fn ensure_pending_first_manager(conn: &mut PgConnection, user: Uuid) -> Result<(), Problem> {
+    let locked = managers::lock_for_user(&mut *conn, user, UserGrants::All)
+        .await?
+        .ok_or_else(first_manager_only)?;
+    if locked.is_empty() || locked.iter().any(|(_, m)| m.any_active()) {
+        return Err(first_manager_only());
+    }
+    let status: Option<String> = sqlx::query_scalar("SELECT status FROM users WHERE id = $1")
+        .bind(user)
+        .fetch_optional(&mut *conn)
+        .await
+        .map_err(map_error)?;
+    if status.as_deref() != Some("invited") {
+        return Err(first_manager_only());
+    }
+    // Mỗi grant còn hiệu lực đều là MANAGER đầy đủ do nhân viên cấp. Dòng grant
+    // đã bị khoá ở `lock_for_user` (qua các grant MANAGER) hoặc thuộc tài khoản
+    // đã khoá, nên quản lý doanh nghiệp không chen thêm được lúc này.
+    let pure: bool = sqlx::query_scalar(
+        "SELECT NOT EXISTS (SELECT 1 FROM user_enterprise_grants g \
+                              WHERE g.user_id = $1 AND g.revoked_at IS NULL \
+                                AND NOT (g.role = 'MANAGER' AND g.branch_id IS NULL AND g.department_id IS NULL \
+                                         AND EXISTS (SELECT 1 FROM platform_admins a WHERE a.id = g.granted_by)))",
+    )
+    .bind(user)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(map_error)?;
+    if !pure {
+        return Err(first_manager_only());
+    }
+    Ok(())
+}
+
 /// Ghi một dòng nhật ký cho MỖI pháp nhân người dùng có quyền: quản lý của
 /// doanh nghiệp đọc được việc nhân viên Kaori đã làm với người của mình
 /// (nhật ký lọc theo pháp nhân).
@@ -716,7 +761,9 @@ async fn audit_for_user_enterprises(
 }
 
 // Dùng khi lời mời cũ hết hạn hoặc thất lạc; lời mời cũ hết hiệu lực ngay.
-/// Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).
+// D21: chỉ cho người quản lý đầu tiên còn chờ — mọi quyền của tài khoản là
+// MANAGER đầy đủ do nhân viên cấp, và các pháp nhân đó vẫn chưa có người quản lý.
+/// Phát lại lời mời người quản lý đầu tiên còn chờ; token cũ hết hiệu lực (SUPER_ADMIN, ADMIN, CSM).
 #[utoipa::path(
     post,
     path = "/platform/users/{user}/invitation",
@@ -748,6 +795,7 @@ async fn resend_user_invitation(
         )
         .into());
     }
+    ensure_pending_first_manager(tx.conn(), user).await?;
     let token = invitation::issue(
         tx.conn(),
         SubjectKind::User,
@@ -757,13 +805,15 @@ async fn resend_user_invitation(
         actor(&pa),
     )
     .await?;
-    audit_for_user_enterprises(
+    // D27: phát lại lời mời người quản lý đầu tiên là cho pháp nhân người quản
+    // lý đầu tiên thêm một lần, nên ghi cho mọi pháp nhân của workspace.
+    audit_across_workspace(
         tx.conn(),
-        &pa,
-        user,
         ws,
-        "platform.invitation_resend",
-        client.request_id.as_deref(),
+        &AuditEntry::new(actor(&pa), "platform.invitation_resend", Outcome::Success)
+            .workspace(Some(ws))
+            .target("user", user)
+            .request(client.request_id.as_deref()),
     )
     .await?;
     tx.commit().await?;

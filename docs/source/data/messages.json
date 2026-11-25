@@ -1747,5 +1747,16 @@
     "backend_code": "ORG.OUTSIDE_SCOPE",
     "http_status": "403",
     "source": "backend/crates/kaori-admin/src/invite.rs"
+  },
+  {
+    "code": "BIZ-ERR32",
+    "type": "User",
+    "message": "Người này đang chờ một lời mời do người khác gửi. Hãy phát lại lời mời trước, rồi cấp thêm quyền.",
+    "message_en": "This person is waiting for an invitation someone else sent. Resend the invitation first, then add access.",
+    "description": "D26: cấp thêm quyền cho tài khoản đang chờ khi lời mời đang mở do người khác phát; người cầm token phải luôn là người cấp quyền.",
+    "action": "Dialog: bấm phát lại lời mời, rồi cấp thêm quyền.",
+    "backend_code": "ORG.PENDING_FOREIGN_INVITATION",
+    "http_status": "409",
+    "source": "backend/crates/kaori-admin/src/invite.rs"
   }
 ]

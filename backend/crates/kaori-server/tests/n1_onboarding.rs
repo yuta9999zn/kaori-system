@@ -2473,3 +2473,151 @@ async fn a_pending_full_manager_can_be_revoked_and_two_full_managers_never_remov
     );
     f.drop_schema().await;
 }
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d26_the_token_holder_cannot_launder_grants_through_an_account_with_no_grants_left() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // X: tài khoản phụ của một nhân viên, người quản lý đầu tiên của pháp nhân trống KR.
+    let kr = add_kr(&f, &o).await;
+    let (_, xt) = o.invite(&f, "x@phu.vn", "MANAGER", &kr).await;
+    let (x, _) = f.accept(&xt, &o.pw, &o.policies).await;
+    // X mời Y (X cầm token), rồi thu hồi hết quyền của Y.
+    let (s, v) = f
+        .post(
+            "/api/v1/org/invitations",
+            Some(&x),
+            json!({ "email": "y@phu.vn", "display_name": "Y", "role": "VIEWER" }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let y = str_of(&v["user_id"]);
+    let (s, v) = f
+        .call(
+            Method::DELETE,
+            &format!("/api/v1/org/users/{y}/grants/{kr}"),
+            Some(&x),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    // Lan được nhờ "thêm Y": bị từ chối, vì token đang ở tay người khác.
+    let (s, v) = f
+        .post(
+            "/api/v1/org/invitations",
+            Some(&o.lan),
+            json!({ "email": "y@phu.vn", "display_name": "Y", "role": "MANAGER" }),
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "ORG.PENDING_FOREIGN_INVITATION"),
+        "{v}"
+    );
+    assert_eq!(
+        f.count(&format!(
+            "SELECT count(*) FROM user_enterprise_grants WHERE user_id = '{y}' AND revoked_at IS NULL"
+        ))
+        .await,
+        0
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d26_a_manager_takes_over_the_invitation_before_adding_grants() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // M2 (quản lý đầy đủ ở P) mời Yến; Lan muốn cấp thêm quyền cho Yến.
+    let (_, m2t) = o.org_invite(&f, "m2@me.vn", "MANAGER").await;
+    let (m2, _) = f.accept(&m2t, &o.pw, &o.policies).await;
+    let (s, v) = f
+        .post(
+            "/api/v1/org/invitations",
+            Some(&m2),
+            json!({ "email": "yen@me.vn", "display_name": "Yến", "role": "VIEWER" }),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let yen = str_of(&v["user_id"]);
+    let old = str_of(&v["invitation"]["token"]);
+    let grant_more = json!({ "email": "yen@me.vn", "display_name": "Yến", "role": "ANALYST", "enterprise_id": o.p });
+    let (s, v) = f
+        .post("/api/v1/org/invitations", Some(&o.lan), grant_more.clone())
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "ORG.PENDING_FOREIGN_INVITATION"),
+        "{v}"
+    );
+    // Lan phát lại (token của M2 hết hiệu lực), rồi mới cấp được — vẫn là ORG.ALREADY_GRANTED vì cùng pháp nhân.
+    let (s, v) = f
+        .post(
+            &format!("/api/v1/org/users/{yen}/invitation"),
+            Some(&o.lan),
+            Value::Null,
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (s, v) = f
+        .post(
+            "/api/v1/auth/invitations/accept",
+            None,
+            json!({ "token": old, "password": o.pw }),
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::NOT_FOUND, "AUTH.INVITATION_INVALID"));
+    let (s, v) = f.post("/api/v1/org/invitations", Some(&o.lan), grant_more).await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "ORG.ALREADY_GRANTED"),
+        "đã qua chốt lời mời: {v}"
+    );
+    f.drop_schema().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn d26_resending_from_the_company_portal_needs_every_company_in_scope() {
+    let f = fixture().await;
+    let o = setup_org(&f).await;
+    // Yến chờ lời mời của Lan ở P, và (dựng thẳng) có thêm quyền ở JP, ngoài phạm vi của Lan.
+    let (yen, _) = o.org_invite(&f, "yen@me.vn", "VIEWER").await;
+    f.exec(&format!(
+        "INSERT INTO user_enterprise_grants (id, user_id, enterprise_id, role, granted_by) \
+         VALUES (gen_random_uuid(), '{yen}', '{}', 'VIEWER', '{}')",
+        o.jp, o.lan_id
+    ))
+    .await;
+    let (s, v) = f
+        .post(
+            &format!("/api/v1/org/users/{yen}/invitation"),
+            Some(&o.lan),
+            Value::Null,
+        )
+        .await;
+    assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "ORG.OUTSIDE_SCOPE"), "{v}");
+    // Tài khoản còn lời mời của nhân viên Kaori: doanh nghiệp không phát lại.
+    let (tre, _) = o.org_invite(&f, "tre@me.vn", "VIEWER").await;
+    f.exec(&format!(
+        "UPDATE invitations SET created_by_kind = 'platform_admin', \
+                created_by = (SELECT id FROM platform_admins WHERE email = 'root@kaori.vn') \
+          WHERE subject_id = '{tre}'"
+    ))
+    .await;
+    let (s, v) = f
+        .post(
+            &format!("/api/v1/org/users/{tre}/invitation"),
+            Some(&o.lan),
+            Value::Null,
+        )
+        .await;
+    assert_eq!(
+        (s, code(&v)),
+        (StatusCode::CONFLICT, "ORG.PENDING_STAFF_INVITATION"),
+        "{v}"
+    );
+    f.drop_schema().await;
+}

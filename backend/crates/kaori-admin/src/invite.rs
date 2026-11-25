@@ -206,6 +206,7 @@ pub async fn invite_into(
             if status == "invited" {
                 if let Existing::GrantMore { full_scope } = existing {
                     ensure_pending_in_scope(&mut *conn, id, full_scope).await?;
+                    ensure_own_invitation(&mut *conn, id, by).await?;
                 }
             }
             (id, false)
@@ -339,6 +340,37 @@ pub(crate) async fn ensure_pending_in_scope(
         return Err(Problem::forbidden(
             "ORG.OUTSIDE_SCOPE",
             "Người này có quyền ở công ty ngoài phạm vi quản lý của bạn. Người quản lý có quyền ở mọi công ty đó mới làm được việc này.",
+        ));
+    }
+    Ok(())
+}
+
+/// D26: cấp thêm quyền cho tài khoản đang chờ chỉ khi lời mời đang mở (nếu
+/// có) do chính người gọi phát. Nếu không, người cầm token (người quản lý ở
+/// pháp nhân khác, hay tài khoản phụ của nhân viên) sẽ mở cả quyền người gọi
+/// vừa cấp, kể cả khi đã thu hồi hết quyền của tài khoản trước đó. Người gọi
+/// phát lại lời mời trước (`POST /org/users/{user}/invitation`), token cũ hết
+/// hiệu lực, rồi mới cấp thêm quyền.
+async fn ensure_own_invitation(conn: &mut PgConnection, user: Uuid, by: Actor) -> Result<(), Problem> {
+    let Actor::User(caller) = by else {
+        return Err(Problem::internal_msg(
+            "cấp thêm quyền cho tài khoản đang chờ phải do người dùng doanh nghiệp làm",
+        ));
+    };
+    let foreign: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM invitations WHERE subject_kind = 'user' AND subject_id = $1 \
+                          AND purpose = 'invite' AND used_at IS NULL AND revoked_at IS NULL \
+                          AND NOT (created_by_kind = 'user' AND created_by = $2))",
+    )
+    .bind(user)
+    .bind(caller)
+    .fetch_one(conn)
+    .await
+    .map_err(map_error)?;
+    if foreign {
+        return Err(Problem::conflict(
+            "ORG.PENDING_FOREIGN_INVITATION",
+            "Người này đang chờ một lời mời do người khác gửi. Hãy phát lại lời mời trước, rồi cấp thêm quyền.",
         ));
     }
     Ok(())

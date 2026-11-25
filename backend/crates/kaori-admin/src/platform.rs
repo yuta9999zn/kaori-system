@@ -805,13 +805,15 @@ async fn resend_user_invitation(
         actor(&pa),
     )
     .await?;
-    audit_for_user_enterprises(
+    // D27: phát lại lời mời người quản lý đầu tiên là cho pháp nhân người quản
+    // lý đầu tiên thêm một lần, nên ghi cho mọi pháp nhân của workspace.
+    audit_across_workspace(
         tx.conn(),
-        &pa,
-        user,
         ws,
-        "platform.invitation_resend",
-        client.request_id.as_deref(),
+        &AuditEntry::new(actor(&pa), "platform.invitation_resend", Outcome::Success)
+            .workspace(Some(ws))
+            .target("user", user)
+            .request(client.request_id.as_deref()),
     )
     .await?;
     tx.commit().await?;

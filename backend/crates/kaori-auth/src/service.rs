@@ -953,7 +953,8 @@ impl AuthService {
         let mut locked: Vec<Uuid> = Vec::new();
         for _ in 0..2 {
             locked = sqlx::query_scalar(
-                "SELECT id FROM auth_sessions WHERE family_id = $1 AND subject_kind = $2 AND subject_id = $3                    AND revoked_at IS NULL AND expires_at > now() FOR UPDATE",
+                "SELECT id FROM auth_sessions WHERE family_id = $1 AND subject_kind = $2 AND subject_id = $3 \
+                  AND revoked_at IS NULL AND expires_at > now() FOR UPDATE",
             )
             .bind(id.session_id)
             // Phiên phải là của chính chủ thể: `Identity` dựng được từ mọi crate,
@@ -1101,31 +1102,16 @@ impl AuthService {
             if !staff_first_manager {
                 break (tx, Vec::new());
             }
-            let before = staff_manager_enterprises(tx.conn(), subject_id).await?;
-            let mut superseded = Vec::new();
-            for e in &before {
-                if let Some(m) = crate::managers::lock_managers(tx.conn(), *e).await? {
-                    if m.any_active() {
-                        superseded.push(*e);
-                    }
-                }
-            }
-            sqlx::query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE")
-                .bind(subject_id)
-                .execute(tx.conn())
-                .await
-                .map_err(map_error)?;
-            if staff_manager_enterprises(tx.conn(), subject_id).await? == before {
+            if let Some(locked) =
+                crate::managers::lock_for_user(tx.conn(), subject_id, crate::managers::UserGrants::StaffManager).await?
+            {
+                let superseded: Vec<Uuid> = locked.iter().filter(|(_, m)| m.any_active()).map(|(e, _)| *e).collect();
                 break (tx, superseded);
             }
             tx.rollback().await?;
             attempt += 1;
             if attempt >= 3 {
-                return Err(Problem::unavailable(
-                    "DB.RETRY",
-                    "Thao tác bị xung đột với thao tác khác. Vui lòng thử lại.",
-                )
-                .with_retry_after(1));
+                return Err(kaori_db::retry_conflict());
             }
         };
         // Thứ tự khoá như mọi chỗ khác: dòng tài khoản trước, dòng lời mời sau.
@@ -1157,17 +1143,23 @@ impl AuthService {
             ));
         }
         if !superseded.is_empty() {
+            let mut grants_left = true;
             for e in &superseded {
-                crate::managers::revoke_grant_and_orphan_invitation(tx.conn(), s.id, *e).await?;
+                grants_left = crate::managers::revoke_manager_grant(tx.conn(), s.id, *e)
+                    .await?
+                    .grants_left;
+                // K-6, D20: một dòng cho mỗi pháp nhân, để quản lý ở đó đọc được.
+                audit::record(
+                    tx.conn(),
+                    &AuditEntry::new(actor(kind, s.id), "auth.invitation_superseded", Outcome::Success)
+                        .workspace(s.workspace_id)
+                        .enterprise(Some(*e))
+                        .target("invitation", inv_id)
+                        .request(client.request_id.as_deref()),
+                )
+                .await?;
             }
-            let left: bool = sqlx::query_scalar(
-                "SELECT EXISTS (SELECT 1 FROM user_enterprise_grants WHERE user_id = $1 AND revoked_at IS NULL)",
-            )
-            .bind(s.id)
-            .fetch_one(tx.conn())
-            .await
-            .map_err(map_error)?;
-            if !left {
+            if !grants_left {
                 // Ghi lần thu hồi rồi mới trả lỗi: trả lỗi trong giao dịch sẽ huỷ nó.
                 audit::record(
                     tx.conn(),
@@ -1459,6 +1451,7 @@ pub(crate) async fn record_consent(
     ids.sort();
     ids.dedup();
     let mut recorded = Vec::with_capacity(ids.len());
+    let mut documents = Vec::with_capacity(ids.len());
     for vid in &ids {
         let row: Option<(Uuid, String, String, String, bool)> = sqlx::query_as(
             "SELECT v.document_id, d.code, d.audience, v.language, \
@@ -1510,7 +1503,8 @@ pub(crate) async fn record_consent(
         .execute(&mut *conn)
         .await
         .map_err(map_error)?;
-        recorded.push(json!({ "document": code, "version_id": vid }));
+        recorded.push(vid);
+        documents.push(code);
     }
     let missing: i64 = sqlx::query_scalar("SELECT count(*) FROM kaori_policy_pending($1, $2)")
         .bind(who.kind.as_str())
@@ -1530,7 +1524,7 @@ pub(crate) async fn record_consent(
             .workspace(who.workspace_id)
             .enterprise(who.enterprise_id)
             .request(client.request_id.as_deref())
-            .details(json!({ "versions": recorded })),
+            .details(json!({ "versions": recorded, "documents": documents })),
     )
     .await?;
     Ok(())
@@ -1597,20 +1591,6 @@ async fn pending_policies(
     .await
     .map_err(map_error)?;
     Ok(rows.into_iter().map(PolicyRow::into_version).collect())
-}
-
-/// Pháp nhân có grant MANAGER do nhân viên Kaori cấp cho tài khoản, id tăng dần.
-async fn staff_manager_enterprises(conn: &mut PgConnection, user: Uuid) -> Result<Vec<Uuid>, Problem> {
-    sqlx::query_scalar(
-        "SELECT DISTINCT g.enterprise_id FROM user_enterprise_grants g \
-          WHERE g.user_id = $1 AND g.role = 'MANAGER' AND g.revoked_at IS NULL \
-            AND EXISTS (SELECT 1 FROM platform_admins a WHERE a.id = g.granted_by) \
-          ORDER BY g.enterprise_id",
-    )
-    .bind(user)
-    .fetch_all(conn)
-    .await
-    .map_err(map_error)
 }
 
 async fn revoke_family(conn: &mut PgConnection, family: Uuid, reason: &str) -> Result<(), Problem> {

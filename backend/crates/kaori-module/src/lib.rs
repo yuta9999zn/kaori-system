@@ -209,6 +209,11 @@ impl Registry {
                 if !detail_key_re.is_match(k) {
                     return Err(bad(format!("khoá kiểm toán `{k}` phải dạng [a-z][a-z0-9_]{{0,40}}")));
                 }
+                if kaori_db::audit::detail_key_forbidden(k) {
+                    return Err(bad(format!(
+                        "khoá kiểm toán `{k}` gợi ý dữ liệu cá nhân hay văn bản tự do (K-5)"
+                    )));
+                }
             }
             for v in m.migrations().iter() {
                 if v.version < kaori_db::MODULE_MIGRATION_MIN {

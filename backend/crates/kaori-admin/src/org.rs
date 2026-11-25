@@ -4,6 +4,7 @@
 //! |---|---|---|
 //! | `GET /org/users` | `org.users.read` | người có quyền ở pháp nhân đang làm việc |
 //! | `POST /org/invitations` | `org.users.manage` ở pháp nhân đích | mời người vào một pháp nhân trong phạm vi |
+//! | `POST /org/users/{user}/invitation` | `org.users.manage` ở mọi pháp nhân của người đó | phát lại lời mời (D26) |
 //! | `DELETE /org/users/{user}/grants/{enterprise}` | `org.users.manage` ở pháp nhân đó | thu hồi quyền |
 //!
 //! State của các route này ([`OrgState`]) KHÔNG cầm `AdminGrant`: mọi câu lệnh
@@ -17,20 +18,21 @@
 
 use axum::extract::State;
 use axum::http::StatusCode;
-use kaori_auth::managers;
-use kaori_auth::{Auth, Client, Permission, Role};
+use kaori_auth::invitation::{self, IssuedToken, Purpose};
+use kaori_auth::managers::{self, UserGrants};
+use kaori_auth::{Auth, Client, Permission, Role, SubjectKind};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, Outcome};
 use kaori_db::map_error;
 use kaori_http::openapi::{Envelope, Paged};
-use kaori_http::{created, ApiJson, ApiPath, ApiQuery, ApiResult, Data, Page, PageQuery};
+use kaori_http::{created, data, ApiJson, ApiPath, ApiQuery, ApiResult, Data, Page, PageQuery};
 use serde::Serialize;
 use serde_json::json;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::invite::{invite_into, Existing, InviteUser, Invited};
+use crate::invite::{ensure_pending_in_scope, invite_into, Existing, InviteUser, Invited};
 use crate::OrgState;
 
 /// Xem danh sách người dùng của pháp nhân.
@@ -49,6 +51,7 @@ pub fn api() -> OpenApiRouter<OrgState> {
     OpenApiRouter::new()
         .routes(routes!(list_users))
         .routes(routes!(invite))
+        .routes(routes!(resend_invitation))
         .routes(routes!(revoke))
 }
 
@@ -64,6 +67,17 @@ fn require_whole_enterprise(auth: &Auth, ent: Uuid, permission: &Permission) -> 
             "Quyền của bạn giới hạn ở một chi nhánh hoặc phòng ban; quản lý người dùng cần quyền ở cả pháp nhân.",
         )),
     }
+}
+
+/// Các pháp nhân người gọi quản lý đầy đủ: vai MANAGER, không giới hạn chi
+/// nhánh hay phòng ban (D26).
+fn full_scope(auth: &Auth) -> Vec<Uuid> {
+    auth.identity()
+        .grants
+        .iter()
+        .filter(|g| USERS_MANAGE.allows(g.role) && g.branch_id.is_none() && g.department_id.is_none())
+        .map(|g| g.enterprise_id)
+        .collect()
 }
 
 /// Trạng thái tài khoản (ràng buộc CHECK của bảng `users`). Chỉ để mô tả.
@@ -150,12 +164,82 @@ async fn invite(
         &b,
         Actor::User(auth.user_id()),
         // Không bao giờ trao token của một tài khoản đang chờ có sẵn cho quản lý.
-        Existing::GrantMore,
+        Existing::GrantMore {
+            full_scope: &full_scope(&auth),
+        },
         client.request_id.as_deref(),
     )
     .await?;
     tx.commit().await?;
     Ok(created(out).no_replay())
+}
+
+// D26: token kích hoạt mọi quyền của tài khoản, nên chỉ người quản lý đầy đủ
+// ở MỌI pháp nhân mà tài khoản có quyền mới được cầm token mới. Tài khoản còn
+// lời mời của nhân viên Kaori thì nhân viên phát lại (D21).
+/// Phát lại lời mời cho người chưa nhận; token cũ hết hiệu lực (quản lý có quyền ở cả mọi pháp nhân của người đó).
+#[utoipa::path(
+    post,
+    path = "/org/users/{user}/invitation",
+    operation_id = "org_resend_invitation",
+    tag = "org",
+    params(("user" = Uuid, Path, description = "Mã người dùng")),
+    security(("bearer" = [])),
+    responses((status = 200, description = "Thành công", body = Envelope<IssuedToken>)),
+)]
+async fn resend_invitation(
+    State(state): State<OrgState>,
+    Client(client): Client,
+    auth: Auth,
+    ApiPath(user): ApiPath<Uuid>,
+) -> ApiResult<Data> {
+    require_whole_enterprise(&auth, auth.enterprise_id(), &USERS_MANAGE)?;
+    let scope = full_scope(&auth);
+    let mut tx = state.db.tenant(auth.tenant()).await?;
+    let locked = managers::lock_for_user(tx.conn(), user, UserGrants::All)
+        .await?
+        .ok_or_else(kaori_db::retry_conflict)?;
+    let not_found = || Problem::not_found("USER.NOT_FOUND", "Không tìm thấy người dùng này.");
+    // RLS: chỉ thấy người cùng workspace, và grant ở pháp nhân trong phạm vi.
+    let status: Option<String> = sqlx::query_scalar("SELECT status FROM users WHERE id = $1")
+        .bind(user)
+        .fetch_optional(tx.conn())
+        .await
+        .map_err(map_error)?;
+    let status = status.ok_or_else(not_found)?;
+    if locked.is_empty() {
+        return Err(not_found().into());
+    }
+    if status != "invited" {
+        return Err(Problem::conflict(
+            "USER.ALREADY_ACTIVE",
+            "Tài khoản không còn chờ nhận lời mời. Quên mật khẩu thì liên hệ bộ phận hỗ trợ.",
+        )
+        .into());
+    }
+    ensure_pending_in_scope(tx.conn(), user, &scope).await?;
+    let token = invitation::issue(
+        tx.conn(),
+        SubjectKind::User,
+        user,
+        Some(auth.workspace_id()),
+        Purpose::Invite,
+        Actor::User(auth.user_id()),
+    )
+    .await?;
+    for (ent, _) in &locked {
+        audit::record(
+            tx.conn(),
+            &auth
+                .audit("org.invitation_resend", Outcome::Success)
+                .enterprise(Some(*ent))
+                .target("user", user)
+                .request(client.request_id.as_deref()),
+        )
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(data(token).no_replay())
 }
 
 // Người quản lý đầy đủ cuối cùng còn DÙNG ĐƯỢC (tài khoản đang hoạt động,

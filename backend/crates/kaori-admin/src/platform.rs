@@ -29,7 +29,7 @@ use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use kaori_auth::crypto::sha256_hex;
 use kaori_auth::invitation::{self, IssuedToken, Purpose};
-use kaori_auth::managers;
+use kaori_auth::managers::{self, UserGrants};
 use kaori_auth::{Client, PlatformAuth, PlatformRole, Role, SubjectKind};
 use kaori_core::Problem;
 use kaori_db::audit::{self, Actor, AuditEntry, Outcome};
@@ -43,7 +43,10 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-use crate::invite::{display_name, first_manager_only, invite_into, normalize_email, Existing, InviteUser, Invited};
+use crate::invite::{
+    audit_across_workspace, display_name, first_manager_only, invite_into, normalize_email, Existing, InviteUser,
+    Invited,
+};
 use crate::AdminState;
 
 use PlatformRole::{Admin, Csm, SuperAdmin, Support};
@@ -372,11 +375,13 @@ async fn create_enterprise(
     .map_err(map_error)?;
     let hq = b.headquarters.unwrap_or_default();
     let hq_id = insert_branch(tx.conn(), id, &hq, true, (&country, &timezone, &locale)).await?;
-    audit::record(
+    // D27: một dòng cho mỗi pháp nhân của workspace, để quản lý hiện có của
+    // khách thấy nhân viên Kaori vừa thêm pháp nhân (có thể kèm người quản lý đầu tiên).
+    audit_across_workspace(
         tx.conn(),
+        ws,
         &AuditEntry::new(actor(&pa), "platform.enterprise_create", Outcome::Success)
             .workspace(Some(ws))
-            .enterprise(Some(id))
             .target("enterprise", id)
             .request(client.request_id.as_deref())
             .details(json!({ "country_code": country, "parent": b.parent_enterprise_id })),
@@ -681,31 +686,17 @@ async fn reset_password(
 }
 
 /// D21 cho việc phát lại lời mời: khoá các pháp nhân của tài khoản (id tăng
-/// dần), rồi dòng người dùng, rồi đọc lại quyền. Mọi quyền còn hiệu lực phải là
-/// MANAGER đầy đủ do nhân viên Kaori cấp, ở pháp nhân chưa có người quản lý
-/// đang hoạt động.
+/// dần), rồi dòng người dùng, rồi đọc lại quyền dưới khoá. Tài khoản phải còn
+/// chờ, và mọi quyền còn hiệu lực phải là MANAGER đầy đủ do nhân viên Kaori
+/// cấp, ở pháp nhân chưa có người quản lý đang hoạt động.
 async fn ensure_pending_first_manager(conn: &mut PgConnection, user: Uuid) -> Result<(), Problem> {
-    let mut ents: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT enterprise_id FROM user_enterprise_grants WHERE user_id = $1 AND revoked_at IS NULL",
-    )
-    .bind(user)
-    .fetch_all(&mut *conn)
-    .await
-    .map_err(map_error)?;
-    ents.sort_unstable();
-    ents.dedup();
-    if ents.is_empty() {
+    let locked = managers::lock_for_user(&mut *conn, user, UserGrants::All)
+        .await?
+        .ok_or_else(first_manager_only)?;
+    if locked.is_empty() || locked.iter().any(|(_, m)| m.any_active()) {
         return Err(first_manager_only());
     }
-    for ent in &ents {
-        let m = managers::lock_managers(&mut *conn, *ent)
-            .await?
-            .ok_or_else(first_manager_only)?;
-        if m.any_active() {
-            return Err(first_manager_only());
-        }
-    }
-    let status: Option<String> = sqlx::query_scalar("SELECT status FROM users WHERE id = $1 FOR UPDATE")
+    let status: Option<String> = sqlx::query_scalar("SELECT status FROM users WHERE id = $1")
         .bind(user)
         .fetch_optional(&mut *conn)
         .await
@@ -713,22 +704,20 @@ async fn ensure_pending_first_manager(conn: &mut PgConnection, user: Uuid) -> Re
     if status.as_deref() != Some("invited") {
         return Err(first_manager_only());
     }
-    // Đọc lại dưới khoá: quyền do quản lý doanh nghiệp cấp trong lúc chờ khoá
-    // làm tài khoản không còn là người quản lý đầu tiên thuần.
-    let grants: Vec<(Uuid, String, bool, bool)> = sqlx::query_as(
-        "SELECT g.enterprise_id, g.role, g.branch_id IS NULL AND g.department_id IS NULL,                 EXISTS (SELECT 1 FROM platform_admins a WHERE a.id = g.granted_by)            FROM user_enterprise_grants g WHERE g.user_id = $1 AND g.revoked_at IS NULL",
+    // Mỗi grant còn hiệu lực đều là MANAGER đầy đủ do nhân viên cấp. Dòng grant
+    // đã bị khoá ở `lock_for_user` (qua các grant MANAGER) hoặc thuộc tài khoản
+    // đã khoá, nên quản lý doanh nghiệp không chen thêm được lúc này.
+    let pure: bool = sqlx::query_scalar(
+        "SELECT NOT EXISTS (SELECT 1 FROM user_enterprise_grants g \
+                              WHERE g.user_id = $1 AND g.revoked_at IS NULL \
+                                AND NOT (g.role = 'MANAGER' AND g.branch_id IS NULL AND g.department_id IS NULL \
+                                         AND EXISTS (SELECT 1 FROM platform_admins a WHERE a.id = g.granted_by)))",
     )
     .bind(user)
-    .fetch_all(&mut *conn)
+    .fetch_one(&mut *conn)
     .await
     .map_err(map_error)?;
-    let mut now: Vec<Uuid> = grants.iter().map(|g| g.0).collect();
-    now.sort_unstable();
-    now.dedup();
-    let pure = grants
-        .iter()
-        .all(|(_, role, full, by_staff)| role == Role::Manager.as_str() && *full && *by_staff);
-    if now != ents || !pure {
+    if !pure {
         return Err(first_manager_only());
     }
     Ok(())

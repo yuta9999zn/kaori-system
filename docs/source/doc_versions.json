@@ -1328,12 +1328,20 @@
     "by": "Kaori",
     "note": "B6.1b: viết lại IDENTITY, ORG, PLATFORM theo nền Rust (trạng thái theo _SCHEMA: có API chưa có màn = Một phần); D18–D21 vào phân hệ; messages.json 154 mục có tiếng Anh; ERR-LOG thêm 16 mã Rust; BASE thêm T-22 (D21 chưa ép trong mã), D16/D17/12.4 đã duyệt. Đã qua hai lượt rà độc lập",
     "change": "CHG-0040"
+   },
+   {
+    "version": "0.22.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "PLAN-B63: kế hoạch B6.3 (API nhóm P0, 6 PR) qua bốn lượt rà độc lập; BASE thêm D22–D25 (PO chốt 25/11), T-22 bổ sung, 12.5 B6.3/B6.8, 12.6 C người duyệt chưa từng được mời",
+    "change": "CHG-0041"
    }
   ],
-  "version": "0.21.0",
+  "version": "0.22.0",
   "status": "in_review",
-  "updated": "2026-11-24",
-  "hash": "fa6f4c454aef83c296d6d2aed3ac137677afae3356698916ffe038d79fda8ce0"
+  "updated": "2026-11-25",
+  "hash": "efccb4afb5c13c250e853c3472ed3fbf1c7447a3583f522b17b7b0d95e66688d"
  },
  "BRD": {
   "history": [
@@ -2710,6 +2718,22 @@
   "status": "in_review",
   "updated": "2026-11-23",
   "hash": "6e9963a09dfd41679501ae9855ed16eeb691175d82ed6977a9a1b50fda41bb29"
+ },
+ "PLAN-B63": {
+  "history": [
+   {
+    "version": "0.1.0",
+    "status": "in_review",
+    "date": "2026-11-25",
+    "by": "Kaori",
+    "note": "PLAN-B63: kế hoạch B6.3 (API nhóm P0, 6 PR) qua bốn lượt rà độc lập; BASE thêm D22–D25 (PO chốt 25/11), T-22 bổ sung, 12.5 B6.3/B6.8, 12.6 C người duyệt chưa từng được mời",
+    "change": "CHG-0041"
+   }
+  ],
+  "version": "0.1.0",
+  "status": "in_review",
+  "updated": "2026-11-25",
+  "hash": "4c0336de65c5165b13721fdd93b3b9c91d23029420a07f043509f6e7e9256349"
  },
  "PLAN-GAPS": {
   "history": [

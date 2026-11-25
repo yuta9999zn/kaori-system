@@ -29,9 +29,10 @@
 - [FDD-PLATFORM · Thiết kế chức năng: Quản trị nền tảng](pages/FDD-PLATFORM.md): Thiết kế chức năng (FDD), v0.5.0, Đang duyệt
 - [ARCH · Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud](pages/ARCH.md): Kiến trúc, v0.8.0, Đang duyệt
 - [REBUILD-RUST · Kế hoạch xây lại: backend Rust, frontend Next.js](pages/REBUILD-RUST.md): Kế hoạch, v0.13.0, Đang duyệt
-- [BASE · Nền dựng module: vào doanh nghiệp là xây được ngay](pages/BASE.md): Kế hoạch, v0.21.0, Đang duyệt
+- [BASE · Nền dựng module: vào doanh nghiệp là xây được ngay](pages/BASE.md): Kế hoạch, v0.22.0, Đang duyệt
 - [DEPLOY-AWS · Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân](pages/DEPLOY-AWS.md): Kiến trúc, v0.3.0, Đang duyệt
 - [ERR-LOG · Xử lý exception và ghi log](pages/ERR-LOG.md): Kiến trúc, v0.15.0, Đang duyệt
+- [PLAN-B63 · Kế hoạch B6.3: API nhóm P0 của nền](pages/PLAN-B63.md): Kế hoạch, v0.1.0, Đang duyệt
 - [INV · Bất biến hệ thống (K-1 tới K-26)](pages/INV.md): Kiến trúc, v0.1.0, Đang duyệt
 - [ADR · Quyết định kiến trúc (ADR)](pages/ADR.md): Kiến trúc, v0.1.0, Đang duyệt
 - [ADR-0001 · Single-repo monolith for Phase 1](pages/ADR-0001.md): Quyết định kiến trúc, v0.1.0, Đang duyệt

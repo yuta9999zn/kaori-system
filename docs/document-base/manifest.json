@@ -355,11 +355,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.21.0",
+   "version": "0.22.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "fa6f4c454aef83c296d6d2aed3ac137677afae3356698916ffe038d79fda8ce0"
+   "hash": "efccb4afb5c13c250e853c3472ed3fbf1c7447a3583f522b17b7b0d95e66688d"
   },
   {
    "code": "DEPLOY-AWS",
@@ -384,6 +384,18 @@
    "path": "pages/ERR-LOG.md",
    "source": "docs/source/pages/architecture/ERR-LOG.md",
    "hash": "caa31a7ab77a1d7ec4845d6e88a64782c8ed338d83bead3407acb501c77bd0cf"
+  },
+  {
+   "code": "PLAN-B63",
+   "title": "Kế hoạch B6.3: API nhóm P0 của nền",
+   "doc_type": "plan",
+   "section": "3",
+   "parent": "",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/PLAN-B63.md",
+   "source": "docs/source/pages/architecture/PLAN-B63.md",
+   "hash": "4c0336de65c5165b13721fdd93b3b9c91d23029420a07f043509f6e7e9256349"
   },
   {
    "code": "INV",

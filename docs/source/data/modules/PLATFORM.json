@@ -367,7 +367,7 @@
   {
    "code": "FR-PLATFORM-035",
    "title": "Phát lại lời mời",
-   "description": "Hệ thống phải cho phát lại lời mời cho người chưa nhận: người dùng doanh nghiệp ở `POST /api/v1/platform/users/{user}/invitation` (SUPER_ADMIN, ADMIN, CSM), nhân viên ở `POST /api/v1/platform/admins/{admin}/invitation` (SUPER_ADMIN). Token cũ hết hiệu lực. Tài khoản không ở trạng thái chờ (đã kích hoạt, bị vô hiệu hoá hay đã rút đồng ý) trả 409 `USER.ALREADY_ACTIVE`. Với người dùng doanh nghiệp, D21 chỉ cho phát lại lời mời của người quản lý đầu tiên còn chờ: mọi quyền của tài khoản là MANAGER đầy đủ do nhân viên cấp, ở pháp nhân chưa có người quản lý đang hoạt động; không thì 409 `PLATFORM.FIRST_MANAGER_ONLY` (B6.3a). Giao diện chưa nối, làm ở B6.",
+   "description": "Hệ thống phải cho phát lại lời mời cho người chưa nhận: người dùng doanh nghiệp ở `POST /api/v1/platform/users/{user}/invitation` (SUPER_ADMIN, ADMIN, CSM), nhân viên ở `POST /api/v1/platform/admins/{admin}/invitation` (SUPER_ADMIN). Token cũ hết hiệu lực. Tài khoản không ở trạng thái chờ (đã kích hoạt, bị vô hiệu hoá hay đã rút đồng ý) trả 409 `USER.ALREADY_ACTIVE`. Với người dùng doanh nghiệp, D21 chỉ cho phát lại lời mời của người quản lý đầu tiên còn chờ: mọi quyền của tài khoản là MANAGER đầy đủ do nhân viên cấp, ở pháp nhân chưa có người quản lý đang hoạt động; không thì 409 `PLATFORM.FIRST_MANAGER_ONLY` (B6.3a). Người do doanh nghiệp mời thì người quản lý của doanh nghiệp phát lại (FR-ORG-032, D26). Giao diện chưa nối, làm ở B6.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/crates/kaori-admin/src/platform.rs"

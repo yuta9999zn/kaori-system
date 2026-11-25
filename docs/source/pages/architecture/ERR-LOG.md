@@ -212,7 +212,8 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `ORG.ALREADY_GRANTED` | `conflict` | Người này đã có quyền ở pháp nhân này |
 | `ORG.GRANT_NOT_FOUND` | `not_found` | Không có quyền để thu hồi |
 | `ORG.LAST_MANAGER` | `conflict` | Thu hồi người quản lý đầy đủ (không giới hạn chi nhánh, phòng ban) cuối cùng đang hoạt động của pháp nhân |
-| `ORG.PENDING_STAFF_INVITATION` | `conflict` | Quản lý doanh nghiệp cấp thêm quyền cho tài khoản còn lời mời của nhân viên Kaori |
+| `ORG.PENDING_STAFF_INVITATION` | `conflict` | Quản lý doanh nghiệp cấp thêm quyền hay phát lại lời mời cho tài khoản còn lời mời của nhân viên Kaori (kể cả đã hết hạn) |
+| `ORG.OUTSIDE_SCOPE` | `forbidden` | Tài khoản đang chờ có quyền ở pháp nhân ngoài phạm vi quản lý đầy đủ của người gọi (D26) |
 | `PLATFORM.ROLE_NOT_ALLOWED` | `validation` (422) | Nhân viên Kaori mời vai khác MANAGER, hoặc giới hạn chi nhánh, phòng ban (D21) |
 | `PLATFORM.FIRST_MANAGER_ONLY` | `conflict` | Nhân viên Kaori mời hay phát lại lời mời khi pháp nhân đã có người quản lý đang hoạt động, hoặc email là tài khoản đang chờ (D21, D22) |
 | `ORG.SCOPE_LIMITED` | `forbidden` | Quản lý chỉ có quyền ở một chi nhánh hoặc phòng ban mà muốn quản người dùng |

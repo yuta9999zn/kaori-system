@@ -1731,10 +1731,21 @@
     "type": "User",
     "message": "Người này đang chờ nhận lời mời của Kaori. Hãy mời thêm sau khi họ đã nhận lời mời.",
     "message_en": "This person is waiting to accept an invitation from Kaori. Invite them again after they have accepted.",
-    "description": "Người quản lý doanh nghiệp cấp thêm quyền cho tài khoản còn lời mời của nhân viên Kaori: từ chối, để token do nhân viên cầm không mở được quyền do khách cấp (PLAN-B63 mục 3).",
+    "description": "D26: người quản lý doanh nghiệp cấp thêm quyền hay phát lại lời mời cho tài khoản còn lời mời chưa dùng của nhân viên Kaori (kể cả đã hết hạn): từ chối, để token do nhân viên cầm không mở được quyền do khách cấp (PLAN-B63 mục 3).",
     "action": "Dialog: chờ người này nhận lời mời rồi mời lại.",
     "backend_code": "ORG.PENDING_STAFF_INVITATION",
     "http_status": "409",
+    "source": "backend/crates/kaori-admin/src/invite.rs"
+  },
+  {
+    "code": "BIZ-ERR31",
+    "type": "User",
+    "message": "Người này có quyền ở công ty ngoài phạm vi quản lý của bạn. Người quản lý có quyền ở mọi công ty đó mới làm được việc này.",
+    "message_en": "This person has access in a company outside your management scope. Only a manager of every such company can do this.",
+    "description": "D26: tài khoản đang chờ có quyền ở pháp nhân ngoài các pháp nhân người gọi quản lý đầy đủ; cấp thêm quyền hay phát lại lời mời bị từ chối vì token sẽ mở cả các quyền đó.",
+    "action": "Dialog: nhờ người quản lý có quyền ở mọi công ty của người này.",
+    "backend_code": "ORG.OUTSIDE_SCOPE",
+    "http_status": "403",
     "source": "backend/crates/kaori-admin/src/invite.rs"
   }
 ]

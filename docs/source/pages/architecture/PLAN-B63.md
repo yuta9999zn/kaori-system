@@ -5,7 +5,7 @@ doc_type: plan
 section: 3
 order: 8
 ---
-> Kế hoạch triển khai bước B6.3 của [[page:BASE]] mục 12.5: các tính năng nền mức P0 còn thiếu ở backend Rust (T-22, T-14, T-19, T-01, T-02, T-03, T-04, T-06, T-15, cộng T-11 kéo lên từ P1), theo thiết kế bảo mật ở [[page:BASE]] mục 12.6 và các ca `B6-SEC` trong [[page:TEST-SEC]]. Viết ngày 25/11/2026. Theo yêu cầu của Product Owner, kế hoạch qua rà độc lập trước khi viết mã. Lượt rà đầu (invariant-auditor) kết luận KHÔNG ĐẠT với 6 lỗi mức cao; bản này đã sửa hết và ghi thêm bốn quyết định D22–D25 Product Owner chốt cùng ngày. Mỗi PR lại qua hai lượt rà mã và thử đột biến trước khi gộp.
+> Kế hoạch triển khai bước B6.3 của [[page:BASE]] mục 12.5: các tính năng nền mức P0 còn thiếu ở backend Rust (T-22, T-14, T-19, T-01, T-02, T-03, T-04, T-06, T-15, cộng T-11 kéo lên từ P1), theo thiết kế bảo mật ở [[page:BASE]] mục 12.6 và các ca `B6-SEC` trong [[page:TEST-SEC]]. Viết ngày 25/11/2026. Theo yêu cầu của Product Owner, kế hoạch qua rà độc lập trước khi viết mã. Lượt rà đầu (invariant-auditor) kết luận KHÔNG ĐẠT với 6 lỗi mức cao; lượt hai còn một lỗi cao (cách tính D21 mở lại đường cho nhân viên tự làm quản lý chi nhánh). Bản này đã sửa hết và ghi thêm bốn quyết định D22–D25 Product Owner chốt cùng ngày. Mỗi PR lại qua hai lượt rà mã và thử đột biến trước khi gộp.
 
 ## 1. Chia PR
 
@@ -27,8 +27,8 @@ Thứ tự là phụ thuộc thật: B6.3b, B6.3c, B6.3f dùng hàm và danh sá
 | Việc | Quy ước |
 |---|---|
 | Mã định danh | Ứng dụng sinh `Uuid::now_v7()` như mọi bảng của nền (mig 0153 dòng 10). Schema Rust không có hàm `gen_uuid_v7()`; K-21 ở đây hiểu là "UUIDv7 do ứng dụng sinh" |
-| Thứ tự khoá dòng | Một thứ tự cho mọi route để không khoá chết: `platform_admins` (người làm) → `enterprises` (theo id tăng dần) → `users` → `user_enterprise_grants` → `account_recovery` → `invitations` → `auth_sessions` |
-| "Người quản lý đầy đủ đang hoạt động" | Grant `role = 'MANAGER'`, `branch_id IS NULL`, `department_id IS NULL`, `revoked_at IS NULL`, của người dùng `status = 'active'`. Người quản lý bị giới hạn chi nhánh không quản được người dùng (`ORG.SCOPE_LIMITED`), nên không tính. Một hàm duy nhất `managers::lock_full_managers(conn, enterprise)` khoá dòng `enterprises` rồi các grant MANAGER, trả danh sách; dùng cho D21, thu hồi quyền, đổi vai |
+| Thứ tự khoá dòng | Một thứ tự cho mọi route để không khoá chết: `platform_admins` (người làm) → `enterprises` (theo id tăng dần) → `user_enterprise_grants` → `users` → `account_recovery` → `invitations` → `auth_sessions`. Grant đứng trước `users` vì trigger `kaori_bump_grant_epoch` (mig 0154) cập nhật dòng `users` sau mỗi lần ghi grant |
+| Hai khái niệm người quản lý | **Người quản lý đang hoạt động**: grant `role = 'MANAGER'`, `revoked_at IS NULL`, của người dùng `status = 'active'`, kể cả bị giới hạn chi nhánh hay phòng ban. Dùng cho mọi kiểm D21 (mời, phát lại, nhận lời mời, D22, nhân viên đổi vai). **Người quản lý đầy đủ đang hoạt động**: như trên và `branch_id IS NULL`, `department_id IS NULL`; chỉ người này quản được người dùng (`ORG.SCOPE_LIMITED`). Dùng cho luật người quản lý cuối cùng (`ORG.LAST_MANAGER`). Hàm chung đặt ở `kaori-auth` (mô-đun `managers`), vì `accept_invitation` nằm ở `kaori-auth` và `kaori-admin` đã phụ thuộc `kaori-auth`: `lock_managers(conn, enterprise)` khoá dòng `enterprises` rồi các grant MANAGER còn sống, trả danh sách kèm cờ đầy đủ và cờ do nhân viên cấp (nối `granted_by` với `platform_admins`, vì cột này không ghi loại người cấp) |
 | Chống gửi trùng | Lớp chống gửi trùng áp lên `/platform/*`, `/org/*` và route module, không áp lên `/auth/*` (đúng ngoại lệ K-13 ở BASE mục 7). Mọi POST mới ở `/platform`, `/org` cần `Idempotency-Key`. Phản hồi chứa token hay dữ liệu cá nhân dùng `no_replay()` |
 | Kiểm toán | Mỗi route ghi mới có mã action riêng (bảng ở từng PR) và cập nhật bảng nhật ký ở BASE mục 8. Việc nhân viên làm với người dùng ghi một dòng cho mỗi pháp nhân của người đó (`audit_for_user_enterprises`, D20) |
 | Drift artefact | Sinh lại `docs/api-specs/kaori.openapi.json` và `frontend/lib/api/types/kaori.d.ts` (`npm run gen:api`); kiểm thử hợp đồng của `kaori-http` xanh. Ảnh chụp schema của CI chỉ áp cho hệ cũ; schema Rust do testkit tự kiểm |
@@ -39,27 +39,43 @@ Thứ tự là phụ thuộc thật: B6.3b, B6.3c, B6.3f dùng hàm và danh sá
 ## 3. B6.3a: người quản lý đầu tiên (T-22, D21, D22)
 
 **Hiện trạng:**
-- `invite_user` cho SUPER_ADMIN, ADMIN, CSM mời mọi vai, mọi lúc; email đã có thì cấp thêm quyền; tài khoản đang chờ thì nhận lại token (`Reissue::Allowed`).
+- `invite_user` cho SUPER_ADMIN, ADMIN, CSM mời mọi vai, mọi phạm vi, mọi lúc; email đã có thì cấp thêm quyền; tài khoản đang chờ thì nhận lại token (`Reissue::Allowed`).
 - `accept_invitation` (`service.rs` khoảng dòng 1094–1124) không kiểm lại gì về D21.
 
 Hệ quả: nhân viên tạo sẵn hai lời mời quản lý khi pháp nhân còn trống, một cho khách, một cho email của mình. Khách nhận trước; nhân viên nhận sau và thành quản lý thứ hai.
+
+**Luật:** nhân viên chỉ làm được việc với vai MANAGER khi pháp nhân **chưa có người quản lý đang hoạt động** (kể cả bị giới hạn chi nhánh). Quyền nhân viên cấp luôn là quyền đầy đủ cả pháp nhân. Lý do: nếu không tính quản lý chi nhánh, nhân viên tự làm quản lý chi nhánh rồi vẫn mời được quản lý cho khách và giữ vai song song.
 
 **Thay đổi**
 
 | Chỗ | Làm |
 |---|---|
-| `invite_user` | Vai phải là `MANAGER`, không thì 422 `PLATFORM.ROLE_NOT_ALLOWED`. Gọi `lock_full_managers`; đã có người quản lý đầy đủ đang hoạt động thì 409 `PLATFORM.FIRST_MANAGER_ONLY`. Cùng giao dịch, thu hồi mọi lời mời đang mở và grant MANAGER của các tài khoản `invited` khác ở pháp nhân này mà grant do nhân viên cấp (`granted_by` là nhân viên): mỗi pháp nhân chỉ còn một lời mời người quản lý đầu tiên, ca gõ nhầm email vẫn sửa được bằng cách mời lại |
-| Email đã có trong workspace (D22) | Tài khoản `active`: chỉ cấp grant MANAGER đầy đủ, không phát token (ca tập đoàn một người quản lý chung). Tài khoản `invited`: 409 `PLATFORM.FIRST_MANAGER_ONLY`, vì nhận lại token là chiếm tài khoản đó. Tài khoản `disabled`, `withdrawn`: 409. Email ở workspace khác giữ `USER.EMAIL_UNAVAILABLE` |
+| `invite_user` | Vai phải là `MANAGER` (422 `PLATFORM.ROLE_NOT_ALLOWED`). Thân có `branch_id` hay `department_id` thì 422 `PLATFORM.ROLE_NOT_ALLOWED`: quyền người quản lý đầu tiên luôn đầy đủ (bỏ hai trường khỏi thân của route). Gọi `lock_managers`; đã có người quản lý đang hoạt động thì 409 `PLATFORM.FIRST_MANAGER_ONLY` |
+| Lời mời quản lý đầu tiên trước đó | Cùng giao dịch, với từng tài khoản `invited` khác có grant MANAGER do nhân viên cấp ở pháp nhân này: thu hồi grant MANAGER đó. Chỉ thu hồi lời mời đang mở của tài khoản khi tài khoản không còn grant nào khác (grant do khách cấp ở pháp nhân khác được giữ, kèm lời mời để người đó vẫn vào được). Mỗi pháp nhân chỉ còn một lời mời người quản lý đầu tiên; ca gõ nhầm email sửa bằng cách mời lại |
+| Email đã có trong workspace (D22) | Tài khoản `active`: chỉ cấp grant MANAGER đầy đủ, không phát token. Tài khoản `invited`, `disabled`, `withdrawn`: 409 `PLATFORM.FIRST_MANAGER_ONLY` (nhận lại token của tài khoản đang chờ là chiếm tài khoản đó). Email ở workspace khác giữ `USER.EMAIL_UNAVAILABLE`. Action `platform.first_manager_grant` |
 | `invite_into` | Thay `Reissue` bằng `Existing::GrantMore` (quản lý doanh nghiệp, hành vi cũ) và `Existing::StaffFirstManager` (luật trên). Kiểu buộc mọi chỗ gọi chọn rõ |
-| `resend_user_invitation` | Chỉ phát lại khi tài khoản `invited`, mọi grant còn sống là MANAGER đầy đủ do nhân viên cấp, và với từng pháp nhân đó (khoá theo id tăng dần) vẫn chưa có người quản lý đầy đủ đang hoạt động. Không đạt thì 409 `PLATFORM.FIRST_MANAGER_ONLY` |
-| `accept_invitation` | Với lời mời `created_by_kind = 'platform_admin'` và mục đích `invite`: khoá các pháp nhân có grant MANAGER của tài khoản (id tăng dần, trước khi khoá `users`), kiểm lại chưa có người quản lý đầy đủ đang hoạt động. Có rồi thì 409 `INVITATION.SUPERSEDED`, không ghi gì, lời mời bị thu hồi. Thứ tự khoá đổi: hiện hàm khoá `users` trước, phải đọc mã lời mời rồi khoá pháp nhân trước |
-| `revoke` (`org.rs`) | Dùng `lock_full_managers`: người quản lý bị giới hạn chi nhánh không còn được tính là "người quản lý khác" (lỗi có sẵn: hiện thu hồi được người quản lý đầy đủ cuối cùng) |
-| Kiểm toán | Danh sách khoá được phép trong `details`, kiểm trong `kaori_db::audit::record` (khoá lạ thì lỗi lúc ghi, B6-SEC-22). Danh sách gồm mọi khoá đang dùng (`reason`, `locked`, `mfa`, `purpose`, `role`, `workspaces`, `new_invitation`…) và các khoá B6.3 sẽ thêm; module khai khoá của mình qua registry. Action mới: `platform.first_manager_grant` (D22) |
-| Thông báo | Sửa câu của `ORG.ALREADY_GRANTED` ("Đổi vai thì thu hồi rồi mời lại") khi B6.3f có đổi vai |
+| `resend_user_invitation` | Chỉ phát lại khi tài khoản `invited`, có ít nhất một grant MANAGER đầy đủ do nhân viên cấp, và mọi pháp nhân có grant MANAGER đó (khoá theo id tăng dần) vẫn chưa có người quản lý đang hoạt động. Không đạt thì 409 `PLATFORM.FIRST_MANAGER_ONLY` |
+| `accept_invitation` | Với lời mời `created_by_kind = 'platform_admin'`, mục đích `invite`: đọc các grant MANAGER của tài khoản (không khoá) → khoá các pháp nhân đó theo id tăng dần → khoá `users` → đọc lại grant; tập pháp nhân đổi thì làm lại từ đầu. Pháp nhân nào đã có người quản lý đang hoạt động thì grant MANAGER do nhân viên cấp ở đó bị coi là đã thay thế. Không còn grant nào dùng được thì 409 `AUTH.INVITATION_SUPERSEDED`: giao dịch chỉ thu hồi các grant bị thay thế, và thu hồi lời mời khi tài khoản không còn grant nào khác. Còn grant khác (do khách cấp) thì nhận lời mời bình thường với các grant đó |
+| `revoke` (`org.rs`) | Dùng `lock_managers` và luật người quản lý đầy đủ cuối cùng: người quản lý bị giới hạn chi nhánh không còn được tính là "người quản lý khác" (lỗi có sẵn: hiện thu hồi được người quản lý đầy đủ cuối cùng) |
+| Khoá `details` của kiểm toán | Danh sách tĩnh các khoá cấp đầu của nền đặt trong `kaori-db`, kiểm ở `audit::record` (khoá lạ thì lỗi `AUDIT.DETAIL_KEY_NOT_ALLOWED`, B6-SEC-22). Danh sách lấy từ mã hiện có, gồm cả `reason`, `locked`, `mfa`, `purpose`, `role`, `workspaces`, `new_invitation`, `versions`, `from`, `wanted`, `changed`, `subject_kind`, `subject_id` và khoá của trang hàng đợi, cộng khoá B6.3 sẽ thêm. Module đăng ký khoá của mình một lần khi dựng `Registry` (`OnceLock` trong `kaori-db`), không đổi trait `Module`; module chưa khai khoá nào thì không ghi `details` được |
+| Thông báo | Sửa câu của `ORG.ALREADY_GRANTED` ("Đổi vai thì thu hồi rồi mời lại") ở B6.3f khi có đổi vai |
 
 **Kiểm thử phải viết lại** (`kaori-server/tests/n1_onboarding.rs`): hàm `Org::invite` (dòng 706) đổi thành người quản lý Lan mời qua `/org/invitations`; các chỗ đang cho nhân viên mời vai khác MANAGER (dòng 755, 812, 1806) dùng hàm mới; ca phát lại lời mời (dòng 752) đổi sang người quản lý đầu tiên còn chờ; ca dòng 1241 (Lan làm quản lý công ty con) đi đường D22; các chỗ dòng 979, 996, 1115 xem lại theo luật mới.
 
-**Kiểm thử mới:** mời vai khác MANAGER → 422; mời khi đã có người quản lý đầy đủ `active` → 409; chỉ có người quản lý giới hạn chi nhánh → mời được; mời lần hai khi lời mời đầu còn chờ → lời mời đầu bị thu hồi; hai lời mời chờ, ca 1 nhận rồi ca 2 nhận → `INVITATION.SUPERSEDED` (chạy cả bản song song bằng hai kết nối); D22 với tài khoản `active` → chỉ grant, không token; tài khoản `invited` → 409; phát lại sau khi đã có quản lý → 409; thu hồi người quản lý đầy đủ cuối cùng khi chỉ còn quản lý giới hạn chi nhánh → `ORG.LAST_MANAGER`; ghi kiểm toán với khoá lạ → lỗi; lời mời của quản lý doanh nghiệp chạy như cũ. B6-SEC-19, B6-SEC-22. Thử đột biến từng điều kiện.
+**Kiểm thử mới:**
+- mời vai khác MANAGER, hoặc kèm `branch_id` → 422;
+- mời khi đã có người quản lý đang hoạt động, kể cả chỉ là quản lý chi nhánh → 409;
+- mời lần hai khi lời mời đầu còn chờ → grant MANAGER của lời mời đầu bị thu hồi;
+- tài khoản chờ có cả grant do khách cấp: mời lại người khác → grant của khách và lời mời còn nguyên;
+- hai lời mời chờ, ca 1 nhận rồi ca 2 nhận → `AUTH.INVITATION_SUPERSEDED`, chạy cả bản song song bằng hai kết nối;
+- D22: tài khoản `active` → chỉ grant, không token; tài khoản `invited` → 409;
+- phát lại sau khi đã có quản lý → 409;
+- thu hồi người quản lý đầy đủ cuối cùng khi chỉ còn quản lý chi nhánh → `ORG.LAST_MANAGER`;
+- ghi kiểm toán với khoá lạ → lỗi;
+- lời mời của quản lý doanh nghiệp chạy như cũ;
+- B6-SEC-19, B6-SEC-22.
+
+Thử đột biến từng điều kiện.
 
 ## 4. B6.3b: cổng phiên theo trạng thái, bắt buộc MFA (T-14 phần 1)
 
@@ -106,11 +122,11 @@ Kiểm claim `mfa` trong `PlatformAuth` giữ làm lớp thứ hai.
 | `users.password_origin` | `text NOT NULL DEFAULT 'self' CHECK (password_origin IN ('self', 'staff_reset'))` |
 | `account_recovery` | `id uuid` (ứng dụng sinh); `user_id`, `workspace_id`; `kind` ∈ `mfa_reset`, `full_reset`; `status` ∈ `requested`, `approved`, `rejected`, `cancelled`, `expired`; `verification_method` ∈ `video_call`, `in_person`, `manager_confirmation`, `id_document_sighted`; `verification_ref`; `customer_confirmation_ref` (bắt buộc với `full_reset`); `requested_by`, `requested_at`, `expires_at` (+24 giờ), `decided_by`, `decided_at`. Chỉ mục duy nhất một dòng `requested` mỗi người dùng. RLS chỉ cho `kaori_is_admin()` |
 | `account_recovery_notes` | Ghi chú tự do; chỉ SUPER_ADMIN đọc; không vào kiểm toán (K-5) |
-| `kaori_session_state` | Thêm `password_change_required` khi `users.password_origin = 'staff_reset'` |
+| `kaori_session_state` | Thêm `password_change_required` khi `users.password_origin = 'staff_reset'`; chạy lại `ALTER FUNCTION … SET search_path` và `REVOKE` như mig 0159 |
 
 **Hết hạn:** lúc tạo yêu cầu mới, dưới khoá `users`, đổi các dòng `requested` đã quá hạn sang `expired` trước khi chèn. Lúc duyệt, yêu cầu quá hạn thì đổi sang `expired` và trả 409 `PLATFORM.RECOVERY_EXPIRED`. Không cần việc nền.
 
-**Xác thực lại bằng TOTP:** hàm mới của `AuthService` là `reauth_admin_totp(tx, admin, code)`, vì `kaori-admin` không giữ khoá giải mã bí mật MFA. Hàm dùng chung `mfa_last_step` (không nhận lại bước đã dùng) và bộ đếm khoá tài khoản với đăng nhập. Mã sai tính vào bộ đếm (D25), nên không dò được mã.
+**Xác thực lại bằng TOTP:** hàm mới của `AuthService` là `reauth_admin_totp(admin, code)`, vì `kaori-admin` không giữ khoá giải mã bí mật MFA. Hàm dùng chung `mfa_last_step` (không nhận lại bước đã dùng) và bộ đếm khoá tài khoản với đăng nhập. Hàm chạy trong giao dịch riêng, là bước đầu tiên của route: mã sai thì ghi lần thất bại cùng dòng kiểm toán, commit, rồi mới trả 401 (như `verify_mfa`, `service.rs` dòng 500–511). Nếu ghi trong giao dịch của route, lỗi trả về sẽ huỷ luôn lần tăng bộ đếm. Mã sai tính vào bộ đếm (D25), nên không dò được mã; kiểm thử đọc lại `failed_logins` sau một request bị từ chối.
 
 **Route**
 
@@ -158,9 +174,9 @@ Người có quyền hạ tầng vốn đã có quyền với cơ sở dữ li�
 | `KAORI_CORS_ORIGINS` | Bỏ; danh sách CORS là hợp hai danh sách trên | Sửa `docker-compose.kaori.yml`, `backend/README.md`, BASE 9.2 và các `HttpConfig` trong kiểm thử |
 
 **Cổng xác định theo route, không theo dữ liệu**, để kiểm origin chạy trước mọi ghi:
-- thêm `POST /auth/platform/refresh`, `POST /auth/platform/mfa/verify`, `POST /auth/platform/invitations/accept`;
+- thêm `POST /auth/platform/refresh` (nhóm giới hạn `Refresh`), `POST /auth/platform/mfa/verify` và `POST /auth/platform/invitations/accept` (nhóm `SignIn`); thêm vào ca `every_public_auth_route_is_limited_by_its_own_group`; quy tắc ALB cho `/api/v1/auth/platform/*` như `/auth/platform/login` ở BASE 9.2; sửa các chỗ đang chỉ đường cũ (chú thích lệnh `bootstrap-admin` ở `main.rs`, `kaori-admin/src/lib.rs`, BASE mục 8 bước 2, kiểm thử N1 của SUPER_ADMIN);
 - route cũ cùng tên là của cổng doanh nghiệp;
-- hàm dịch vụ nhận loại chủ thể mong đợi. Challenge, lời mời hay phiên khác loại thì `AUTH.REFRESH_INVALID` hoặc `INVITATION.INVALID`, kiểm ngay sau khi đọc dòng, trước nhánh ân hạn và nhánh phát hiện dùng lại, nên không có tác dụng phụ.
+- hàm dịch vụ nhận loại chủ thể mong đợi. Challenge, lời mời hay phiên khác loại thì `AUTH.REFRESH_INVALID` hoặc `AUTH.INVITATION_INVALID`, kiểm ngay sau khi đọc dòng, trước nhánh ân hạn và nhánh phát hiện dùng lại, nên không có tác dụng phụ.
 
 **Bộ trích `WebClient`** quyết định chế độ theo kênh vào:
 
@@ -170,7 +186,7 @@ Người có quyền hạ tầng vốn đã có quyền với cơ sở dữ li�
 | `Origin` ngoài danh sách, sai cổng, `null`, hoặc thiếu `X-Kaori-CSRF` | 403 `AUTH.ORIGIN_REJECTED`, không ghi gì |
 | Không có `Origin` | Thân khi `KAORI_AUTH_BODY_TOKENS=true`; không thì 403 |
 
-**Mig 0161:** `auth_sessions.issued_via` ∈ `cookie`, `body`. Token phát qua kênh nào chỉ dùng được ở kênh đó, nên token phát qua cookie không nhận được ân hạn 30 giây của chế độ thân.
+**Mig 0161:** `auth_sessions.issued_via text NOT NULL DEFAULT 'body' CHECK (issued_via IN ('cookie', 'body'))` (dòng đã có là `body`). Token phát qua kênh nào chỉ dùng được ở kênh đó, nên token phát qua cookie không nhận được ân hạn 30 giây của chế độ thân.
 
 **Làm mới:**
 - Token đọc từ cookie hoặc từ thân, không bao giờ cả hai (`AUTH.REFRESH_AMBIGUOUS`).
@@ -195,9 +211,9 @@ Người có quyền hạ tầng vốn đã có quyền với cơ sở dữ li�
 | `GET /platform/workspaces/{ws}` | Mọi vai, D9 | Kèm số pháp nhân, số người dùng theo trạng thái |
 | `PATCH /platform/workspaces/{ws}` | Tên: SUPER_ADMIN, ADMIN. `active` ↔ `suspended`: SUPER_ADMIN, ADMIN. `closed`: chỉ SUPER_ADMIN, kèm `confirm_name` trùng tên workspace | `closed` là trạng thái cuối, không mở lại (`WORKSPACE.INVALID_TRANSITION`). Không xoá dữ liệu (K-2). Đình chỉ, đóng cắt phiên ở request kế tiếp. Action `platform.workspace_update` ghi trạng thái cũ, mới |
 | `GET /platform/enterprises/{ent}/branches`, `.../departments` | Mọi vai, D9 | |
-| `GET /org/branches`, `GET /org/departments` | Người dùng doanh nghiệp, quyền `org.read` | Lọc tường minh theo `auth.enterprise_id()` (K-1) cộng RLS; ngoài phạm vi trả 404 |
+| `GET /org/branches`, `GET /org/departments` | Người dùng doanh nghiệp, quyền mới `org.read` (cả bốn vai; thêm vào `PERMISSIONS` của `org.rs`) | Lọc tường minh theo `auth.enterprise_id()` (K-1) cộng RLS; ngoài phạm vi trả 404 |
 
-**Kiểm toán việc đọc (12.6 D, D20):** mỗi request đọc dữ liệu khách của nhân viên ghi một dòng `platform.<đối tượng>_read` cho **mỗi pháp nhân có trong kết quả**, kèm số dòng của pháp nhân đó. Không ghi dòng thiếu pháp nhân, vì RLS của `audit_log` chỉ cho quản trị thấy dòng đó, khách không thấy.
+**Kiểm toán việc đọc (12.6 D, D20):** mỗi request đọc dữ liệu khách của nhân viên ghi một dòng `platform.<đối tượng>_read` cho **mỗi pháp nhân có trong kết quả**, kèm số dòng của pháp nhân đó. Kết quả không gắn pháp nhân nào (danh sách rỗng, người dùng chưa có grant) vẫn ghi một dòng không gắn pháp nhân (chỉ quản trị thấy), để mọi lần đọc đều có dấu vết. `GET /platform/workspaces/{ws}` ghi một dòng cho mỗi pháp nhân của workspace.
 
 **Kiểm thử:** `d9_*` cho mọi route mới; B6-SEC-09 (mỗi pháp nhân trong kết quả một dòng, khách đọc được dòng đó); B6-SEC-20 vế đóng workspace; đình chỉ workspace thì phiên bị cắt ngay; mở lại workspace đã đóng → 409; chéo tenant cho `/org/branches`, `/org/departments`; gửi lại tìm kiếm cùng khoá không trả bản lưu.
 
@@ -208,8 +224,8 @@ Người có quyền hạ tầng vốn đã có quyền với cơ sở dữ li�
 | `GET /platform/admins`, `GET /platform/admins/{admin}` | SUPER_ADMIN | Kèm workspace được gán, `mfa_enabled` |
 | `PATCH /platform/admins/{admin}` | SUPER_ADMIN | `role`; `status` chỉ `active` ↔ `disabled` và `invited` → `disabled`. Không đổi chính mình (409 `PLATFORM.SELF_CHANGE`). Hạ vai hay vô hiệu hoá một SUPER_ADMIN: khoá mọi dòng SUPER_ADMIN đang hoạt động trước; không còn ai thì 409 `PLATFORM.LAST_SUPER_ADMIN`. Vô hiệu hoá thu hồi mọi phiên. Action `platform.admin_update` |
 | `PATCH /org/users/{user}/grants/{enterprise}` | MANAGER đầy đủ của pháp nhân | Đổi `role`, `branch_id`, `department_id`; chi nhánh, phòng ban phải thuộc pháp nhân (như `invite_into`). Không đổi quyền của chính mình (`ORG.SELF_CHANGE`). Dùng `lock_full_managers`: không được hạ vai hay giới hạn chi nhánh người quản lý đầy đủ đang hoạt động cuối cùng (`ORG.LAST_MANAGER`). Action `org.grant_update` ghi vai và phạm vi cũ, mới |
-| `PATCH /platform/users/{user}/grants/{enterprise}` | SUPER_ADMIN, ADMIN, D9 | Như trên; không nâng ai thành MANAGER khi pháp nhân đã có người quản lý đầy đủ đang hoạt động (`PLATFORM.FIRST_MANAGER_ONLY`, D21) |
-| `GET /org/modules` | Người dùng doanh nghiệp | Suy từ registry: mã, `title()` có sẵn, đường dẫn trang `/p2/<mã>` (BASE mục 5). Chỉ module người gọi có quyền xem. Không đổi trait `Module`. Route module vẫn tự kiểm quyền |
+| `PATCH /platform/users/{user}/grants/{enterprise}` | SUPER_ADMIN, ADMIN, D9 | Như trên, cộng D21: khi pháp nhân đã có người quản lý đang hoạt động (kể cả quản lý chi nhánh), không nâng ai thành MANAGER và không bỏ giới hạn chi nhánh, phòng ban của một MANAGER (`PLATFORM.FIRST_MANAGER_ONLY`) |
+| `GET /org/modules` | Người dùng doanh nghiệp | Suy từ registry: mã, `title()` có sẵn, đường dẫn trang `/p2/<mã>` (BASE mục 5). Chỉ module mà người gọi có ít nhất một quyền (dữ liệu sẵn ở catalog quyền của `/org/permissions`). Không đổi trait `Module`. Route module vẫn tự kiểm quyền |
 
 Token cũ nhận `AUTH.TOKEN_STALE` sau đổi vai (trigger đã tăng phiên bản quyền).
 
@@ -230,7 +246,7 @@ Token cũ nhận `AUTH.TOKEN_STALE` sau đổi vai (trigger đã tăng phiên b�
 |---|---|---|
 | `PLATFORM.ROLE_NOT_ALLOWED` | 422 | a |
 | `PLATFORM.FIRST_MANAGER_ONLY` | 409 | a, f |
-| `INVITATION.SUPERSEDED` | 409 | a |
+| `AUTH.INVITATION_SUPERSEDED` | 409 | a |
 | `AUDIT.DETAIL_KEY_NOT_ALLOWED` | 500 (lỗi lập trình, không phải lỗi người dùng) | a |
 | `AUTH.MFA_ENROLL_REQUIRED` | 403 | b |
 | `AUTH.PASSWORD_CHANGE_REQUIRED` | 403 | c |

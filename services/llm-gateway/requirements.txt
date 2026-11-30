@@ -16,7 +16,7 @@ opentelemetry-instrumentation-asyncpg==0.66b2
 opentelemetry-instrumentation-httpx==0.66b2
 
 # Issue #3 — output_schema validation + one-shot repair on POST /v1/infer.
-jsonschema==4.23.0
+jsonschema==4.26.0
 
 # L1 BYOK (spec 2026-09-03) — giải mã tenant_llm_api_keys.api_key_enc
 # (AES-256-GCM). Cùng pin với ai-orchestrator để wire format khớp.

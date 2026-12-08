@@ -4548,7 +4548,7 @@
               },
               "provisional": {
                 "type": "integer",
-                "description": "Số ngày còn tạm (gần đây hoặc dự báo): bấm làm mới lại sau để lấy số chính thức.",
+                "description": "Số ngày còn tạm (vài ngày gần đây, nguồn còn hiệu chỉnh): làm mới lại sau để lấy số chính thức.",
                 "minimum": 0
               },
               "stored": {
@@ -7465,7 +7465,7 @@
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Tới tối đa 16 ngày sau hôm nay; khoảng tối đa 366 ngày."
+            "description": "Tới hôm nay (chỉ số liệu đã xảy ra); khoảng tối đa 366 ngày."
           }
         },
         "additionalProperties": false
@@ -7491,7 +7491,7 @@
           },
           "provisional": {
             "type": "integer",
-            "description": "Số ngày còn tạm (gần đây hoặc dự báo): bấm làm mới lại sau để lấy số chính thức.",
+            "description": "Số ngày còn tạm (vài ngày gần đây, nguồn còn hiệu chỉnh): làm mới lại sau để lấy số chính thức.",
             "minimum": 0
           },
           "stored": {

@@ -31,8 +31,8 @@ use uuid::Uuid;
 
 use crate::calc::{self, Calibrated, Delivery, Effective, RatioMode};
 use crate::holidays;
-use crate::report::{self, Analysis, Board, Loaded};
 use crate::repo::{self, DailyRow, Factor, FactorInput, FactorKind, SettingsRow, Shop, ShopPatch, WeatherRow};
+use crate::report::{self, Analysis, Board, Loaded};
 use crate::{MANAGE, READ, WRITE};
 
 /// Số quán chưa lưu trữ tối đa của một pháp nhân.
@@ -45,8 +45,6 @@ pub const BOARD_MAX_DAYS: i64 = 93;
 pub const LONG_MAX_DAYS: i64 = 366;
 /// Khoảng nghỉ giữa hai lần làm mới thời tiết của một pháp nhân.
 pub const REFRESH_COOLDOWN_S: i64 = 30;
-/// Số ngày dự báo nguồn thời tiết trả.
-pub const FORECAST_DAYS: i64 = 16;
 /// Số liệu sớm nhất (theo ngày) nhận ghi.
 const FIRST_DAY: (i32, u32, u32) = (2000, 1, 1);
 /// Thời tiết lưu trữ sớm nhất của nguồn.
@@ -91,6 +89,12 @@ fn today() -> NaiveDate {
     Utc::now().date_naive()
 }
 
+/// Ngày muộn nhất nhận ghi: "hôm nay" ở mọi múi giờ (múi giờ phía đông UTC
+/// đã sang ngày mới khi ngày UTC chưa sang).
+fn latest_day() -> NaiveDate {
+    today() + Duration::days(1)
+}
+
 /// Tên: chuẩn hoá NFC, bỏ khoảng trắng hai đầu, 1–200 ký tự, không ký tự điều khiển.
 fn check_name(field: &str, name: &str) -> Result<String, Problem> {
     let name: String = name.nfc().collect::<String>().trim().to_string();
@@ -124,7 +128,11 @@ fn check_number(field: &str, v: f64, lo: f64, hi: f64, inclusive_low: bool) -> R
         Ok(v)
     } else {
         let low = if inclusive_low { "từ" } else { "lớn hơn" };
-        Err(field_error(field, "RANGE", &format!("Giá trị phải {low} {lo} và không quá {hi}.")))
+        Err(field_error(
+            field,
+            "RANGE",
+            &format!("Giá trị phải {low} {lo} và không quá {hi}."),
+        ))
     }
 }
 
@@ -459,7 +467,7 @@ fn check_count(field: &str, v: i32) -> Result<i32, Problem> {
 }
 
 fn check_day(day: NaiveDate) -> Result<NaiveDate, Problem> {
-    if day < ymd(FIRST_DAY) || day > today() + Duration::days(1) {
+    if day < ymd(FIRST_DAY) || day > latest_day() {
         return Err(Problem::validation(
             "RIVALS.DAY_OUT_OF_RANGE",
             "Chỉ ghi số liệu từ năm 2000 tới hôm nay.",
@@ -512,20 +520,23 @@ async fn save_day(
     for (i, e) in b.entries.iter().enumerate() {
         let field = format!("entries[{i}].shop_id");
         let Some(shop) = shops.get(&e.shop_id) else {
-            return Err(shop_not_found().with_field(field, "NOT_FOUND", "Không tìm thấy quán.").into());
+            return Err(shop_not_found()
+                .with_field(field, "NOT_FOUND", "Không tìm thấy quán.")
+                .into());
         };
         if shop.archived {
-            return Err(Problem::conflict("RIVALS.SHOP_ARCHIVED", "Quán đã lưu trữ không nhận số liệu mới.")
-                .with_field(field, "ARCHIVED", "Quán đã lưu trữ.")
-                .into());
+            return Err(
+                Problem::conflict("RIVALS.SHOP_ARCHIVED", "Quán đã lưu trữ không nhận số liệu mới.")
+                    .with_field(field, "ARCHIVED", "Quán đã lưu trữ.")
+                    .into(),
+            );
         }
         if e.customers.is_some() && !shop.is_own {
-            return Err(Problem::validation(
-                "RIVALS.CUSTOMERS_OWN_ONLY",
-                "Chỉ ghi số khách thật cho quán của mình.",
-            )
-            .with_field(format!("entries[{i}].customers"), "OWN_ONLY", "Chỉ quán mình.")
-            .into());
+            return Err(
+                Problem::validation("RIVALS.CUSTOMERS_OWN_ONLY", "Chỉ ghi số khách thật cho quán của mình.")
+                    .with_field(format!("entries[{i}].customers"), "OWN_ONLY", "Chỉ quán mình.")
+                    .into(),
+            );
         }
     }
     let mut out = Vec::with_capacity(b.entries.len());
@@ -609,7 +620,11 @@ struct AnalysisQuery {
 }
 
 /// Tỉ lệ hiệu chỉnh và tỉ lệ đang dùng (RULE-RIVALS-01, 02).
-async fn ratio(c: &mut PgConnection, ent: Uuid, shops: &[Shop]) -> Result<(SettingsRow, Calibrated, Effective), Problem> {
+async fn ratio(
+    c: &mut PgConnection,
+    ent: Uuid,
+    shops: &[Shop],
+) -> Result<(SettingsRow, Calibrated, Effective), Problem> {
     let settings = repo::settings(&mut *c, ent, false).await?;
     let own = repo::own_entries(c, ent).await?;
     let mult: HashMap<Uuid, f64> = shops.iter().map(|s| (s.id, s.multiplier)).collect();
@@ -677,7 +692,9 @@ async fn analysis(
     tx.rollback().await?;
     if let Some(id) = q.shop_id {
         if !l.shops.iter().any(|s| s.id == id) {
-            return Err(shop_not_found().with_field("shop_id", "NOT_FOUND", "Không tìm thấy quán.").into());
+            return Err(shop_not_found()
+                .with_field("shop_id", "NOT_FOUND", "Không tìm thấy quán.")
+                .into());
         }
     }
     Ok(data(report::analysis(&l, q.shop_id, attribution(&state))))
@@ -700,7 +717,11 @@ struct XlsxFile(Vec<u8>);
     security(("bearer" = [])),
     responses((status = 200, description = "Tệp Excel", content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", body = XlsxFile)),
 )]
-async fn export(State(state): State<ModuleState>, auth: Auth, ApiQuery(q): ApiQuery<RangeQuery>) -> ApiResult<Response> {
+async fn export(
+    State(state): State<ModuleState>,
+    auth: Auth,
+    ApiQuery(q): ApiQuery<RangeQuery>,
+) -> ApiResult<Response> {
     auth.require(&READ)?;
     let days = check_range(q.from, q.to, BOARD_MAX_DAYS)?;
     let mut tx = state.db().tenant(auth.tenant()).await?;
@@ -725,7 +746,10 @@ async fn export(State(state): State<ModuleState>, auth: Auth, ApiQuery(q): ApiQu
     Ok((
         [
             (header::CONTENT_TYPE, XLSX.to_string()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{filename}\"")),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{filename}\""),
+            ),
         ],
         bytes,
     )
@@ -756,7 +780,11 @@ fn check_factor(b: &FactorBody) -> Result<String, Problem> {
     check_note("note", b.note.as_deref())?;
     let days = (b.end_day - b.start_day).num_days();
     if !(0..=365).contains(&days) {
-        return Err(field_error("end_day", "RANGE", "Không trước ngày bắt đầu, khoảng tối đa 366 ngày."));
+        return Err(field_error(
+            "end_day",
+            "RANGE",
+            "Không trước ngày bắt đầu, khoảng tối đa 366 ngày.",
+        ));
     }
     Ok(name)
 }
@@ -791,7 +819,11 @@ fn factor_limit() -> Problem {
     security(("bearer" = [])),
     responses((status = 200, description = "Thành công", body = Envelope<Vec<Factor>>)),
 )]
-async fn list_factors(State(state): State<ModuleState>, auth: Auth, ApiQuery(q): ApiQuery<RangeQuery>) -> ApiResult<Data> {
+async fn list_factors(
+    State(state): State<ModuleState>,
+    auth: Auth,
+    ApiQuery(q): ApiQuery<RangeQuery>,
+) -> ApiResult<Data> {
     auth.require(&READ)?;
     check_range(q.from, q.to, LONG_MAX_DAYS)?;
     let mut tx = state.db().tenant(auth.tenant()).await?;
@@ -810,7 +842,11 @@ async fn list_factors(State(state): State<ModuleState>, auth: Auth, ApiQuery(q):
     security(("bearer" = [])),
     responses((status = 201, description = "Đã tạo", body = Envelope<Factor>)),
 )]
-async fn create_factor(State(state): State<ModuleState>, auth: Auth, ApiJson(b): ApiJson<FactorBody>) -> ApiResult<Data> {
+async fn create_factor(
+    State(state): State<ModuleState>,
+    auth: Auth,
+    ApiJson(b): ApiJson<FactorBody>,
+) -> ApiResult<Data> {
     auth.require(&WRITE)?;
     let name = check_factor(&b)?;
     let ent = auth.enterprise_id();
@@ -861,7 +897,9 @@ async fn replace_factor(
     let name = check_factor(&b)?;
     let ent = auth.enterprise_id();
     let mut tx = state.db().tenant(auth.tenant()).await?;
-    repo::get_factor(tx.conn(), ent, id).await?.ok_or_else(factor_not_found)?;
+    repo::get_factor(tx.conn(), ent, id)
+        .await?
+        .ok_or_else(factor_not_found)?;
     check_factor_shop(tx.conn(), ent, b.shop_id).await?;
     let input = FactorInput {
         kind: b.kind,
@@ -946,7 +984,11 @@ struct Generated {
     security(("bearer" = [])),
     responses((status = 200, description = "Thành công", body = Envelope<Generated>)),
 )]
-async fn generate_factors(State(state): State<ModuleState>, auth: Auth, ApiJson(b): ApiJson<GenerateBody>) -> ApiResult<Data> {
+async fn generate_factors(
+    State(state): State<ModuleState>,
+    auth: Auth,
+    ApiJson(b): ApiJson<GenerateBody>,
+) -> ApiResult<Data> {
     auth.require(&WRITE)?;
     let unsupported = || {
         Problem::validation(
@@ -1212,7 +1254,11 @@ impl From<PlaceHit> for PlaceHitOutput {
     security(("bearer" = [])),
     responses((status = 200, description = "Thành công", body = Envelope<Vec<PlaceHitOutput>>)),
 )]
-async fn search_places(State(state): State<ModuleState>, auth: Auth, ApiQuery(q): ApiQuery<PlaceQuery>) -> ApiResult<Data> {
+async fn search_places(
+    State(state): State<ModuleState>,
+    auth: Auth,
+    ApiQuery(q): ApiQuery<PlaceQuery>,
+) -> ApiResult<Data> {
     auth.require(&MANAGE)?;
     let source = weather_service(&state)?;
     let query: String = q.q.nfc().collect::<String>().trim().to_string();
@@ -1232,7 +1278,7 @@ async fn search_places(State(state): State<ModuleState>, auth: Auth, ApiQuery(q)
 struct RefreshBody {
     /// Từ 1940-01-01.
     from: NaiveDate,
-    /// Tới tối đa 16 ngày sau hôm nay; khoảng tối đa 366 ngày.
+    /// Tới hôm nay (chỉ số liệu đã xảy ra); khoảng tối đa 366 ngày.
     to: NaiveDate,
 }
 
@@ -1245,7 +1291,7 @@ struct Refreshed {
     stored: usize,
     /// Số ngày nguồn có nhưng giữ nguyên vì đã sửa tay.
     kept_manual: usize,
-    /// Số ngày còn tạm (gần đây hoặc dự báo): bấm làm mới lại sau để lấy số chính thức.
+    /// Số ngày còn tạm (vài ngày gần đây, nguồn còn hiệu chỉnh): làm mới lại sau để lấy số chính thức.
     provisional: usize,
 }
 
@@ -1269,18 +1315,22 @@ fn place_of(s: &SettingsRow) -> Option<Place> {
     security(("bearer" = [])),
     responses((status = 200, description = "Thành công", body = Envelope<Refreshed>)),
 )]
-async fn refresh_weather(State(state): State<ModuleState>, auth: Auth, ApiJson(b): ApiJson<RefreshBody>) -> ApiResult<Data> {
+async fn refresh_weather(
+    State(state): State<ModuleState>,
+    auth: Auth,
+    ApiJson(b): ApiJson<RefreshBody>,
+) -> ApiResult<Data> {
     auth.require(&MANAGE)?;
     let source = weather_service(&state)?;
     let days = check_range(b.from, b.to, LONG_MAX_DAYS)?;
-    let now = today();
-    if b.from < ymd(WEATHER_FIRST_DAY) || b.to > now + Duration::days(FORECAST_DAYS) {
-        return Err(Problem::validation(
-            "RIVALS.RANGE_INVALID",
-            format!("Nguồn có thời tiết từ 1940-01-01 tới {FORECAST_DAYS} ngày sau hôm nay."),
-        )
-        .with_field("to", "RANGE", "Ngoài khoảng nguồn có số liệu.")
-        .into());
+    // Chỉ lấy số liệu đã xảy ra (không lấy dự báo): phân tích so số túi đã ghi.
+    let now = latest_day();
+    if b.from < ymd(WEATHER_FIRST_DAY) || b.to > now {
+        return Err(
+            Problem::validation("RIVALS.RANGE_INVALID", "Thời tiết lấy được từ 1940-01-01 tới hôm nay.")
+                .with_field("to", "RANGE", "Ngoài khoảng nguồn có số liệu.")
+                .into(),
+        );
     }
     let ent = auth.enterprise_id();
 
@@ -1288,11 +1338,7 @@ async fn refresh_weather(State(state): State<ModuleState>, auth: Auth, ApiJson(b
     let mut tx = state.db().tenant(auth.tenant()).await?;
     let s = repo::settings(tx.conn(), ent, true).await?;
     let Some(place) = place_of(&s) else {
-        return Err(Problem::conflict(
-            "RIVALS.PLACE_REQUIRED",
-            "Chưa đặt vị trí lấy thời tiết trong cài đặt.",
-        )
-        .into());
+        return Err(Problem::conflict("RIVALS.PLACE_REQUIRED", "Chưa đặt vị trí lấy thời tiết trong cài đặt.").into());
     };
     if let Some(last) = s.weather_refreshed_at {
         let wait = REFRESH_COOLDOWN_S - (Utc::now() - last).num_seconds();

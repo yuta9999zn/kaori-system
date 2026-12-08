@@ -13,8 +13,8 @@ use rust_xlsxwriter::{Format, Workbook, Worksheet, XlsxError};
 use uuid::Uuid;
 
 use crate::calc::{Delivery, Granularity, RatioMode, RatioReason};
-use crate::report::{Analysis, Board};
 use crate::repo::Shop;
+use crate::report::{Analysis, Board};
 
 /// Nhãn tiếng Việt của nhãn phân tích (thời tiết và loại yếu tố).
 pub fn tag_label(tag: &str) -> &str {
@@ -113,7 +113,11 @@ fn daily_sheet(ws: &mut Worksheet, b: &Board, f: &Formats) -> Result<(), XlsxErr
             ws.write_string_with_format(0, c + 1, h, &f.head)?;
         }
         cols.push((s, c, cust.map(|_| c + 1)));
-        c += if cols.last().is_some_and(|x| x.2.is_some()) { 2 } else { 1 };
+        c += if cols.last().is_some_and(|x| x.2.is_some()) {
+            2
+        } else {
+            1
+        };
     }
     for (i, d) in b.days.iter().enumerate() {
         let r = i as u32 + 1;
@@ -188,7 +192,13 @@ fn granularity_label(g: Granularity) -> &'static str {
 
 fn analysis_sheet(ws: &mut Worksheet, a: &Analysis, names: &HashMap<Uuid, &str>, f: &Formats) -> Result<(), XlsxError> {
     ws.set_name("Phân tích")?;
-    let heads = ["Đơn vị", "Yếu tố", "Số kỳ có yếu tố", "Số kỳ không có yếu tố nào", "Ảnh hưởng"];
+    let heads = [
+        "Đơn vị",
+        "Yếu tố",
+        "Số kỳ có yếu tố",
+        "Số kỳ không có yếu tố nào",
+        "Ảnh hưởng",
+    ];
     for (i, h) in heads.iter().enumerate() {
         ws.write_string_with_format(0, i as u16, *h, &f.head)?;
     }

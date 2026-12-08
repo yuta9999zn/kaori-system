@@ -19,8 +19,8 @@
 
 pub mod calc;
 pub mod holidays;
-pub mod report;
 pub mod repo;
+pub mod report;
 mod routes;
 pub mod xlsx;
 
@@ -42,7 +42,10 @@ pub const MANAGE: Permission = Permission::new("rivals.manage", &[Role::Manager]
 static PERMISSIONS: [PermissionDoc; 3] = [
     PermissionDoc::new(READ, "Xem bảng số đá, phân tích đối thủ, xuất tệp"),
     PermissionDoc::new(WRITE, "Nhập số túi đá hằng ngày, quán đối thủ, yếu tố, thời tiết"),
-    PermissionDoc::new(MANAGE, "Đặt quán mình, hệ số, tỉ lệ khách trên túi, vị trí lấy thời tiết"),
+    PermissionDoc::new(
+        MANAGE,
+        "Đặt quán mình, hệ số, tỉ lệ khách trên túi, vị trí lấy thời tiết",
+    ),
 ];
 
 static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");

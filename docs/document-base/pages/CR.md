@@ -2,11 +2,11 @@
 code: CR
 title: "Sổ change request"
 doc_type: business
-version: 0.7.0
+version: 0.8.0
 status: in_review
-updated: 2026-11-23
+updated: 2026-12-08
 source: docs/source/pages/business/CR.md
-hash: sha256:25895407781a64f8c376a1cff21f0571a21bd7f9f207cfeaa6dc39822cfd3dea
+hash: sha256:2b6ea27f7dde3d0690fe6f837121e96967c6b1fa728f1e0dd6621d3dc3b5e8b1
 ---
 
 # Sổ change request
@@ -26,6 +26,7 @@ Mỗi thay đổi về phạm vi, nghiệp vụ hoặc kiến trúc được ghi
 | CR-009 | 2026-11-22 | **Kế hoạch ba khoảng trống từng chờ quyết định** | GAP-022: giữ động cơ phân tích hiện tại chạy sau lớp cửa vào cho tới khi bản Rust thay xong theo bốn lát A1 tới A4, thay cho cách trả lỗi ANALYSIS.NOT_AVAILABLE của CR-003. GAP-020: cờ tin cậy cần năm điều kiện, trong đó nhóm nguy cơ cao phải hơn đoán bừa ít nhất 1,2 lần; khoảng thời gian định nghĩa rời bỏ suy ra từ dữ liệu. GAP-031: mỗi trường một định nghĩa theo OWASP ASVS, E.164, RFC 3339, RFC 9562. | Product Owner giao, đội sản phẩm đề xuất | Có kế hoạch; phần chuyển tiếp phân tích đề xuất bỏ ở CR-011 (D3) |
 | CR-010 | 2026-11-22 | **BRD đối chiếu với xu hướng chuyển đổi số tới 2030, tầm nhìn 2045** | Đối chiếu yêu cầu nghiệp vụ với mười một xu hướng có căn cứ (TRENDS). Sửa BR-008, BR-009, BR-012; thêm BR-016 quản trị dữ liệu, BR-017 tác tử AI có giám sát, BR-018 nhập hoá đơn điện tử, BR-019 số liệu ESG, BR-020 khả chuyển dữ liệu; mỗi yêu cầu mới có khoảng trống kèm giải pháp. Thêm năm nguyên tắc cho tầm xa. | Product Owner yêu cầu, đội sản phẩm đề xuất | Đã duyệt (Product Owner, 22/11/2026); đang thực hiện |
 | CR-011 | 2026-11-23 | **Dựng nền và bộ dựng module trước, module nghiệp vụ theo nhu cầu khách** | Dữ liệu thử (Kaori Partners, Đồng Xanh) đã xoá; không còn khách trên hệ thống cũ. Thay vì chép lại hệ thống cũ theo tám lát, dựng một nền hoàn chỉnh (xác thực, đồng ý chính sách, tổ chức nhiều pháp nhân, kiểm toán, chống gửi trùng, OpenAPI) và bộ dựng module; module nghiệp vụ dựng khi có khách cần. Kèm theo: schema mới từ DB trống thay cho gộp 151 migration cũ (thay R4), không chuyển tiếp phân tích tới động cơ Python cũ (thay một phần CR-009). Chi tiết ở BASE. | Product Owner yêu cầu và xác nhận D2, D3 (23/11/2026); D7–D9 Product Owner chọn theo đề xuất cùng ngày | Đang thực hiện; B1, B2 xong; D2, D3 đã xác nhận |
+| CR-012 | 2026-12-08 | **Module nghiệp vụ đầu tiên: phân tích đối thủ qua số túi đá cho Amusement RJ** | Khách đầu tiên của nền Rust là Amusement RJ (quán bar RJ và Mini ở Hà Nội). Product Owner yêu cầu làm trước luồng kiểm soát đá: ghi số túi đá của quán mình và quán đối thủ theo ngày, ước tính số khách, xem bảng, xuất Excel (PDF là trang in), phân tích ảnh hưởng của thời tiết, ngày lễ Nhật, khuyến mãi. Thêm module `rivals` (5 bảng, 17 route), cổng `WeatherSource` (Open-Meteo, mặc định tắt) ở `kaori-infra`, và cách giao dịch vụ hạ tầng cho module theo từng module, có khai kiểu (BASE mục 10). Thứ tự B6 đổi theo D32: B6.3b, B6.3d, B6.4, B6.5 trước; B6.3c, B6.3e, B6.3f, B6.6 sau. Chi tiết ở PLAN-RIVALS. | Product Owner yêu cầu ngày 08/12/2026; chọn D28 (cả hai cách tính tỉ lệ), D29 (Open-Meteo), D33 (mỗi quán một cách nhận đá) cùng ngày; D30, D31, D32, D34–D37 đội sản phẩm đề xuất | Đang thực hiện; backend module rivals xong (PR R1), giao diện ở R5 |
 ## Cách ghi một change request
 
 1. Thêm một mục vào `docs/source/data/changes.json` với mã kế tiếp.

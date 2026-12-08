@@ -52,6 +52,8 @@ flowchart TB
 | `Mailer` | Gửi thư từ hàng đợi thư | SMTP | SES | Thư nằm trong bảng hàng đợi trước khi gửi |
 | `Telemetry` | Ghi sự kiện, số đo, dấu vết | JSON ra `stdout` | CloudWatch và bộ thu OpenTelemetry | Ứng dụng luôn ghi ra `stdout`; nền tảng chạy lo việc thu |
 
+Ngoài tám cổng của nền, module có thể cần cổng riêng tới một nguồn bên ngoài. Cổng như vậy cũng nằm ở `kaori-infra`, theo đúng ba quy tắc dưới đây, và được giao cho module theo [[page:BASE]] mục 10 (dịch vụ hạ tầng). Hiện có một: `WeatherSource` (thời tiết theo ngày ở một toạ độ, tìm toạ độ theo tên), bộ nối Open-Meteo và bộ nối trong bộ nhớ, dùng cho module `rivals` ([[page:PLAN-RIVALS]] D29). Cổng gọi ra ngoài như vậy chỉ gửi dữ liệu không có thông tin của khách (ở đây: toạ độ, khoảng ngày, tên thành phố).
+
 Ba quy tắc cho mọi cổng:
 
 1. Cổng mô tả **điều nghiệp vụ cần**, không mô tả dịch vụ của một nhà cung cấp. Không có khái niệm nào của SQS hay S3 lọt vào chữ ký của cổng.

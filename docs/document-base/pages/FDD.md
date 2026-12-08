@@ -28,6 +28,7 @@ Mỗi phân hệ có một tài liệu thiết kế chức năng: mục đích v
 | **CUSTOMER** | Khách hàng và đối tác | Phân hệ giữ hồ sơ khách hàng, nhà cung cấp và hợp đồng với từng bên, đồng thời liệt kê các khách hàng có nguy cơ rời bỏ kèm doanh thu có nguy cơ mất để đội kinh doanh xử lý. Chỉ số North Star của sản phẩm được tính từ chính danh sách này. | 17 | 5 | 11 | [FDD-CUSTOMER](FDD-CUSTOMER.md) · [PRD-CUSTOMER](PRD-CUSTOMER.md) · [SRD-CUSTOMER](SRD-CUSTOMER.md) · [ENT-CUSTOMER](ENT-CUSTOMER.md) · [API-CUSTOMER](API-CUSTOMER.md) · [TC-CUSTOMER](TC-CUSTOMER.md) |
 | **COMPLIANCE** | Tuân thủ và kiểm toán | Phân hệ thực thi các kiểm soát theo EU AI Act (phân loại rủi ro AI-use, giám sát của con người, công bố nội dung do AI tạo, model card, sổ sự cố, kiểm tra thiên lệch dữ liệu) và giữ các nhật ký kiểm toán: lời gọi AI, truy cập chéo tenant, khoá mã hoá trường theo tenant. | 24 | 7 | 2 | [FDD-COMPLIANCE](FDD-COMPLIANCE.md) · [PRD-COMPLIANCE](PRD-COMPLIANCE.md) · [SRD-COMPLIANCE](SRD-COMPLIANCE.md) · [ENT-COMPLIANCE](ENT-COMPLIANCE.md) · [API-COMPLIANCE](API-COMPLIANCE.md) · [TC-COMPLIANCE](TC-COMPLIANCE.md) |
 | **PLATFORM** | Quản trị nền tảng | Phân hệ cho nhân viên Kaori: đăng nhập cổng quản trị bắt buộc MFA, dựng cơ cấu doanh nghiệp (workspace, pháp nhân, chi nhánh, phòng ban), mời người quản lý đầu tiên, quản lý nhân viên và phân công workspace, đặt lại mật khẩu, phát hành chính sách, xử lý hàng đợi việc nền. Mã ở `kaori-admin` (`platform.rs`, `queue.rs`, lệnh tạo admin đầu tiên), route `/api/v1/platform/*`; màn hình của khuôn mới dựng ở bước B6, giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào. | 42 | 11 | 0 | [FDD-PLATFORM](FDD-PLATFORM.md) · [PRD-PLATFORM](PRD-PLATFORM.md) · [SRD-PLATFORM](SRD-PLATFORM.md) · [ENT-PLATFORM](ENT-PLATFORM.md) · [API-PLATFORM](API-PLATFORM.md) · [TC-PLATFORM](TC-PLATFORM.md) |
+| **RIVALS** | Phân tích đối thủ | Theo dõi các quán đối thủ qua số túi đá mỗi ngày: ước tính số khách, xem bảng, xuất Excel, và phân tích ảnh hưởng của thời tiết, ngày lễ Nhật, khuyến mãi lên số đá. | 23 | 8 | 0 | [FDD-RIVALS](FDD-RIVALS.md) · [PRD-RIVALS](PRD-RIVALS.md) · [SRD-RIVALS](SRD-RIVALS.md) · [ENT-RIVALS](ENT-RIVALS.md) · [API-RIVALS](API-RIVALS.md) · [TC-RIVALS](TC-RIVALS.md) |
 ## Hiện trạng theo phân hệ
 
 | Phân hệ | Tên | Yêu cầu: Đã có | Yêu cầu: Một phần | Yêu cầu: Chưa có | Yêu cầu: Hoãn | Màn hình: đã nối API | Nối một phần | Bản dựng tĩnh |
@@ -43,4 +44,5 @@ Mỗi phân hệ có một tài liệu thiết kế chức năng: mục đích v
 | [FDD-CUSTOMER](FDD-CUSTOMER.md) | Khách hàng và đối tác | 11 | 0 | 5 | 1 | 6 | 0 | 5 |
 | [FDD-COMPLIANCE](FDD-COMPLIANCE.md) | Tuân thủ và kiểm toán | 13 | 10 | 1 | 0 | 1 | 0 | 1 |
 | [FDD-PLATFORM](FDD-PLATFORM.md) | Quản trị nền tảng | 5 | 16 | 11 | 10 | 0 | 0 | 0 |
-| **Tổng** |  | 149 | 76 | 46 | 35 | 64 | 3 | 25 |
+| [FDD-RIVALS](FDD-RIVALS.md) | Phân tích đối thủ | 3 | 18 | 2 | 0 | 0 | 0 | 0 |
+| **Tổng** |  | 152 | 94 | 48 | 35 | 64 | 3 | 25 |

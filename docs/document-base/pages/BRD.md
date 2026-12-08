@@ -2,11 +2,11 @@
 code: BRD
 title: "Yêu cầu nghiệp vụ (BRD)"
 doc_type: brd
-version: 0.8.0
+version: 0.9.0
 status: in_review
-updated: 2026-11-25
+updated: 2026-12-08
 source: docs/source/pages/business/BRD.md
-hash: sha256:6c21750583e639dfc39960887b75138eb2ef3d49c39a674ad465ecae5b8d9b11
+hash: sha256:8147096e0ac5bf2170ffdb1678e066e26cebd6634c9b2a47ae096f778f00800a
 ---
 
 # Yêu cầu nghiệp vụ (BRD)
@@ -76,6 +76,7 @@ Vòng chuyển đổi số sáu bước ở [PRINCIPLES](PRINCIPLES.md) mục 3 
 | **CUSTOMER** | Khách hàng và đối tác | Phân hệ giữ hồ sơ khách hàng, nhà cung cấp và hợp đồng với từng bên, đồng thời liệt kê các khách hàng có nguy cơ rời bỏ kèm doanh thu có nguy cơ mất để đội kinh doanh xử lý. Chỉ số North Star của sản phẩm được tính từ chính danh sách này. | 17 | 5 | 11 | [FDD-CUSTOMER](FDD-CUSTOMER.md) · [PRD-CUSTOMER](PRD-CUSTOMER.md) · [SRD-CUSTOMER](SRD-CUSTOMER.md) · [ENT-CUSTOMER](ENT-CUSTOMER.md) · [API-CUSTOMER](API-CUSTOMER.md) · [TC-CUSTOMER](TC-CUSTOMER.md) |
 | **COMPLIANCE** | Tuân thủ và kiểm toán | Phân hệ thực thi các kiểm soát theo EU AI Act (phân loại rủi ro AI-use, giám sát của con người, công bố nội dung do AI tạo, model card, sổ sự cố, kiểm tra thiên lệch dữ liệu) và giữ các nhật ký kiểm toán: lời gọi AI, truy cập chéo tenant, khoá mã hoá trường theo tenant. | 24 | 7 | 2 | [FDD-COMPLIANCE](FDD-COMPLIANCE.md) · [PRD-COMPLIANCE](PRD-COMPLIANCE.md) · [SRD-COMPLIANCE](SRD-COMPLIANCE.md) · [ENT-COMPLIANCE](ENT-COMPLIANCE.md) · [API-COMPLIANCE](API-COMPLIANCE.md) · [TC-COMPLIANCE](TC-COMPLIANCE.md) |
 | **PLATFORM** | Quản trị nền tảng | Phân hệ cho nhân viên Kaori: đăng nhập cổng quản trị bắt buộc MFA, dựng cơ cấu doanh nghiệp (workspace, pháp nhân, chi nhánh, phòng ban), mời người quản lý đầu tiên, quản lý nhân viên và phân công workspace, đặt lại mật khẩu, phát hành chính sách, xử lý hàng đợi việc nền. Mã ở `kaori-admin` (`platform.rs`, `queue.rs`, lệnh tạo admin đầu tiên), route `/api/v1/platform/*`; màn hình của khuôn mới dựng ở bước B6, giao diện hiện có còn gọi hệ Java đã gỡ nên chưa ghi màn nào. | 42 | 11 | 0 | [FDD-PLATFORM](FDD-PLATFORM.md) · [PRD-PLATFORM](PRD-PLATFORM.md) · [SRD-PLATFORM](SRD-PLATFORM.md) · [ENT-PLATFORM](ENT-PLATFORM.md) · [API-PLATFORM](API-PLATFORM.md) · [TC-PLATFORM](TC-PLATFORM.md) |
+| **RIVALS** | Phân tích đối thủ | Theo dõi các quán đối thủ qua số túi đá mỗi ngày: ước tính số khách, xem bảng, xuất Excel, và phân tích ảnh hưởng của thời tiết, ngày lễ Nhật, khuyến mãi lên số đá. | 23 | 8 | 0 | [FDD-RIVALS](FDD-RIVALS.md) · [PRD-RIVALS](PRD-RIVALS.md) · [SRD-RIVALS](SRD-RIVALS.md) · [ENT-RIVALS](ENT-RIVALS.md) · [API-RIVALS](API-RIVALS.md) · [TC-RIVALS](TC-RIVALS.md) |
 ## 6. Yêu cầu nghiệp vụ
 
 | Mã | Yêu cầu | Mô tả | Ưu tiên | Nguồn | Thực hiện ở |
@@ -224,6 +225,16 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 | RULE-PLATFORM-15 | Các văn bản bắt buộc phải phát hành trong MỘT request: phát hành lần lượt thì sau văn bản đầu, chính người phát hành thành "chưa đồng ý" và bị chặn. | `backend/crates/kaori-admin/src/platform.rs` | PLATFORM |
 | RULE-PLATFORM-16 | Trang hàng đợi chỉ cho SUPER_ADMIN vì chứa việc của mọi tenant; không trả nội dung việc, lý do lỗi chỉ gồm mã lỗi và `error_id`. Giao lại hay bỏ một việc ghi kiểm toán (tenant, loại việc, số lần thử) trong cùng giao dịch với thao tác. | `backend/crates/kaori-admin/src/queue.rs` | PLATFORM |
 | RULE-PLATFORM-17 | Thao tác của nhân viên lên một người dùng (đặt lại mật khẩu, phát lại lời mời) ghi một dòng nhật ký cho mỗi pháp nhân người đó có quyền, để quản lý doanh nghiệp đọc được; đọc danh sách pháp nhân của khách cũng để lại dấu vết. | `backend/crates/kaori-admin/src/platform.rs` | PLATFORM |
+| RULE-RIVALS-01 | Tỉ lệ hiệu chỉnh = tổng khách / tổng (túi × hệ số quán) của 12 tuần trọn gần nhất của các quán mình có số khách đủ 7 ngày; cần ít nhất 4 tuần; khoảng thấp–cao lấy từ các cửa sổ trượt 4 tuần. | `backend/modules/rivals/src/calc.rs` | RIVALS |
+| RULE-RIVALS-02 | Tỉ lệ đang dùng: hiệu chỉnh khi chọn và đủ tuần; thiếu tuần thì dùng tỉ lệ tự đặt kèm lý do `calibration_insufficient`; không có tỉ lệ nào thì không ước tính, lý do `no_ratio`. | `backend/modules/rivals/src/calc.rs` | RIVALS |
+| RULE-RIVALS-03 | Khách ước tính = túi × hệ số quán × tỉ lệ đang dùng, làm tròn; quán nhận đá theo đợt chỉ được ước tính theo tuần. | `backend/modules/rivals/src/calc.rs` | RIVALS |
+| RULE-RIVALS-04 | Mức thường theo ngày = trung vị số túi cùng thứ trong 8 tuần trước (cần 3 ngày); theo tuần = trung vị tổng túi các tuần trọn trong 8 tuần trước (cần 3 tuần). | `backend/modules/rivals/src/calc.rs` | RIVALS |
+| RULE-RIVALS-05 | Nhãn thời tiết: mưa ≥ 1 mm, mưa to ≥ 20 mm, nóng khi cao nhất ≥ 35 °C, lạnh khi cao nhất ≤ 15 °C; một tuần mang nhãn khi ít nhất 3 ngày mang nhãn đó. | `backend/modules/rivals/src/calc.rs` | RIVALS |
+| RULE-RIVALS-06 | Ảnh hưởng của một nhãn = trung vị độ lệch các kỳ có nhãn trừ trung vị độ lệch các kỳ không có nhãn nào, cùng đơn vị kỳ; cần ít nhất 3 kỳ mỗi nhóm. | `backend/modules/rivals/src/calc.rs` | RIVALS |
+| RULE-RIVALS-07 | Độ lệch chung của thị trường = trung vị độ lệch của các quán khác cùng kỳ, cần ít nhất 2 quán khác; không tính chính quán. | `backend/modules/rivals/src/calc.rs` | RIVALS |
+| RULE-RIVALS-08 | Thị phần theo tuần chỉ tính trên các quán có tuần trọn (đủ 7 ngày đã ghi). | `backend/modules/rivals/src/calc.rs` | RIVALS |
+| RULE-RIVALS-09 | Ngày lễ Nhật theo luật hiện hành gồm nghỉ bù, ngày nghỉ quốc dân, xuân phân và thu phân theo công thức, ngoại lệ 2019–2021; mỗi dòng sinh ra có khoá quy tắc, xoá thì chỉ ẩn. | `backend/modules/rivals/src/holidays.rs` | RIVALS |
+| RULE-RIVALS-10 | Số khách thật chỉ ghi cho quán mình; không bỏ đánh dấu quán mình khi quán còn số khách thật. | `backend/modules/rivals/src/routes.rs` | RIVALS |
 ## 8. Yêu cầu phi chức năng và ràng buộc
 
 | Mã | Yêu cầu | Mô tả | Ưu tiên | Nguồn | Thực hiện ở |
@@ -325,7 +336,8 @@ Bảng dưới đếm yêu cầu chức năng theo hiện trạng trong mã ngu�
 | [FDD-CUSTOMER](FDD-CUSTOMER.md) | Khách hàng và đối tác | 11 | 0 | 5 | 1 | 6 | 0 | 5 |
 | [FDD-COMPLIANCE](FDD-COMPLIANCE.md) | Tuân thủ và kiểm toán | 13 | 10 | 1 | 0 | 1 | 0 | 1 |
 | [FDD-PLATFORM](FDD-PLATFORM.md) | Quản trị nền tảng | 5 | 16 | 11 | 10 | 0 | 0 | 0 |
-| **Tổng** |  | 149 | 76 | 46 | 35 | 64 | 3 | 25 |
+| [FDD-RIVALS](FDD-RIVALS.md) | Phân tích đối thủ | 3 | 18 | 2 | 0 | 0 | 0 | 0 |
+| **Tổng** |  | 152 | 94 | 48 | 35 | 64 | 3 | 25 |
 ## 12. Rủi ro, giả định, phụ thuộc
 
 | Mã | Nội dung | Mô tả | Tác động | Cách xử lý | Chủ trì |

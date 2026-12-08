@@ -2,11 +2,11 @@
 code: ARCH
 title: "Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud"
 doc_type: architecture
-version: 0.8.0
+version: 0.9.0
 status: in_review
-updated: 2026-11-24
+updated: 2026-12-08
 source: docs/source/pages/architecture/ARCH.md
-hash: sha256:3a56e41dbae8383fe6eb03f4f1446b8c963eab6e00879545c82594467937d83b
+hash: sha256:a87d5f69902335690bd5b20198bbe6bcd6bd41f3b6d54c855063707beb083a32
 ---
 
 # Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud
@@ -57,6 +57,8 @@ flowchart TB
 | `LlmProvider` | Sinh văn bản, embedding | Ollama | GPU tự chạy; Bedrock khi có consent | Chỉ `kaori-llm` dùng cổng này (K-3) |
 | `Mailer` | Gửi thư từ hàng đợi thư | SMTP | SES | Thư nằm trong bảng hàng đợi trước khi gửi |
 | `Telemetry` | Ghi sự kiện, số đo, dấu vết | JSON ra `stdout` | CloudWatch và bộ thu OpenTelemetry | Ứng dụng luôn ghi ra `stdout`; nền tảng chạy lo việc thu |
+
+Ngoài tám cổng của nền, module có thể cần cổng riêng tới một nguồn bên ngoài. Cổng như vậy cũng nằm ở `kaori-infra`, theo đúng ba quy tắc dưới đây, và được giao cho module theo [BASE](BASE.md) mục 10 (dịch vụ hạ tầng). Hiện có một: `WeatherSource` (thời tiết theo ngày ở một toạ độ, tìm toạ độ theo tên), bộ nối Open-Meteo và bộ nối trong bộ nhớ, dùng cho module `rivals` ([PLAN-RIVALS](PLAN-RIVALS.md) D29). Cổng gọi ra ngoài như vậy chỉ gửi dữ liệu không có thông tin của khách (ở đây: toạ độ, khoảng ngày, tên thành phố).
 
 Ba quy tắc cho mọi cổng:
 

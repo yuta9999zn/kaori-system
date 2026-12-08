@@ -2,11 +2,11 @@
 code: MSG
 title: "Thông báo dùng chung"
 doc_type: spec
-version: 0.3.0
+version: 0.4.0
 status: in_review
-updated: 2026-11-25
+updated: 2026-12-08
 source: docs/source/pages/spec/MSG.md
-hash: sha256:7cd52a910bcd841062fe1a35f76824fa346d770659665e8261b0c2e245995d85
+hash: sha256:fbd683249b7bd376be62193d07f549257d54b1d84c8da4d0ed9820e04259bf60
 ---
 
 # Thông báo dùng chung
@@ -47,6 +47,7 @@ Mỗi thông báo hiển thị cho người dùng được định nghĩa một 
 | SYS-ERR28 | Đã có lỗi khi xử lý tệp. Vui lòng gửi mã lỗi cho bộ phận hỗ trợ. | Cổng kho tệp (`kaori-infra`): khoá tệp rỗng hoặc có ký tự, đoạn không cho phép. Mã trả lớp `validation`, nhưng khoá do mã Kaori dựng nên coi là lỗi lập trình (`internal`); chưa route nào trả mã này. | Toast: hiện kèm mã lỗi để sao chép. | `STORE.INVALID_KEY` | 422 |
 | SYS-ERR29 | Đã có lỗi khi xử lý tệp. Vui lòng gửi mã lỗi cho bộ phận hỗ trợ. | Cổng kho tệp: ghi ở chế độ chỉ tạo mới vào tệp đã có (tầng chỉ ghi thêm, K-2). Mã trả lớp `conflict`; coi là `internal`; chưa route nào trả mã này. | Toast: hiện kèm mã lỗi để sao chép. | `STORE.ALREADY_EXISTS` | 409 |
 | SYS-ERR30 | Đã có lỗi khi xử lý tệp. Vui lòng gửi mã lỗi cho bộ phận hỗ trợ. | Cổng kho tệp: đọc tệp không có. Mã trả lớp `not_found`; coi là `internal`; chưa route nào trả mã này. | Toast: hiện kèm mã lỗi để sao chép. | `STORE.NOT_FOUND` | 404 |
+| SYS-ERR31 | Chưa lấy được thời tiết. Vui lòng thử lại sau ít phút. | Cổng `WeatherSource`: nguồn thời tiết lỗi mạng, trả 5xx hay 429, quá hạn, hoặc trả thân quá 2 MiB; có `Retry-After`. Số liệu đã có không bị đổi. | Toast: hiện kèm mã lỗi; cho thử lại sau `Retry-After`. | `WEATHER.UNAVAILABLE` | 503 |
 ## Lỗi của người dùng
 
 | Mã | Thông báo | Xuất hiện khi | Hiển thị | Mã lỗi backend | HTTP |
@@ -142,6 +143,23 @@ Mỗi thông báo hiển thị cho người dùng được định nghĩa một 
 | BIZ-ERR30 | Người này đang chờ nhận lời mời của Kaori. Hãy mời thêm sau khi họ đã nhận lời mời. | D26: người quản lý doanh nghiệp cấp thêm quyền hay phát lại lời mời cho tài khoản còn lời mời chưa dùng của nhân viên Kaori (kể cả đã hết hạn): từ chối, để token do nhân viên cầm không mở được quyền do khách cấp (PLAN-B63 mục 3). | Dialog: chờ người này nhận lời mời rồi mời lại. | `ORG.PENDING_STAFF_INVITATION` | 409 |
 | BIZ-ERR31 | Người này có quyền ở công ty ngoài phạm vi quản lý của bạn. Người quản lý có quyền ở mọi công ty đó mới làm được việc này. | D26: tài khoản đang chờ có quyền ở pháp nhân ngoài các pháp nhân người gọi quản lý đầy đủ; cấp thêm quyền hay phát lại lời mời bị từ chối vì token sẽ mở cả các quyền đó. | Dialog: nhờ người quản lý có quyền ở mọi công ty của người này. | `ORG.OUTSIDE_SCOPE` | 403 |
 | BIZ-ERR32 | Người này đang chờ một lời mời do người khác gửi. Hãy phát lại lời mời trước, rồi cấp thêm quyền. | D26: cấp thêm quyền cho tài khoản đang chờ khi lời mời đang mở do người khác phát; người cầm token phải luôn là người cấp quyền. | Dialog: bấm phát lại lời mời, rồi cấp thêm quyền. | `ORG.PENDING_FOREIGN_INVITATION` | 409 |
+| USR-ERR62 | Không tìm thấy quán này. | Module rivals: không có quán ở pháp nhân đang làm việc (quán của khách khác cũng trả mã này). | Toast: tải lại danh sách quán. | `RIVALS.SHOP_NOT_FOUND` | 404 |
+| USR-ERR63 | Quán chưa có số liệu ngày này. | Module rivals: xoá số liệu của một ngày chưa ghi. | Toast: tải lại bảng. | `RIVALS.ENTRY_NOT_FOUND` | 404 |
+| USR-ERR64 | Không tìm thấy yếu tố này. | Module rivals: yếu tố không có, đã ẩn, hoặc thuộc khách khác. | Toast: tải lại danh sách yếu tố. | `RIVALS.FACTOR_NOT_FOUND` | 404 |
+| USR-ERR65 | Chưa có thời tiết ngày này. | Module rivals: xoá thời tiết của một ngày chưa có. | Toast: tải lại bảng. | `RIVALS.WEATHER_NOT_FOUND` | 404 |
+| USR-ERR66 | Đã có quán trùng tên. | Module rivals: tên quán trùng (không phân biệt hoa thường, bỏ khoảng trắng hai đầu) với quán khác của pháp nhân, kể cả quán đã lưu trữ. | Inline ở ô tên quán; nếu quán cũ đã lưu trữ, gợi ý khôi phục. | `RIVALS.SHOP_NAME_TAKEN` | 409 |
+| USR-ERR67 | Chỉ ghi số liệu từ năm 2000 tới hôm nay. | Module rivals: ngày ghi số liệu hay thời tiết trước 2000-01-01 hoặc sau hôm nay. | Inline ở ô ngày. | `RIVALS.DAY_OUT_OF_RANGE` | 422 |
+| USR-ERR68 | Khoảng ngày không hợp lệ. | Module rivals: `to` trước `from`, khoảng dài quá giới hạn của màn (bảng và tệp xuất 93 ngày; phân tích, yếu tố, thời tiết 366 ngày), hoặc ngoài khoảng nguồn thời tiết có (1940-01-01 tới hôm nay). `detail` nêu giới hạn. | Inline ở bộ chọn khoảng ngày. | `RIVALS.RANGE_INVALID` | 422 |
+| USR-ERR69 | Chỉ sinh được ngày lễ cho các năm 2016–2099. | Module rivals: năm sinh ngày lễ Nhật ngoài khoảng thuật toán được kiểm. | Inline ở ô năm. | `RIVALS.YEAR_UNSUPPORTED` | 422 |
+| USR-ERR70 | Vừa làm mới thời tiết. Vui lòng thử lại sau ít giây. | Module rivals: làm mới thời tiết lần nữa trong 30 giây; có `Retry-After`. | Toast: tắt nút làm mới tới hết `Retry-After`. | `RIVALS.REFRESH_TOO_SOON` | 429 |
+| BIZ-ERR33 | Chỉ ghi số khách thật cho quán của mình. | Module rivals: dòng số liệu có `customers` cho quán không đánh dấu quán mình. Số khách thật dùng để hiệu chỉnh tỉ lệ (RULE-RIVALS-01). | Inline ở ô số khách; ẩn ô số khách với quán đối thủ. | `RIVALS.CUSTOMERS_OWN_ONLY` | 422 |
+| BIZ-ERR34 | Đã đủ 100 quán đang theo dõi. Hãy lưu trữ quán không còn theo dõi. | Module rivals: thêm hoặc khôi phục quán khi pháp nhân đã có 100 quán chưa lưu trữ. | Dialog: mở danh sách quán để lưu trữ. | `RIVALS.SHOP_LIMIT` | 409 |
+| BIZ-ERR35 | Quán đã lưu trữ không nhận số liệu mới. | Module rivals: ghi số liệu cho quán đã lưu trữ; `errors[]` nêu dòng. | Inline ở dòng của quán; gợi ý khôi phục quán. | `RIVALS.SHOP_ARCHIVED` | 409 |
+| BIZ-ERR36 | Quán còn số khách thật đã ghi. Xoá các số khách đó trước khi bỏ đánh dấu quán mình. | Module rivals: bỏ `is_own` khi quán còn dòng có `customers`; nếu cho bỏ, số khách thật sẽ nằm ở quán đối thủ. | Dialog: giải thích và mở bảng của quán. | `RIVALS.SHOP_HAS_CUSTOMERS` | 409 |
+| BIZ-ERR37 | Đã đủ 3000 yếu tố. Hãy xoá yếu tố cũ không còn dùng. | Module rivals: thêm hoặc sinh yếu tố khi pháp nhân đã có 3000 dòng (kể cả dòng đã ẩn). | Dialog. | `RIVALS.FACTOR_LIMIT` | 409 |
+| BIZ-ERR38 | Nguồn thời tiết tự động chưa bật. Bạn vẫn nhập tay được thời tiết từng ngày. | Module rivals: tìm toạ độ hay lấy thời tiết khi máy chủ không cấu hình nguồn (`KAORI_WEATHER=off`, mặc định; PLAN-RIVALS D29). | Toast; giao diện ẩn nút lấy thời tiết khi `weather_enabled` là false. | `RIVALS.WEATHER_DISABLED` | 409 |
+| BIZ-ERR39 | Chưa đặt vị trí lấy thời tiết. Hãy chọn thành phố trong cài đặt. | Module rivals: lấy thời tiết khi cài đặt chưa có vị trí. | Dialog: mở cài đặt vị trí. | `RIVALS.PLACE_REQUIRED` | 409 |
+| BIZ-ERR40 | Vị trí vừa được đổi trong lúc lấy thời tiết. Vui lòng làm mới lại. | Module rivals: người khác đổi vị trí giữa lúc gọi nguồn và lúc ghi; số liệu của vị trí cũ không được ghi. | Toast: tải lại cài đặt rồi làm mới. | `RIVALS.LOCATION_CHANGED` | 409 |
 ## Xác nhận
 
 | Mã | Thông báo | Xuất hiện khi | Hiển thị | Mã lỗi backend | HTTP |

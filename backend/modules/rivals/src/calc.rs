@@ -183,7 +183,11 @@ pub fn calibrate(own: &[Entry], multiplier: &HashMap<Uuid, f64>) -> Calibrated {
         (bags > 0.0).then(|| customers as f64 / bags)
     };
     let n = samples.len();
-    let ratio = if n >= CALIBRATION_MIN_WEEKS { pooled(&samples) } else { None };
+    let ratio = if n >= CALIBRATION_MIN_WEEKS {
+        pooled(&samples)
+    } else {
+        None
+    };
     let windows: Vec<f64> = samples.windows(CALIBRATION_WINDOW_WEEKS).filter_map(pooled).collect();
     let (low, high) = match ratio {
         Some(r) if windows.len() >= 2 => (
@@ -418,7 +422,11 @@ pub fn effects(obs: &[Observation]) -> Vec<Effect> {
         let control_median = median(&control);
         let tags: BTreeSet<&'static str> = of_g.iter().flat_map(|o| o.tags.iter().copied()).collect();
         for tag in tags {
-            let with: Vec<f64> = of_g.iter().filter(|o| o.tags.contains(tag)).map(|o| o.deviation).collect();
+            let with: Vec<f64> = of_g
+                .iter()
+                .filter(|o| o.tags.contains(tag))
+                .map(|o| o.deviation)
+                .collect();
             let enough = with.len() >= EFFECT_MIN_SAMPLES && control.len() >= EFFECT_MIN_SAMPLES;
             out.push(Effect {
                 granularity: g,
@@ -441,7 +449,9 @@ pub fn effects(obs: &[Observation]) -> Vec<Effect> {
 pub fn market(obs: &[Observation]) -> HashMap<(Granularity, NaiveDate, Uuid), f64> {
     let mut by: HashMap<(Granularity, NaiveDate), Vec<(Uuid, f64)>> = HashMap::new();
     for o in obs {
-        by.entry((o.granularity, o.period)).or_default().push((o.shop, o.deviation));
+        by.entry((o.granularity, o.period))
+            .or_default()
+            .push((o.shop, o.deviation));
     }
     let mut out = HashMap::new();
     for ((g, period), v) in by {
@@ -518,7 +528,10 @@ mod tests {
         assert_eq!(c.weeks, 4);
         assert_eq!(c.ratio, Some(10.0), "560 khách / 56 túi");
         assert_eq!((c.low, c.high), (None, None), "một cửa sổ 4 tuần: chưa có khoảng");
-        assert_eq!((c.from_week, c.to_week), (Some(monday), Some(monday + Duration::weeks(3))));
+        assert_eq!(
+            (c.from_week, c.to_week),
+            (Some(monday), Some(monday + Duration::weeks(3)))
+        );
     }
 
     #[test]
@@ -547,7 +560,11 @@ mod tests {
         let c = calibrate(&own, &m);
         assert_eq!(c.ratio, Some(5.0), "70 khách / (7 túi × 2)");
         let e = effective(RatioMode::Calibrated, None, &c);
-        assert_eq!(estimate(7, 2.0, &e).map(|x| x.customers), Some(70), "ước tính lại đúng số thật");
+        assert_eq!(
+            estimate(7, 2.0, &e).map(|x| x.customers),
+            Some(70),
+            "ước tính lại đúng số thật"
+        );
     }
 
     #[test]
@@ -556,7 +573,12 @@ mod tests {
         let monday = day("2026-01-05");
         let mut own = Vec::new();
         for (k, bags) in [10, 10, 10, 10, 20, 20].iter().enumerate() {
-            own.extend(week(rj, monday + Duration::weeks(k as i64), [20; 7], [*bags, 0, 0, 0, 0, 0, 0]));
+            own.extend(week(
+                rj,
+                monday + Duration::weeks(k as i64),
+                [20; 7],
+                [*bags, 0, 0, 0, 0, 0, 0],
+            ));
         }
         let c = calibrate(&own, &no_mult());
         assert_eq!(c.weeks, 6);
@@ -566,7 +588,10 @@ mod tests {
             c.ratio.unwrap_or_default(),
         );
         // Ba cửa sổ (mới nhất trước): 20,20,10,10 → 560/60; 20,10,10,10 → 560/50; 10,10,10,10 → 560/40.
-        assert!((lo - 560.0 / 60.0).abs() < 1e-9 && (hi - 14.0).abs() < 1e-9, "{lo} {hi}");
+        assert!(
+            (lo - 560.0 / 60.0).abs() < 1e-9 && (hi - 14.0).abs() < 1e-9,
+            "{lo} {hi}"
+        );
         assert!(lo <= r && r <= hi);
     }
 
@@ -591,7 +616,11 @@ mod tests {
         let e = effective(RatioMode::Calibrated, Some(3.0), &empty);
         assert_eq!(
             (e.ratio, e.source, e.reason),
-            (Some(3.0), Some(RatioMode::Manual), Some(RatioReason::CalibrationInsufficient))
+            (
+                Some(3.0),
+                Some(RatioMode::Manual),
+                Some(RatioReason::CalibrationInsufficient)
+            )
         );
         let e = effective(RatioMode::Calibrated, None, &empty);
         assert_eq!((e.ratio, e.reason), (None, Some(RatioReason::NoRatio)));
@@ -648,7 +677,12 @@ mod tests {
 
     #[test]
     fn weather_tags_follow_the_thresholds() {
-        let tags = |t, p| weather_tags(&DayWeather { temp_max: t, precip_mm: p });
+        let tags = |t, p| {
+            weather_tags(&DayWeather {
+                temp_max: t,
+                precip_mm: p,
+            })
+        };
         assert_eq!(tags(Some(36.0), Some(25.0)), vec!["heavy_rain", "hot"]);
         assert_eq!(tags(Some(14.0), Some(1.0)), vec!["rain", "cold"]);
         assert!(tags(Some(25.0), Some(0.5)).is_empty());
@@ -696,7 +730,11 @@ mod tests {
         let eff = rain.and_then(|r| r.effect).unwrap_or_default();
         assert!((eff - -0.25).abs() < 1e-9, "trung vị −0,25 so với 0: {eff}");
         let hol = e.iter().find(|x| x.tag == "jp_holiday").cloned();
-        assert_eq!(hol.map(|h| (h.samples, h.effect)), Some((2, None)), "2 ngày: chưa đủ dữ liệu");
+        assert_eq!(
+            hol.map(|h| (h.samples, h.effect)),
+            Some((2, None)),
+            "2 ngày: chưa đủ dữ liệu"
+        );
     }
 
     #[test]
@@ -727,7 +765,10 @@ mod tests {
         assert!(m.is_empty(), "một quán khác: chưa đủ");
         let m = market(&[a.clone(), b.clone(), c.clone()]);
         let ma = m.get(&(Granularity::Day, p, a.shop)).copied().unwrap_or_default();
-        assert!((ma - -0.2).abs() < 1e-9, "trung vị của −0,1 và −0,3, không tính chính A: {ma}");
+        assert!(
+            (ma - -0.2).abs() < 1e-9,
+            "trung vị của −0,1 và −0,3, không tính chính A: {ma}"
+        );
     }
 
     #[test]

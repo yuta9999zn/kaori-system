@@ -82,7 +82,9 @@ impl Contract {
             return if s["type"] == "string" && s["format"] == "binary" {
                 Ok(())
             } else {
-                Err(format!("{at}: `{media}` không phải JSON, đặc tả phải khai string/binary"))
+                Err(format!(
+                    "{at}: `{media}` không phải JSON, đặc tả phải khai string/binary"
+                ))
             };
         }
         self.check(&schema["schema"], body, "$", Mode::Closed)

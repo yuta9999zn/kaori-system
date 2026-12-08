@@ -2,11 +2,11 @@
 code: BASE
 title: "Nền dựng module: vào doanh nghiệp là xây được ngay"
 doc_type: plan
-version: 0.23.0
+version: 0.24.0
 status: in_review
-updated: 2026-11-25
+updated: 2026-12-08
 source: docs/source/pages/architecture/BASE.md
-hash: sha256:7ddccd0bc94a177f7d93f8f72764f8b9d82dd35ee6c7fc2f33cab0ba09d71dbd
+hash: sha256:80a673852f830f4d0f7dfbda93005f6dbb82bcdd96246715aa08cc88cf8ea79b
 ---
 
 # Nền dựng module: vào doanh nghiệp là xây được ngay
@@ -294,9 +294,10 @@ Crate `kaori-module` cho module ba thứ: trait `Module`, sổ đăng ký `Regis
 |---|---|---|
 | Khai một module | `impl Module`: `name()`, `title()`, `permissions()` (danh sách `PermissionDoc`: quyền kèm tên hiển thị), `migrations()` (`sqlx::migrate!("./migrations")`), `api()` trả `ModuleRoutes` | `ModuleRoutes` chỉ có `.routes(routes!(..))`: không có `.route`, `.fallback`, `.nest`, nên route nào cũng nằm trong đặc tả và module không chiếm được fallback của `/api/v1` |
 | Cách ly tenant | `ModuleState` chỉ có `Db` dạng `tenant_only` (không có kho quản trị: giao dịch quản trị và `PgQueue` đều trả lỗi) và bộ kiểm token. Không có `AuthService`, vì dịch vụ đó cầm quyền quản trị để đọc phiên và đổi pháp nhân | Bảo đảm bằng kiểu đối với đường xuyên tenant của nền. Module vẫn chạy SQL được trong giao dịch tenant, nên còn hai lớp canh: chính sách RLS đúng mẫu (`check_tables`) và quét mã nguồn (`check_source`) chặn tự đặt biến phạm vi của phiên |
-| Quy ước | Sổ kiểm lúc khởi động, sai thì tiến trình không chạy (`modules.registry.invalid`), lệnh `openapi` cũng dừng: tên `[a-z][a-z0-9]{1,30}`, không trùng vùng đường dẫn hay tiền tố bảng của nền (`user`, `audit`, `job`…); đường dẫn bắt đầu bằng `/<tên>`; `operationId` bắt đầu bằng `<tên>_`; đúng một thẻ `<tên>`; mọi yêu cầu bảo mật là `bearer` (`security(())` bị từ chối); lược đồ bắt đầu bằng `<Tên>` và không trùng module khác (`OpenApi::merge` lặng lẽ bỏ lược đồ trùng tên); quyền dạng `<tên>.việc`, có vai và tên hiển thị; migration một chiều, đánh số `YYYYMMDDhhmmss` | Kiểm thử `the_module_registry_is_valid` canh ở CI |
+| Quy ước | Sổ kiểm lúc khởi động, sai thì tiến trình không chạy (`modules.registry.invalid`), lệnh `openapi` cũng dừng: tên `[a-z][a-z0-9]{1,30}`, không trùng vùng đường dẫn hay tiền tố bảng của nền (`user`, `audit`, `job`…); đường dẫn bắt đầu bằng `/<tên>`; `operationId` bắt đầu bằng `<tên>_`; đúng một thẻ `<tên>`; mọi yêu cầu bảo mật là `bearer` (`security(())` bị từ chối); lược đồ bắt đầu bằng `<Tên>` (hoặc phong bì của nó: `Envelope_`, `Envelope_Vec_`, `Paged_`) và không trùng module khác (`OpenApi::merge` lặng lẽ bỏ lược đồ trùng tên); quyền dạng `<tên>.việc`, có vai và tên hiển thị; migration một chiều, đánh số `YYYYMMDDhhmmss` | Kiểm thử `the_module_registry_is_valid` canh ở CI |
 | Migration | `kaori_db::migrator` ghép migration của nền (`0152`…) và của các module, xếp theo số hiệu. `kaori-server migrate` chạy bộ ghép | Trên cơ sở dữ liệu mới, nền chạy trước module. Trên cơ sở dữ liệu đang chạy, migration nền thêm sau sẽ chạy SAU migration module đã có, nên migration nền không được xoá hay đổi chữ ký hàm, bảng mà module dựa vào (`kaori_enterprise_scope`, `kaori_is_admin`, `enterprises`…) |
 | Gỡ một module | Xoá dòng ở `all()` và thêm số hiệu migration của nó vào `RETIRED_MODULE_MIGRATIONS` | Thiếu bước thứ hai thì `migrate` dừng, nêu số hiệu và cách khai. Migration nền đã chạy mà mất khỏi mã luôn là lỗi. Bảng của module đã gỡ vẫn còn; dọn bằng migration của nền nếu cần |
+| Dịch vụ hạ tầng (CR-012, D35) | Module khai kiểu dịch vụ cần trong `service_types()` và lấy bằng `state.service::<T>()`; được `None` khi dịch vụ không bật. `kaori-server` (`modules::services`) đọc cấu hình và bí mật, dựng bộ nối, rồi gắn vào đúng tên module qua `Services::builder().insert("<tên>", bộ_nối)` | Builder từ chối gắn `Db`, `AdminGrant`, `AuthService`, kho bí mật (`Arc<dyn SecretStore>`, `Arc<EnvSecrets>`, `Arc<MemorySecrets>`) và `Secret`: module nhận bộ nối đã dựng, không nhận thứ để tự dựng (K-18). Dịch vụ gắn cho một module không khai kiểu đó, hay gắn trùng, làm tiến trình không chạy (`modules.services.invalid`). Mỗi module chỉ thấy dịch vụ của mình. Dịch vụ đầu tiên: `WeatherSource` cho `rivals` |
 | Chống gửi trùng, giới hạn thân | Sổ gắn lớp `Idempotency`, giới hạn thân 256 KiB và `Cache-Control: no-store` lên mọi route của module; đặc tả ghi header `Idempotency-Key` | Module không tự làm |
 | Danh mục quyền | `GET /api/v1/org/permissions`: quyền của nền và của mọi module, kèm `granted` cho biết vai của người gọi ở pháp nhân đang làm việc có quyền đó không | Cho trang phân quyền và menu theo quyền (B6). Nhân viên Kaori nhận 403 `AUTH.WRONG_PORTAL` |
 
@@ -311,7 +312,8 @@ Crate `kaori-module` cho module ba thứ: trait `Module`, sổ đăng ký `Regis
 
   Kiểm thử của testkit có một fixture cho mỗi cách qua mặt đã thử được: `OR true`, cột có đuôi trùng tên, `FOR SELECT` luôn đúng, `WITH CHECK (true)`, view, materialized view, `SECURITY DEFINER`, xoá chính sách của bảng nền.
 - `check_routes`: mọi thao tác trong đặc tả, gọi không token, phải ra 401; đường dẫn lạ trong vùng của module phải ra 404.
-- `check_source`: quét Rust và SQL của module, chặn `set_config`, biến `app.*`, `TenantContext::`, `AdminGrant`, `PgQueue`, `search_path`, `SECURITY DEFINER`, tắt RLS, đổi vai, tên đối tượng có schema đứng trước.
+- `check_source`: quét Rust và SQL của module, chặn `set_config`, biến `app.*`, `TenantContext::`, `AdminGrant`, `PgQueue`, `SecretStore`, `Db::connect`, `reqwest`, `search_path`, `SECURITY DEFINER`, tắt RLS, đổi vai, tên đối tượng có schema đứng trước. Module gọi ra ngoài qua cổng do nền dựng, không tự mở kết nối.
+- `TestEnv::start_with(&reg, services)` ráp ứng dụng với dịch vụ cho sẵn (bộ nối trong bộ nhớ) và kiểm dịch vụ như tiến trình thật; `download` gọi route trả tệp và trả byte cùng header.
 
 **Module mẫu `sample`** (`backend/modules/sample`): danh sách mục có tên, ghi chú, trạng thái, với `GET/POST /sample/items` và `GET/PATCH/DELETE /sample/items/{id}`; quyền `sample.read` (mọi vai) và `sample.write` (MANAGER, OPERATOR). Đây là khuôn mà `tools/new-module` (B5b) sẽ chép và đổi tên. Kiểm thử sinh sẵn của nó:
 

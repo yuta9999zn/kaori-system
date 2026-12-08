@@ -240,6 +240,12 @@ Giao diện dịch thông báo theo các mã dưới đây ([[page:BASE]] mục 
 | `DB.INVALID_TEXT` | `validation` (422) | Dữ liệu có ký tự Postgres không lưu được (byte NUL, mã hoá sai): lỗi của người gọi, không phải 500 |
 | `VALIDATION.EMPTY_CHANGE` | `validation` (422) | Yêu cầu sửa (PATCH) không có trường nào |
 | `SAMPLE.ITEM_NOT_FOUND` | `not_found` | Module mẫu: không có mục này ở pháp nhân đang làm việc (mục của khách khác cũng trả mã này) |
+| `RIVALS.SHOP_NOT_FOUND`, `RIVALS.ENTRY_NOT_FOUND`, `RIVALS.FACTOR_NOT_FOUND`, `RIVALS.WEATHER_NOT_FOUND` | `not_found` | Module `rivals`: không có quán, số liệu của ngày, yếu tố (hoặc yếu tố đã ẩn), thời tiết của ngày ở pháp nhân đang làm việc ([[page:PLAN-RIVALS]] mục 7) |
+| `RIVALS.SHOP_NAME_TAKEN`, `RIVALS.SHOP_LIMIT`, `RIVALS.SHOP_ARCHIVED`, `RIVALS.SHOP_HAS_CUSTOMERS`, `RIVALS.FACTOR_LIMIT` | `conflict` | Module `rivals`: trùng tên quán; quá 100 quán hay 3000 yếu tố; ghi số liệu cho quán đã lưu trữ; bỏ đánh dấu quán mình khi quán còn số khách thật |
+| `RIVALS.WEATHER_DISABLED`, `RIVALS.PLACE_REQUIRED`, `RIVALS.LOCATION_CHANGED` | `conflict` | Module `rivals`: nguồn thời tiết chưa bật; chưa đặt vị trí; vị trí đổi trong lúc đang lấy thời tiết |
+| `RIVALS.CUSTOMERS_OWN_ONLY`, `RIVALS.DAY_OUT_OF_RANGE`, `RIVALS.RANGE_INVALID`, `RIVALS.YEAR_UNSUPPORTED` | `validation` (422) | Module `rivals`: số khách cho quán không phải quán mình; ngày ngoài 2000-01-01 tới hôm nay; khoảng ngày ngược, quá dài hay ngoài khoảng nguồn thời tiết có; năm sinh ngày lễ ngoài 2016–2099 |
+| `RIVALS.REFRESH_TOO_SOON` | `rate_limited` (429) | Module `rivals`: làm mới thời tiết lần nữa trong 30 giây; có `Retry-After` |
+| `WEATHER.UNAVAILABLE` | `unavailable` (503, `Retry-After: 30`) | Cổng `WeatherSource`: nguồn lỗi mạng, trả 5xx hay 429, quá hạn hoặc trả thân quá 2 MiB. Nguồn từ chối yêu cầu (4xx khác 429) là lỗi của Kaori: `internal` |
 | `QUEUE.DEAD_JOB_NOT_FOUND` | `not_found` | Giao lại hoặc bỏ một việc không có trong hàng đợi lỗi |
 | `EVENT.INVALID_ID` | `internal` | Mã sự kiện rỗng hoặc dài quá 200 ký tự |
 | `EVENT.INVALID_PAYLOAD`, `EVENT.KIND_MISMATCH` | `validation` | Worker đọc nội dung việc không đúng hình dạng sự kiện người nhận đã đăng ký; việc đi theo đường thử lại rồi hàng đợi lỗi |

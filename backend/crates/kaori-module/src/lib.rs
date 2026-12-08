@@ -128,14 +128,20 @@ impl ServicesBuilder {
     /// [`Registry::check_services`].
     pub fn insert<T: Any + Clone + Send + Sync>(mut self, module: &'static str, value: T) -> Result<Self, Problem> {
         let id = TypeId::of::<T>();
+        // Quyền của nền và bí mật: module nhận bộ nối đã dựng, không nhận thứ để
+        // tự dựng (K-18, PLAN-RIVALS D35).
         let forbidden = [
             TypeId::of::<Db>(),
             TypeId::of::<kaori_db::AdminGrant>(),
             TypeId::of::<kaori_auth::AuthService>(),
+            TypeId::of::<Arc<dyn kaori_infra::SecretStore>>(),
+            TypeId::of::<Arc<kaori_infra::EnvSecrets>>(),
+            TypeId::of::<Arc<kaori_infra::MemorySecrets>>(),
+            TypeId::of::<kaori_infra::Secret>(),
         ];
         if forbidden.contains(&id) {
             return Err(Problem::internal_msg(format!(
-                "dịch vụ `{}` của module `{module}` cầm quyền của nền",
+                "dịch vụ `{}` của module `{module}` cầm quyền hay bí mật của nền",
                 std::any::type_name::<T>()
             )));
         }
@@ -485,7 +491,10 @@ mod tests {
     fn a_service_belongs_to_one_module_and_is_found_by_its_type() {
         let s = ok(Services::builder().insert::<Arc<dyn Greeter>>("rivals", Arc::new(Vi))).build();
         assert_eq!(s.get::<Arc<dyn Greeter>>("rivals").map(|g| g.hello()), Some("xin chào"));
-        assert!(s.get::<Arc<dyn Greeter>>("sample").is_none(), "module khác không lấy được");
+        assert!(
+            s.get::<Arc<dyn Greeter>>("sample").is_none(),
+            "module khác không lấy được"
+        );
         assert!(s.get::<String>("rivals").is_none());
     }
 
@@ -493,5 +502,17 @@ mod tests {
     fn registering_the_same_service_twice_is_an_assembly_error() {
         let b = ok(Services::builder().insert("rivals", String::from("a")));
         assert!(b.insert("rivals", String::from("b")).is_err());
+    }
+
+    #[test]
+    fn secrets_are_never_handed_to_a_module() {
+        let store: Arc<dyn kaori_infra::SecretStore> = Arc::new(kaori_infra::MemorySecrets::default());
+        assert!(Services::builder().insert("rivals", store).is_err());
+        assert!(Services::builder()
+            .insert("rivals", Arc::new(kaori_infra::MemorySecrets::default()))
+            .is_err());
+        assert!(Services::builder()
+            .insert("rivals", kaori_infra::Secret::new("khoá"))
+            .is_err());
     }
 }

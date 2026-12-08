@@ -8,7 +8,9 @@ use chrono::{Datelike, Duration, NaiveDate};
 use serde::Serialize;
 use uuid::Uuid;
 
-use crate::calc::{self, DayWeather, Delivery, Effect, Effective, Entry, Estimate, Granularity, Observation, WeekTotal};
+use crate::calc::{
+    self, DayWeather, Delivery, Effect, Effective, Entry, Estimate, Granularity, Observation, WeekTotal,
+};
 use crate::repo::{DailyRow, Factor, FactorKind, Shop, WeatherRow};
 
 /// Số kỳ (quán × ngày hoặc quán × tuần) lệch nhiều nhất trả về khi phân tích mọi quán.
@@ -40,7 +42,10 @@ impl Loaded {
     }
 
     fn delivery(&self) -> HashMap<Uuid, Delivery> {
-        self.shops.iter().map(|s| (s.id, Delivery::parse(&s.delivery))).collect()
+        self.shops
+            .iter()
+            .map(|s| (s.id, Delivery::parse(&s.delivery)))
+            .collect()
     }
 
     fn entries(&self) -> Vec<Entry> {
@@ -73,7 +78,10 @@ impl Loaded {
 
     /// Quán hiện ra: chưa lưu trữ, hoặc đã lưu trữ nhưng có số liệu trong các tuần đang xem.
     fn visible_shops(&self) -> Vec<Shop> {
-        let (a, b) = (calc::week_start(self.from), calc::week_start(self.to) + Duration::days(6));
+        let (a, b) = (
+            calc::week_start(self.from),
+            calc::week_start(self.to) + Duration::days(6),
+        );
         let with_data: BTreeSet<Uuid> = self
             .daily
             .iter()
@@ -227,7 +235,12 @@ pub fn board(l: &Loaded, attribution: Option<&str>) -> Board {
                 weekday: day.weekday().number_from_monday(),
                 weather: w.cloned(),
                 weather_tags: w
-                    .map(|w| calc::weather_tags(&day_weather(w)).into_iter().map(String::from).collect())
+                    .map(|w| {
+                        calc::weather_tags(&day_weather(w))
+                            .into_iter()
+                            .map(String::from)
+                            .collect()
+                    })
                     .unwrap_or_default(),
                 factors: l
                     .factors
@@ -439,7 +452,12 @@ pub fn analysis(l: &Loaded, shop: Option<Uuid>, attribution: Option<&str>) -> An
         })
         .collect();
     if shop.is_none() {
-        notes.sort_by(|a, b| b.deviation.abs().total_cmp(&a.deviation.abs()).then(a.period.cmp(&b.period)));
+        notes.sort_by(|a, b| {
+            b.deviation
+                .abs()
+                .total_cmp(&a.deviation.abs())
+                .then(a.period.cmp(&b.period))
+        });
         notes.truncate(TOP_NOTES);
     }
     notes.sort_by(|a, b| {
@@ -515,7 +533,9 @@ mod tests {
 
     /// Bảy dòng từ Thứ Hai `monday`.
     fn week_rows(shop: Uuid, monday: NaiveDate, bags: [i32; 7]) -> Vec<DailyRow> {
-        (0..7).map(|i| row(shop, monday + Duration::days(i), bags[i as usize])).collect()
+        (0..7)
+            .map(|i| row(shop, monday + Duration::days(i), bags[i as usize]))
+            .collect()
     }
 
     fn loaded(from: NaiveDate, to: NaiveDate, shops: Vec<Shop>, daily: Vec<DailyRow>) -> Loaded {
@@ -547,17 +567,33 @@ mod tests {
         let bd = board(&l, Some("nguồn"));
         assert_eq!(bd.days.len(), 10, "mọi ngày, kể cả ngày chưa có số liệu");
         assert_eq!(bd.days[0].weekday, 1);
-        let est = |id: Uuid| bd.days[0].cells.iter().find(|c| c.shop_id == id).and_then(|c| c.estimate);
+        let est = |id: Uuid| {
+            bd.days[0]
+                .cells
+                .iter()
+                .find(|c| c.shop_id == id)
+                .and_then(|c| c.estimate)
+        };
         assert_eq!(est(a.id).map(|e| e.customers), Some(30));
         assert_eq!(est(b.id), None, "quán nhận theo đợt: không ước tính theo ngày");
         assert_eq!(bd.weeks.len(), 2);
         let cell = |w: usize, id: Uuid| bd.weeks[w].cells.iter().find(|c| c.shop_id == id).cloned();
         let b1 = cell(0, b.id);
-        assert_eq!(b1.map(|c| (c.complete, c.estimate.map(|e| e.customers))), Some((true, Some(10))));
+        assert_eq!(
+            b1.map(|c| (c.complete, c.estimate.map(|e| e.customers))),
+            Some((true, Some(10)))
+        );
         assert_eq!(cell(0, a.id).and_then(|c| c.share), Some(0.75));
         let a2 = cell(1, a.id);
-        assert_eq!(a2.map(|c| (c.days, c.complete, c.share)), Some((1, false, None)), "tuần chưa trọn");
-        assert_eq!(bd.weather_source, None, "chưa có thời tiết từ nguồn thì không ghi nguồn");
+        assert_eq!(
+            a2.map(|c| (c.days, c.complete, c.share)),
+            Some((1, false, None)),
+            "tuần chưa trọn"
+        );
+        assert_eq!(
+            bd.weather_source, None,
+            "chưa có thời tiết từ nguồn thì không ghi nguồn"
+        );
     }
 
     #[test]
@@ -567,7 +603,11 @@ mod tests {
         let mut daily = Vec::new();
         for k in 1..=4 {
             let d = target - Duration::weeks(k);
-            daily.extend([row(shops[0].id, d, 10), row(shops[1].id, d, 20), row(shops[2].id, d, 40)]);
+            daily.extend([
+                row(shops[0].id, d, 10),
+                row(shops[1].id, d, 20),
+                row(shops[2].id, d, 40),
+            ]);
         }
         daily.extend([
             row(shops[0].id, target, 5),  // −50%
@@ -588,7 +628,10 @@ mod tests {
         assert_eq!(an.notes.len(), 1);
         let n = &an.notes[0];
         assert_eq!((n.granularity, n.baseline, n.deviation), (Granularity::Day, 10.0, -0.5));
-        assert!((n.market.unwrap_or_default() - -0.2).abs() < 1e-9, "trung vị −0,1 và −0,3, không tính A");
+        assert!(
+            (n.market.unwrap_or_default() - -0.2).abs() < 1e-9,
+            "trung vị −0,1 và −0,3, không tính A"
+        );
         assert!((n.specific.unwrap_or_default() - -0.3).abs() < 1e-9);
         assert_eq!(n.tags, vec!["heavy_rain".to_string()]);
         assert_eq!(an.weather_source.as_deref(), Some("nguồn"));
@@ -619,7 +662,10 @@ mod tests {
         let an = analysis(&l, None, None);
         assert_eq!(an.notes.len(), 1, "không có quan sát theo ngày cho quán nhận theo đợt");
         let n = &an.notes[0];
-        assert_eq!((n.granularity, n.period, n.bags, n.baseline), (Granularity::Week, target, 10, 20.0));
+        assert_eq!(
+            (n.granularity, n.period, n.bags, n.baseline),
+            (Granularity::Week, target, 10, 20.0)
+        );
         assert_eq!(n.deviation, -0.5);
         assert_eq!(n.tags, vec!["jp_holiday".to_string()]);
         assert_eq!(n.market, None, "không có quán khác để so");
@@ -635,6 +681,9 @@ mod tests {
         }
         daily.extend(week_rows(b.id, target, [0, 0, 10, 0, 0, 0, 0]).into_iter().take(6));
         let l = loaded(target, target + Duration::days(6), vec![b], daily);
-        assert!(analysis(&l, None, None).notes.is_empty(), "thiếu một ngày: không biết tổng thật");
+        assert!(
+            analysis(&l, None, None).notes.is_empty(),
+            "thiếu một ngày: không biết tổng thật"
+        );
     }
 }

@@ -2,11 +2,11 @@
 code: VERSIONS
 title: "Phiên bản ngôn ngữ, công cụ và thư viện"
 doc_type: security
-version: 0.11.0
+version: 0.12.0
 status: in_review
-updated: 2026-11-24
+updated: 2026-12-08
 source: docs/source/pages/ops/VERSIONS.md
-hash: sha256:c0f3f6dbae781d234555507e3049ed1b6d7354d0353bae1000813dd727738b0d
+hash: sha256:6c5373aebd53de89ae5fb5f2bb97c407559297dfbfa19a6e23a49a16b5ea77ed
 ---
 
 # Phiên bản ngôn ngữ, công cụ và thư viện
@@ -31,12 +31,12 @@ Mức ghim của mỗi mục:
 
 | Hệ | Mục khai trực tiếp | Gói trong tệp khoá (cả gián tiếp) | Ghim đúng bản | Tệp khoá giữ | Ghim một phần | Không ghim |
 |---|---|---|---|---|---|---|
-| Rust (Cargo) | ngôn ngữ, nền chạy 1, thư viện 20 | 282 | 1 | 20 | 0 | 0 |
+| Rust (Cargo) | ngôn ngữ, nền chạy 1, thư viện 23 | 327 | 1 | 23 | 0 | 0 |
 | JavaScript/TypeScript (npm) | thư viện 34 | 364 | 3 | 31 | 0 | 0 |
 | Python (pip) | thư viện 117 | — | 117 | 0 | 0 | 0 |
 | Docker | ảnh container 27 | — | 5 | 0 | 19 | 3 |
 | GitHub Actions | github actions 16, ngôn ngữ, nền chạy 6 | — | 0 | 0 | 21 | 1 |
-| **Tổng** | 221 mục | 646 | **126** | **51** | **40** | **4** |
+| **Tổng** | 224 mục | 691 | **126** | **54** | **40** | **4** |
 
 
 ## 2. Ngôn ngữ
@@ -166,7 +166,7 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 
 ### 6.1 Backend Rust
 
-#### `backend/Cargo.toml` (20)
+#### `backend/Cargo.toml` (23)
 
 | Thư viện | Khai báo | Bản đang dùng | Ghim | Dùng khi | Ghi chú |
 |---|---|---|---|---|---|
@@ -178,7 +178,9 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 | `http-body-util` | `0.1` | `0.1.5` | Tệp khoá giữ | chạy |  |
 | `jsonwebtoken` | `12` | `12.0.0` | Tệp khoá giữ | chạy |  |
 | `regex` | `1` | `1.13.2` | Tệp khoá giữ | chạy |  |
+| `reqwest` | `0.12` | `0.12.28` | Tệp khoá giữ | chạy |  |
 | `ring` | `0.17` | `0.17.14` | Tệp khoá giữ | chạy |  |
+| `rust_xlsxwriter` | `0.105` | `0.105.0` | Tệp khoá giữ | chạy |  |
 | `serde` | `1` | `1.0.229` | Tệp khoá giữ | chạy |  |
 | `serde_json` | `1` | `1.0.154` | Tệp khoá giữ | chạy |  |
 | `sqlx` | `0.8` | `0.8.6` | Tệp khoá giữ | chạy |  |
@@ -187,6 +189,7 @@ Chỉ liệt kê thư viện khai trực tiếp. Thư viện gián tiếp (thư 
 | `tower-http` | `0.6` | `0.6.11` | Tệp khoá giữ | chạy |  |
 | `tracing` | `0.1` | `0.1.44` | Tệp khoá giữ | chạy |  |
 | `tracing-subscriber` | `0.3` | `0.3.23` | Tệp khoá giữ | chạy |  |
+| `unicode-normalization` | `0.1` | `0.1.26` | Tệp khoá giữ | chạy |  |
 | `utoipa` | `5.5` | `5.5.0` | Tệp khoá giữ | chạy |  |
 | `utoipa-axum` | `0.2` | `0.2.0` | Tệp khoá giữ | chạy |  |
 | `uuid` | `1` | `1.29.3` | Tệp khoá giữ | chạy |  |
@@ -467,6 +470,7 @@ Mỗi dòng là một lần `kdocs sync` có phiên bản đổi. "Bản ghi tà
 
 | Lúc | Người thực hiện | Lý do | Bản ghi tài liệu | Thay đổi |
 |---|---|---|---|---|
+| 2026-12-08 20:54 | Kaori (Claude) | CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2) | CHG-0043 | reqwest (backend/Cargo.toml): thêm<br>rust_xlsxwriter (backend/Cargo.toml): thêm<br>unicode-normalization (backend/Cargo.toml): thêm |
 | 2026-11-24 10:48 | Kaori | Vá bảo mật Rust: jsonwebtoken 12.0.0 (GHSA-h395-gr6q-cpjc, không kéo crypto-bigint 0.5), MSRV workspace 1.85 → 1.88 | CHG-0037 | Rust (phiên bản tối thiểu, rust-version) (backend/Cargo.toml): 1.85 → 1.88<br>base64 (backend/Cargo.toml): 0.22.1 → 0.23.1<br>jsonwebtoken (backend/Cargo.toml): 10.4.0 → 12.0.0 |
 | 2026-11-24 10:25 | Kaori | Vá bảo mật Rust: jsonwebtoken 10.4.0 (GHSA-h395-gr6q-cpjc), rust_crypto (gộp sau B7) | CHG-0036 | jsonwebtoken (backend/Cargo.toml): 9.3.1 → 10.4.0 |
 | 2026-11-24 10:24 | Kaori | BASE B7 môi trường máy lập trình: docker-compose.kaori.yml, CI compose-smoke (gộp sau B5b) | CHG-0035 | postgres (backend/deploy/postgres/Dockerfile): thêm<br>kaori-db (docker-compose.kaori.yml): thêm<br>kaori-frontend (docker-compose.kaori.yml): thêm<br>kaori-server (docker-compose.kaori.yml): thêm<br>actions/checkout (.github/workflows/compose-smoke.yml): thêm |

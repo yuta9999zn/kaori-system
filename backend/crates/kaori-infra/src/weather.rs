@@ -16,11 +16,11 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use crate::secrets::Secret;
 use async_trait::async_trait;
 use chrono::NaiveDate;
 use kaori_core::config::Env;
 use kaori_core::Problem;
-use crate::secrets::Secret;
 use serde::{Deserialize, Serialize};
 use tokio::time::Instant;
 
@@ -64,7 +64,13 @@ pub struct PlaceHit {
 pub trait WeatherSource: Send + Sync {
     /// Thời tiết từng ngày trong `from..=to` (đã giới hạn `to ≤ today`). Ngày
     /// nguồn không có thì vắng mặt; lỗi phía nguồn là `WEATHER.UNAVAILABLE` (lỗi tạm).
-    async fn daily(&self, at: &Place, from: NaiveDate, to: NaiveDate, today: NaiveDate) -> Result<Vec<DailyWeather>, Problem>;
+    async fn daily(
+        &self,
+        at: &Place,
+        from: NaiveDate,
+        to: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<Vec<DailyWeather>, Problem>;
     /// Tối đa 10 địa điểm khớp tên.
     async fn places(&self, query: &str) -> Result<Vec<PlaceHit>, Problem>;
     /// Dòng ghi nguồn phải hiện cùng số liệu.
@@ -95,9 +101,11 @@ pub fn valid_timezone(tz: &str) -> bool {
     first_ok
         && rest.len() <= 2
         && tz.len() <= 64
-        && rest
-            .iter()
-            .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '+' | '-')))
+        && rest.iter().all(|p| {
+            !p.is_empty()
+                && p.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '+' | '-'))
+        })
 }
 
 // ---------------------------------------------------------------- Open-Meteo
@@ -202,7 +210,8 @@ fn parse_places(body: &[u8]) -> Result<Vec<PlaceHit>, Problem> {
         .into_iter()
         .filter_map(|h| {
             let tz = h.timezone.filter(|t| valid_timezone(t))?;
-            let ok = within(Some(h.latitude), -90.0, 90.0).is_some() && within(Some(h.longitude), -180.0, 180.0).is_some();
+            let ok =
+                within(Some(h.latitude), -90.0, 90.0).is_some() && within(Some(h.longitude), -180.0, 180.0).is_some();
             ok.then(|| PlaceHit {
                 name: h.name.chars().take(200).collect(),
                 admin: h.admin1.map(|a| a.chars().take(200).collect()),
@@ -301,7 +310,13 @@ impl OpenMeteo {
 
 #[async_trait]
 impl WeatherSource for OpenMeteo {
-    async fn daily(&self, at: &Place, from: NaiveDate, to: NaiveDate, today: NaiveDate) -> Result<Vec<DailyWeather>, Problem> {
+    async fn daily(
+        &self,
+        at: &Place,
+        from: NaiveDate,
+        to: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<Vec<DailyWeather>, Problem> {
         let to = to.min(today);
         if from > to {
             return Ok(Vec::new());
@@ -311,12 +326,16 @@ impl WeatherSource for OpenMeteo {
         let mut out = Vec::new();
         if from <= split {
             let end = to.min(split);
-            let body = self.get(&self.cfg.archive_url, &Self::daily_query(at, from, end), deadline).await?;
+            let body = self
+                .get(&self.cfg.archive_url, &Self::daily_query(at, from, end), deadline)
+                .await?;
             out.extend(parse_daily(&body, from, end, false)?);
         }
         if to > split {
             let start = from.max(split + chrono::Duration::days(1));
-            let body = self.get(&self.cfg.forecast_url, &Self::daily_query(at, start, to), deadline).await?;
+            let body = self
+                .get(&self.cfg.forecast_url, &Self::daily_query(at, start, to), deadline)
+                .await?;
             out.extend(parse_daily(&body, start, to, true)?);
         }
         Ok(out)
@@ -354,13 +373,25 @@ pub fn from_config(
     match mode.as_str() {
         "off" => return Ok(None),
         "open-meteo" => {}
-        other => return Err(bad(format!("KAORI_WEATHER={other:?} không hợp lệ; nhận một trong: off, open-meteo"))),
+        other => {
+            return Err(bad(format!(
+                "KAORI_WEATHER={other:?} không hợp lệ; nhận một trong: off, open-meteo"
+            )))
+        }
     }
     let noncommercial = match get("KAORI_WEATHER_NONCOMMERCIAL").as_deref() {
         None | Some("false") => false,
         Some("true") if env != Env::Production => true,
-        Some("true") => return Err(bad("KAORI_WEATHER_NONCOMMERCIAL=true không dùng được ở production".into())),
-        Some(other) => return Err(bad(format!("KAORI_WEATHER_NONCOMMERCIAL={other:?} không hợp lệ; nhận true hoặc false"))),
+        Some("true") => {
+            return Err(bad(
+                "KAORI_WEATHER_NONCOMMERCIAL=true không dùng được ở production".into()
+            ))
+        }
+        Some(other) => {
+            return Err(bad(format!(
+                "KAORI_WEATHER_NONCOMMERCIAL={other:?} không hợp lệ; nhận true hoặc false"
+            )))
+        }
     };
     if api_key.is_none() && !noncommercial {
         return Err(bad(
@@ -379,9 +410,18 @@ pub fn from_config(
         }
     };
     let cfg = OpenMeteoConfig {
-        forecast_url: url("KAORI_OPEN_METEO_FORECAST_URL", "https://api.open-meteo.com/v1/forecast")?,
-        archive_url: url("KAORI_OPEN_METEO_ARCHIVE_URL", "https://archive-api.open-meteo.com/v1/archive")?,
-        geocoding_url: url("KAORI_OPEN_METEO_GEOCODING_URL", "https://geocoding-api.open-meteo.com/v1/search")?,
+        forecast_url: url(
+            "KAORI_OPEN_METEO_FORECAST_URL",
+            "https://api.open-meteo.com/v1/forecast",
+        )?,
+        archive_url: url(
+            "KAORI_OPEN_METEO_ARCHIVE_URL",
+            "https://archive-api.open-meteo.com/v1/archive",
+        )?,
+        geocoding_url: url(
+            "KAORI_OPEN_METEO_GEOCODING_URL",
+            "https://geocoding-api.open-meteo.com/v1/search",
+        )?,
         api_key,
     };
     tracing::info!(paid = cfg.api_key.is_some(), "weather.enabled");
@@ -401,7 +441,13 @@ pub struct Fixed {
 
 #[async_trait]
 impl WeatherSource for Fixed {
-    async fn daily(&self, _at: &Place, from: NaiveDate, to: NaiveDate, today: NaiveDate) -> Result<Vec<DailyWeather>, Problem> {
+    async fn daily(
+        &self,
+        _at: &Place,
+        from: NaiveDate,
+        to: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<Vec<DailyWeather>, Problem> {
         if let Ok(mut c) = self.calls.lock() {
             c.push((from, to));
         }
@@ -409,7 +455,12 @@ impl WeatherSource for Fixed {
             return Err(unavailable());
         }
         let to = to.min(today);
-        Ok(self.days.iter().filter(|d| d.day >= from && d.day <= to).cloned().collect())
+        Ok(self
+            .days
+            .iter()
+            .filter(|d| d.day >= from && d.day <= to)
+            .cloned()
+            .collect())
     }
 
     async fn places(&self, _query: &str) -> Result<Vec<PlaceHit>, Problem> {
@@ -445,7 +496,10 @@ mod tests {
     fn daily_json_is_read_and_out_of_range_values_become_empty() {
         let v = parse_daily(SAMPLE.as_bytes(), day("2026-06-01"), day("2026-06-02"), false).unwrap_or_default();
         assert_eq!(v.len(), 2, "chỉ giữ ngày trong khoảng, bỏ ngày sai dạng");
-        assert_eq!((v[0].temp_max, v[0].precip_mm, v[0].weather_code), (Some(34.1), Some(0.0), Some(3)));
+        assert_eq!(
+            (v[0].temp_max, v[0].precip_mm, v[0].weather_code),
+            (Some(34.1), Some(0.0), Some(3))
+        );
         assert_eq!((v[1].temp_max, v[1].precip_mm), (None, Some(22.4)));
         let v = parse_daily(SAMPLE.as_bytes(), day("2026-06-03"), day("2026-06-03"), true).unwrap_or_default();
         assert_eq!((v[0].precip_mm, v[0].provisional), (None, true), "lượng mưa âm là rỗng");
@@ -465,7 +519,13 @@ mod tests {
 
     #[test]
     fn timezones_are_checked_like_the_table_constraint() {
-        for ok in ["Asia/Bangkok", "Asia/Ho_Chi_Minh", "America/Argentina/Buenos_Aires", "UTC", "Etc/GMT+7"] {
+        for ok in [
+            "Asia/Bangkok",
+            "Asia/Ho_Chi_Minh",
+            "America/Argentina/Buenos_Aires",
+            "UTC",
+            "Etc/GMT+7",
+        ] {
             assert!(valid_timezone(ok), "{ok}");
         }
         for bad in ["", "../x", "Asia/", "a/b/c/d", "Asia/Bang kok"] {
@@ -476,22 +536,40 @@ mod tests {
     #[test]
     fn weather_is_off_by_default_and_needs_a_key_unless_declared_noncommercial() {
         let on = |k: &str| (k == "KAORI_WEATHER").then(|| "open-meteo".to_string());
-        assert!(matches!(from_config(Env::Production, |_| None, None), Ok(None)), "mặc định tắt");
-        assert!(from_config(Env::Local, on, None).is_err(), "điều khoản theo mục đích, không theo môi trường");
+        assert!(
+            matches!(from_config(Env::Production, |_| None, None), Ok(None)),
+            "mặc định tắt"
+        );
+        assert!(
+            from_config(Env::Local, on, None).is_err(),
+            "điều khoản theo mục đích, không theo môi trường"
+        );
         let free = |k: &str| match k {
             "KAORI_WEATHER" => Some("open-meteo".to_string()),
             "KAORI_WEATHER_NONCOMMERCIAL" => Some("true".to_string()),
             _ => None,
         };
-        assert!(matches!(from_config(Env::Local, free, None), Ok(Some(_))), "khai rõ phi thương mại");
-        assert!(from_config(Env::Production, free, None).is_err(), "production không nhận cờ phi thương mại");
-        assert!(matches!(from_config(Env::Production, on, Some(Secret::new("k"))), Ok(Some(_))));
+        assert!(
+            matches!(from_config(Env::Local, free, None), Ok(Some(_))),
+            "khai rõ phi thương mại"
+        );
+        assert!(
+            from_config(Env::Production, free, None).is_err(),
+            "production không nhận cờ phi thương mại"
+        );
+        assert!(matches!(
+            from_config(Env::Production, on, Some(Secret::new("k"))),
+            Ok(Some(_))
+        ));
         let plain = |k: &str| match k {
             "KAORI_WEATHER" => Some("open-meteo".to_string()),
             "KAORI_OPEN_METEO_ARCHIVE_URL" => Some("http://evil.example/x".to_string()),
             _ => None,
         };
-        assert!(from_config(Env::Production, plain, Some(Secret::new("k"))).is_err(), "chỉ https ngoài máy lập trình");
+        assert!(
+            from_config(Env::Production, plain, Some(Secret::new("k"))).is_err(),
+            "chỉ https ngoài máy lập trình"
+        );
         let typo = |k: &str| (k == "KAORI_WEATHER").then(|| "on".to_string());
         assert!(from_config(Env::Local, typo, None).is_err());
     }

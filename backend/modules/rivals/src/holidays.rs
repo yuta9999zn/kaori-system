@@ -237,7 +237,10 @@ mod tests {
         // 2032: Kính lão 20/9 (Thứ Hai thứ ba), thu phân 22/9 → 21/9 là ngày nghỉ quốc dân.
         let y = japan(2032).unwrap_or_default();
         let on = |m: u32, dd: u32| y.iter().find(|h| Some(h.start) == d(2032, m, dd)).map(|h| h.name);
-        assert_eq!((on(9, 20), on(9, 21), on(9, 22)), (Some(RESPECT_AGED), Some(CITIZENS), Some(AUTUMNAL)));
+        assert_eq!(
+            (on(9, 20), on(9, 21), on(9, 22)),
+            (Some(RESPECT_AGED), Some(CITIZENS), Some(AUTUMNAL))
+        );
     }
 
     #[test]
@@ -270,7 +273,9 @@ mod tests {
         );
         assert_eq!(
             days(2021),
-            list("01-01 01-11 02-11 02-23 03-20 04-29 05-03 05-04 05-05 07-22 07-23 08-08 08-09 09-20 09-23 11-03 11-23")
+            list(
+                "01-01 01-11 02-11 02-23 03-20 04-29 05-03 05-04 05-05 07-22 07-23 08-08 08-09 09-20 09-23 11-03 11-23"
+            )
         );
     }
 
@@ -294,6 +299,9 @@ mod tests {
     fn the_new_year_break_runs_into_the_next_year() {
         let b = japanese_breaks(2026).unwrap_or_default();
         assert_eq!(b.len(), 2);
-        assert_eq!((b[1].start, b[1].end), (d(2026, 12, 29).unwrap_or_default(), d(2027, 1, 3).unwrap_or_default()));
+        assert_eq!(
+            (b[1].start, b[1].end),
+            (d(2026, 12, 29).unwrap_or_default(), d(2027, 1, 3).unwrap_or_default())
+        );
     }
 }

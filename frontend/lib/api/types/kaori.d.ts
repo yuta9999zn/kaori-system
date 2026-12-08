@@ -1262,7 +1262,7 @@ export interface components {
                 from: string;
                 /** @description Số ngày nguồn có nhưng giữ nguyên vì đã sửa tay. */
                 kept_manual: number;
-                /** @description Số ngày còn tạm (gần đây hoặc dự báo): bấm làm mới lại sau để lấy số chính thức. */
+                /** @description Số ngày còn tạm (vài ngày gần đây, nguồn còn hiệu chỉnh): làm mới lại sau để lấy số chính thức. */
                 provisional: number;
                 /** @description Số ngày đã ghi từ nguồn. */
                 stored: number;
@@ -2251,7 +2251,7 @@ export interface components {
             from: string;
             /**
              * Format: date
-             * @description Tới tối đa 16 ngày sau hôm nay; khoảng tối đa 366 ngày.
+             * @description Tới hôm nay (chỉ số liệu đã xảy ra); khoảng tối đa 366 ngày.
              */
             to: string;
         };
@@ -2260,7 +2260,7 @@ export interface components {
             from: string;
             /** @description Số ngày nguồn có nhưng giữ nguyên vì đã sửa tay. */
             kept_manual: number;
-            /** @description Số ngày còn tạm (gần đây hoặc dự báo): bấm làm mới lại sau để lấy số chính thức. */
+            /** @description Số ngày còn tạm (vài ngày gần đây, nguồn còn hiệu chỉnh): làm mới lại sau để lấy số chính thức. */
             provisional: number;
             /** @description Số ngày đã ghi từ nguồn. */
             stored: number;

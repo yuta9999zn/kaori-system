@@ -170,7 +170,12 @@ pub struct ShopPatch<'a> {
     pub archived: Option<bool>,
 }
 
-pub async fn update_shop(c: &mut PgConnection, ent: Uuid, id: Uuid, p: &ShopPatch<'_>) -> Result<Option<Shop>, Problem> {
+pub async fn update_shop(
+    c: &mut PgConnection,
+    ent: Uuid,
+    id: Uuid,
+    p: &ShopPatch<'_>,
+) -> Result<Option<Shop>, Problem> {
     sqlx::query_as(&format!(
         "UPDATE rivals_shops SET \
              name = coalesce($3, name), \
@@ -257,7 +262,12 @@ pub async fn delete_daily(c: &mut PgConnection, ent: Uuid, shop: Uuid, day: Naiv
 }
 
 /// Số liệu trong `from..=to`. Số khách chỉ đọc khi quán còn là quán mình.
-pub async fn daily_between(c: &mut PgConnection, ent: Uuid, from: NaiveDate, to: NaiveDate) -> Result<Vec<DailyRow>, Problem> {
+pub async fn daily_between(
+    c: &mut PgConnection,
+    ent: Uuid,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> Result<Vec<DailyRow>, Problem> {
     sqlx::query_as(
         "SELECT d.shop_id, d.day, d.bags, CASE WHEN s.is_own THEN d.customers END AS customers, d.note, d.updated_at \
            FROM rivals_daily d JOIN rivals_shops s ON s.enterprise_id = d.enterprise_id AND s.id = d.shop_id \
@@ -375,7 +385,12 @@ pub async fn lock_factor_count(c: &mut PgConnection, ent: Uuid) -> Result<i64, P
 }
 
 /// Yếu tố giao với `from..=to`.
-pub async fn factors_between(c: &mut PgConnection, ent: Uuid, from: NaiveDate, to: NaiveDate) -> Result<Vec<Factor>, Problem> {
+pub async fn factors_between(
+    c: &mut PgConnection,
+    ent: Uuid,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> Result<Vec<Factor>, Problem> {
     sqlx::query_as(&format!(
         "SELECT {FACTOR_COLUMNS} FROM rivals_factors \
           WHERE enterprise_id = $1 AND NOT dismissed AND start_day <= $3 AND end_day >= $2 \
@@ -431,7 +446,12 @@ pub async fn get_factor(c: &mut PgConnection, ent: Uuid, id: Uuid) -> Result<Opt
 
 /// Thay toàn bộ nội dung một yếu tố; dòng do hệ thống sinh thành `manual` khi bị
 /// sửa và giữ `rule_key` (sinh lại không tạo dòng trùng).
-pub async fn replace_factor(c: &mut PgConnection, ent: Uuid, id: Uuid, f: &FactorInput<'_>) -> Result<Option<Factor>, Problem> {
+pub async fn replace_factor(
+    c: &mut PgConnection,
+    ent: Uuid,
+    id: Uuid,
+    f: &FactorInput<'_>,
+) -> Result<Option<Factor>, Problem> {
     sqlx::query_as(&format!(
         "UPDATE rivals_factors SET kind = $3, name = $4, start_day = $5, end_day = $6, shop_id = $7, note = $8, \
                 origin = 'manual' \
@@ -528,7 +548,12 @@ pub struct WeatherRow {
 const WEATHER_COLUMNS: &str = "day, temp_max::float8 AS temp_max, temp_min::float8 AS temp_min, \
      precip_mm::float8 AS precip_mm, weather_code, origin, provisional";
 
-pub async fn weather_between(c: &mut PgConnection, ent: Uuid, from: NaiveDate, to: NaiveDate) -> Result<Vec<WeatherRow>, Problem> {
+pub async fn weather_between(
+    c: &mut PgConnection,
+    ent: Uuid,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> Result<Vec<WeatherRow>, Problem> {
     sqlx::query_as(&format!(
         "SELECT {WEATHER_COLUMNS} FROM rivals_weather WHERE enterprise_id = $1 AND day BETWEEN $2 AND $3 ORDER BY day"
     ))
@@ -606,12 +631,14 @@ pub async fn delete_weather(c: &mut PgConnection, ent: Uuid, day: NaiveDate) -> 
 
 /// Đổi vị trí: số liệu lấy từ nguồn của vị trí cũ không còn đúng; dòng sửa tay giữ lại.
 pub async fn forget_fetched_weather(c: &mut PgConnection, ent: Uuid) -> Result<u64, Problem> {
-    Ok(sqlx::query("DELETE FROM rivals_weather WHERE enterprise_id = $1 AND origin = 'open_meteo'")
-        .bind(ent)
-        .execute(c)
-        .await
-        .map_err(map_error)?
-        .rows_affected())
+    Ok(
+        sqlx::query("DELETE FROM rivals_weather WHERE enterprise_id = $1 AND origin = 'open_meteo'")
+            .bind(ent)
+            .execute(c)
+            .await
+            .map_err(map_error)?
+            .rows_affected(),
+    )
 }
 
 // ---------------------------------------------------------------- Cài đặt

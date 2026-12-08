@@ -17,6 +17,7 @@ kaori-auth = { path = "../kaori-auth" }
 kaori-core = { path = "../kaori-core" }
 kaori-db = { path = "../kaori-db" }
 kaori-http = { path = "../kaori-http" }
+kaori-infra = { path = "../kaori-infra" }
 regex.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
@@ -28,7 +29,6 @@ tokio = { workspace = true, optional = true }
 tower = { workspace = true, optional = true }
 
 [dev-dependencies]
-kaori-infra = { path = "../kaori-infra" }
 serde.workspace = true
 tokio.workspace = true
 

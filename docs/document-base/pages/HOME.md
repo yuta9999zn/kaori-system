@@ -110,7 +110,7 @@ Các số ở bảng trên và ở [MIG](MIG.md), [API](API.md), [KNOB](KNOB.md)
 | [DEPLOY-AWS](DEPLOY-AWS.md) | Kiến trúc triển khai trên AWS: scale và doanh nghiệp nhiều pháp nhân | Kiến trúc | 0.3.0 | Đang duyệt |
 | [ERR-LOG](ERR-LOG.md) | Xử lý exception và ghi log | Kiến trúc | 0.18.0 | Đang duyệt |
 | [PLAN-B63](PLAN-B63.md) | Kế hoạch B6.3: API nhóm P0 của nền | Kế hoạch | 0.2.0 | Đang duyệt |
-| [PLAN-RIVALS](PLAN-RIVALS.md) | Kế hoạch module rivals: phân tích đối thủ qua số túi đá | Kế hoạch | 0.2.0 | Đang duyệt |
+| [PLAN-RIVALS](PLAN-RIVALS.md) | Kế hoạch module rivals: phân tích đối thủ qua số túi đá | Kế hoạch | 0.3.0 | Đang duyệt |
 | [INV](INV.md) | Bất biến hệ thống (K-1 tới K-26) | Kiến trúc | 0.1.0 | Đang duyệt |
 | [ADR](ADR.md) | Quyết định kiến trúc (ADR) (43 tài liệu con) | Kiến trúc | 0.1.0 | Đang duyệt |
 

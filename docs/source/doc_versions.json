@@ -3000,12 +3000,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
     "change": "CHG-0044"
+   },
+   {
+    "version": "0.3.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "PLAN-RIVALS: sửa số ca kiểm thử Postgres (21)",
+    "change": "CHG-0045"
    }
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "ac0a6639472cfdfee2fefb542bc8a240d9e72e82fbb9cce69f301cc11fff1534"
+  "hash": "6c24e22c095948d0c24f40e983578598b9c8d20b4381fa50d6751d7608f2ca55"
  },
  "POLICY-PRIVACY": {
   "history": [

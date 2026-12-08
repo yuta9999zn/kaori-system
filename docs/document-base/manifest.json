@@ -415,11 +415,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "status": "in_review",
    "path": "pages/PLAN-RIVALS.md",
    "source": "docs/source/pages/architecture/PLAN-RIVALS.md",
-   "hash": "ac0a6639472cfdfee2fefb542bc8a240d9e72e82fbb9cce69f301cc11fff1534"
+   "hash": "6c24e22c095948d0c24f40e983578598b9c8d20b4381fa50d6751d7608f2ca55"
   },
   {
    "code": "INV",

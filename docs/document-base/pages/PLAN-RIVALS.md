@@ -2,11 +2,11 @@
 code: PLAN-RIVALS
 title: "Kế hoạch module rivals: phân tích đối thủ qua số túi đá"
 doc_type: plan
-version: 0.2.0
+version: 0.3.0
 status: in_review
 updated: 2026-12-08
 source: docs/source/pages/architecture/PLAN-RIVALS.md
-hash: sha256:ac0a6639472cfdfee2fefb542bc8a240d9e72e82fbb9cce69f301cc11fff1534
+hash: sha256:6c24e22c095948d0c24f40e983578598b9c8d20b4381fa50d6751d7608f2ca55
 ---
 
 # Kế hoạch module rivals: phân tích đối thủ qua số túi đá
@@ -142,7 +142,7 @@ Lỗi theo trường dùng `VALIDATION.INVALID_FIELD` của nền, mã trường
 | Nhóm | Ca |
 |---|---|
 | Đơn vị (30) | Lịch lễ Nhật so với danh sách chính thức các năm 2018, 2019, 2020, 2021, 2024, 2025, 2026 (kể cả nghỉ bù, ngày nghỉ quốc dân 22/9/2026, 21/9/2032), khoá quy tắc không trùng 2016–2099; hiệu chỉnh (gộp, 12 mẫu gần nhất, tuần thiếu số khách bị bỏ, hệ số được chia ra, hai quán mình cùng tuần là hai mẫu, khoảng từ cửa sổ trượt); tuần ISO vắt qua năm mới; tỉ lệ đang dùng và lý do; mức thường theo ngày và theo tuần; nhãn thời tiết ngày và tuần; ảnh hưởng tách theo đơn vị; thị trường không gồm chính quán; ước tính và thị phần tuần chỉ tuần trọn; bảng và phân tích cho quán `daily` và `batch` |
-| Postgres (22) | Testkit N3 (bảng, route, mã nguồn); dịch vụ không khai bị từ chối khi ráp; hai khách và người có hai pháp nhân; vòng đời quán kèm nhật ký; giới hạn 100 quán đang theo dõi và 500 quán tổng; 30 yếu tố chồng một ngày; quyền của ba vai, người nhập đổi được cách nhận đá (có nhật ký); chống gửi trùng; dữ liệu sai (kể cả ngày ngoài khoảng, ký tự đổi chiều chữ, hệ số dưới 0,0001) và phân trang; hiệu chỉnh và ước tính đầu–cuối, hiệu chỉnh chỉ lấy 53 tuần tính tới ngày mới nhất; phân tích một ngày mưa, quán theo đợt không có kỳ theo ngày; sinh ngày lễ một lần, dòng đã xoá không hiện lại, sửa dòng sinh giữ khoá; thời tiết qua bộ nối `Fixed` (không lấy ngày tương lai theo giờ của vị trí, múi giờ phải có thật, giữ dòng nhập tay, khoảng nghỉ 30 giây, làm tròn toạ độ không phải đổi vị trí, đổi vị trí xoá số liệu cũ, giới hạn tìm địa điểm, nhật ký lần gửi đi); nguồn lỗi trả 503 có `Retry-After`; vị trí đổi giữa lúc lấy thời tiết (`RIVALS.LOCATION_CHANGED`, qua bộ nối dừng giữa chừng); lần ghi số liệu chờ dòng quán đang bị giữ; module chạy được khi nguồn thời tiết tắt; tệp xuất |
+| Postgres (21) | Testkit N3 (bảng, route, mã nguồn); dịch vụ không khai bị từ chối khi ráp; hai khách và người có hai pháp nhân; vòng đời quán kèm nhật ký; giới hạn 100 quán đang theo dõi và 500 quán tổng; 30 yếu tố chồng một ngày; quyền của ba vai, người nhập đổi được cách nhận đá (có nhật ký); chống gửi trùng; dữ liệu sai (kể cả ngày ngoài khoảng, ký tự đổi chiều chữ, hệ số dưới 0,0001) và phân trang; hiệu chỉnh và ước tính đầu–cuối, hiệu chỉnh chỉ lấy 53 tuần tính tới ngày mới nhất; phân tích một ngày mưa, quán theo đợt không có kỳ theo ngày; sinh ngày lễ một lần, dòng đã xoá không hiện lại, sửa dòng sinh giữ khoá; thời tiết qua bộ nối `Fixed` (không lấy ngày tương lai theo giờ của vị trí, múi giờ phải có thật, giữ dòng nhập tay, khoảng nghỉ 30 giây, làm tròn toạ độ không phải đổi vị trí, đổi vị trí xoá số liệu cũ, giới hạn tìm địa điểm, nhật ký lần gửi đi); nguồn lỗi trả 503 có `Retry-After`; vị trí đổi giữa lúc lấy thời tiết (`RIVALS.LOCATION_CHANGED`, qua bộ nối dừng giữa chừng); lần ghi số liệu chờ dòng quán đang bị giữ; module chạy được khi nguồn thời tiết tắt; tệp xuất |
 | Hợp đồng | Mọi phản hồi khớp đặc tả, kể cả tệp `.xlsx` (khai chuỗi nhị phân) |
 | Tệp xuất | Đọc lại tệp sinh ra: bốn trang, không ô nào là công thức, tên quán bắt đầu bằng `=` vẫn là chữ, tên tệp, nhật ký |
 | Thời tiết | Hợp đồng `WeatherSource` chạy cho `Fixed` và cho Open-Meteo trỏ tới máy chủ HTTP giả tại chỗ (chia lưu trữ/dự báo, khoá đi theo, 429 không thử lại, 5xx thử lại một lần, 4xx là lỗi hệ thống); đọc JSON từ mẫu ghi sẵn (cột `null`, ngày rỗng bị bỏ); cấu hình có kiểu (mặc định tắt, cần khoá, cờ phi thương mại, production, chỉ `https`); không gọi mạng thật trong CI |

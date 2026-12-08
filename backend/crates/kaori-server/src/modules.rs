@@ -10,8 +10,35 @@ use kaori_module::{Module, Registry};
 fn all() -> Vec<Box<dyn Module>> {
     vec![
         // new-module: thêm module ở đây
+        Box::new(kaori_mod_rivals::Rivals),
         Box::new(kaori_mod_sample::Sample),
     ]
+}
+
+/// Dịch vụ của module dựng từ cấu hình lúc khởi động (cổng trong `kaori-infra`).
+/// Bí mật đọc ở đây; module chỉ nhận bộ nối đã dựng, không nhận kho bí mật.
+pub async fn services(
+    env: kaori_core::config::Env,
+    get: impl Fn(&str) -> Option<String>,
+    secrets: &dyn kaori_infra::SecretStore,
+) -> Result<kaori_module::Services, Problem> {
+    let mut b = kaori_module::Services::builder();
+    // Nguồn thời tiết của `rivals` (PLAN-RIVALS D29). Khoá là tuỳ chọn ở kho bí mật;
+    // `from_config` quyết định thiếu khoá có được không.
+    let enabled = get("KAORI_WEATHER").is_some_and(|v| v != "off");
+    let key = if enabled {
+        secrets.get("weather/open_meteo_api_key").await.ok()
+    } else {
+        None
+    };
+    if let Some(w) = kaori_infra::weather::from_config(env, get, key)? {
+        b = b.insert("rivals", w)?;
+    }
+    let services = b.build();
+    registry()
+        .map_err(|p| Problem::internal_msg(p.source_chain().unwrap_or_default()))?
+        .check_services(&services)?;
+    Ok(services)
 }
 
 /// Số hiệu migration của các module đã gỡ có chủ ý (đã chạy ở cơ sở dữ liệu

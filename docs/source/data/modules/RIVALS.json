@@ -1,0 +1,52 @@
+{
+  "code": "RIVALS",
+  "name": "Phân tích đối thủ",
+  "name_en": "",
+  "description": "Module `rivals` sinh từ module mẫu. Viết mô tả nghiệp vụ ở đây.",
+  "purpose": "",
+  "scope_in": [],
+  "scope_out": [],
+  "actors": [
+    {
+      "role": "MANAGER, OPERATOR",
+      "can": "Tạo, sửa, xoá shops (`rivals.write`)"
+    },
+    {
+      "role": "ANALYST, VIEWER",
+      "can": "Xem shops (`rivals.read`)"
+    }
+  ],
+  "process": [],
+  "requirements": [
+    {
+      "code": "FR-RIVALS-001",
+      "title": "Danh sách và chi tiết shops",
+      "description": "Hệ thống phải trả danh sách shops của pháp nhân đang làm việc, mới nhất trước, phân trang theo con trỏ, qua GET /api/v1/rivals/shops và GET /api/v1/rivals/shops/{id}.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "backend/modules/rivals/src/routes.rs"
+    },
+    {
+      "code": "FR-RIVALS-002",
+      "title": "Tạo, sửa, xoá shop",
+      "description": "Hệ thống phải cho MANAGER, OPERATOR tạo, sửa, xoá shop; mỗi thao tác ghi nhật ký kiểm toán trong cùng giao dịch và chống gửi trùng.",
+      "priority": "Must",
+      "status": "Đã có",
+      "source": "backend/modules/rivals/src/routes.rs"
+    }
+  ],
+  "rules": [
+    {
+      "code": "RULE-RIVALS-01",
+      "rule": "Người dùng chỉ thấy và sửa shops của pháp nhân đang làm việc; shop của khách khác trả 404.",
+      "source": "backend/modules/rivals/src/repo.rs"
+    }
+  ],
+  "use_cases": [],
+  "screens": [],
+  "api_tags": [],
+  "tables": [],
+  "open_questions": [
+    "Phần nghiệp vụ của module chưa viết: thay danh sách mục mẫu bằng dữ liệu thật."
+  ]
+}

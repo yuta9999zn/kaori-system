@@ -29,7 +29,9 @@
 #[cfg(feature = "testkit")]
 pub mod testkit;
 
-use std::collections::HashSet;
+use std::any::{Any, TypeId};
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use axum::extract::FromRef;
 use axum::Router;
@@ -48,10 +50,16 @@ pub const MAX_BODY: usize = 256 * 1024;
 ///   tenant trong `kaori-db` (giao dịch quản trị, `PgQueue`) đều trả lỗi.
 /// - Chỉ có bộ kiểm token (`AuthVerifier`), không có `AuthService` (dịch vụ
 ///   này cầm quyền quản trị để đọc phiên, đổi pháp nhân).
+/// - Dịch vụ đã cấu hình lúc khởi động ([`Services`]), **theo từng module**:
+///   sổ đăng ký trao cho route của module nào chỉ dịch vụ của module đó, và
+///   chỉ kiểu mà module đã khai ([`Module::service_types`]).
 #[derive(Clone)]
 pub struct ModuleState {
     db: Db,
     verifier: AuthVerifier,
+    services: Services,
+    /// Module đang phục vụ; `None` ở route của nền dùng chung state này.
+    module: Option<&'static str>,
 }
 
 impl ModuleState {
@@ -59,12 +67,89 @@ impl ModuleState {
         ModuleState {
             db: db.tenant_only(),
             verifier,
+            services: Services::default(),
+            module: None,
         }
+    }
+
+    /// Gắn các dịch vụ `kaori-server` dựng từ cấu hình lúc khởi động.
+    pub fn with_services(mut self, services: Services) -> Self {
+        self.services = services;
+        self
+    }
+
+    fn scoped(mut self, module: &'static str) -> Self {
+        self.module = Some(module);
+        self
     }
 
     /// Kho kết nối chỉ mở được `TenantTx` (`db().tenant(auth.tenant())`).
     pub fn db(&self) -> &Db {
         &self.db
+    }
+
+    /// Dịch vụ kiểu `T` của module đang phục vụ; `None` khi tính năng dùng nó đang tắt.
+    pub fn service<T: Any + Clone + Send + Sync>(&self) -> Option<T> {
+        self.services.get::<T>(self.module?)
+    }
+}
+
+/// Dịch vụ của module, theo (tên module, kiểu): thường là `Arc<dyn Cổng>` của
+/// một cổng trong `kaori-infra`, ví dụ nguồn thời tiết. Dựng một lần lúc khởi
+/// động bằng [`Services::builder`], kiểm bằng [`Registry::check_services`];
+/// sau đó chỉ đọc.
+#[derive(Clone, Default)]
+pub struct Services(Arc<ServiceMap>);
+
+/// (tên module, kiểu) → dịch vụ.
+type ServiceMap = HashMap<(&'static str, TypeId), Arc<dyn Any + Send + Sync>>;
+
+impl Services {
+    pub fn builder() -> ServicesBuilder {
+        ServicesBuilder(HashMap::new())
+    }
+
+    fn get<T: Any + Clone + Send + Sync>(&self, module: &str) -> Option<T> {
+        self.0
+            .iter()
+            .find(|((m, t), _)| *m == module && *t == TypeId::of::<T>())
+            .and_then(|(_, v)| v.downcast_ref::<T>())
+            .cloned()
+    }
+}
+
+/// Bộ dựng [`Services`].
+pub struct ServicesBuilder(ServiceMap);
+
+impl ServicesBuilder {
+    /// Thêm dịch vụ cho `module`. Từ chối kiểu cầm quyền của nền (`Db` đầy đủ,
+    /// `AdminGrant`, `AuthService`) và đăng ký trùng (lỗi lắp ráp, không ghi đè
+    /// lặng lẽ). Kiểu phải nằm trong [`Module::service_types`] của module, kiểm ở
+    /// [`Registry::check_services`].
+    pub fn insert<T: Any + Clone + Send + Sync>(mut self, module: &'static str, value: T) -> Result<Self, Problem> {
+        let id = TypeId::of::<T>();
+        let forbidden = [
+            TypeId::of::<Db>(),
+            TypeId::of::<kaori_db::AdminGrant>(),
+            TypeId::of::<kaori_auth::AuthService>(),
+        ];
+        if forbidden.contains(&id) {
+            return Err(Problem::internal_msg(format!(
+                "dịch vụ `{}` của module `{module}` cầm quyền của nền",
+                std::any::type_name::<T>()
+            )));
+        }
+        if self.0.insert((module, id), Arc::new(value)).is_some() {
+            return Err(Problem::internal_msg(format!(
+                "dịch vụ `{}` của module `{module}` đăng ký hai lần",
+                std::any::type_name::<T>()
+            )));
+        }
+        Ok(self)
+    }
+
+    pub fn build(self) -> Services {
+        Services(Arc::new(self.0))
     }
 }
 
@@ -123,6 +208,12 @@ pub trait Module: Send + Sync + 'static {
     /// ghi nhật ký bị từ chối (B6-SEC-22): không đưa dữ liệu cá nhân vào nhật ký.
     fn audit_detail_keys(&self) -> &'static [&'static str] {
         &[]
+    }
+    /// Kiểu dịch vụ module nhận qua [`ModuleState::service`] (ví dụ
+    /// `TypeId::of::<kaori_infra::weather::Weather>()`). Dịch vụ không khai thì
+    /// [`Registry::check_services`] từ chối lúc khởi động.
+    fn service_types(&self) -> Vec<TypeId> {
+        Vec::new()
     }
 }
 
@@ -256,8 +347,10 @@ impl Registry {
                     }
                 }
             }
-            // Lược đồ: tiền tố `<Tên>` (hoặc phong bì của lược đồ đó), không trùng module khác.
-            // `OpenApi::merge` giữ lược đồ có trước và lặng lẽ bỏ lược đồ trùng tên đến sau.
+            // Lược đồ: tiền tố `<Tên>` (hoặc phong bì của lược đồ đó: `Envelope_`,
+            // `Envelope_Vec_` cho danh sách không phân trang, `Paged_`), không trùng
+            // module khác. `OpenApi::merge` giữ lược đồ có trước và lặng lẽ bỏ lược
+            // đồ trùng tên đến sau.
             let prefix = pascal(name);
             let comps: Vec<String> = api
                 .components
@@ -266,7 +359,8 @@ impl Registry {
                 .unwrap_or_default();
             for s in comps {
                 let inner = s
-                    .strip_prefix("Envelope_")
+                    .strip_prefix("Envelope_Vec_")
+                    .or_else(|| s.strip_prefix("Envelope_"))
                     .or_else(|| s.strip_prefix("Paged_"))
                     .unwrap_or(&s);
                 if shared_schema(inner) {
@@ -321,10 +415,28 @@ impl Registry {
 
     /// Route của các module, đã gắn state, giới hạn thân request, lớp chống gửi
     /// trùng (K-13) và `Cache-Control: no-store`.
+    /// Mỗi dịch vụ phải thuộc một module đã đăng ký và có kiểu module đó đã
+    /// khai ([`Module::service_types`]). Sai là lỗi lắp ráp: tiến trình không khởi động.
+    pub fn check_services(&self, services: &Services) -> Result<(), Problem> {
+        for (module, ty) in services.0.keys() {
+            let declared = self
+                .modules
+                .iter()
+                .find(|m| m.name() == *module)
+                .is_some_and(|m| m.service_types().contains(ty));
+            if !declared {
+                return Err(Problem::internal_msg(format!(
+                    "module `{module}` không khai dịch vụ được trao (Module::service_types)"
+                )));
+            }
+        }
+        Ok(())
+    }
+
     pub fn router(&self, state: ModuleState, idem: Idempotency) -> Router {
         let mut router = Router::new();
         for m in &self.modules {
-            router = router.merge(m.api().into_router().with_state(state.clone()));
+            router = router.merge(m.api().into_router().with_state(state.clone().scoped(m.name())));
         }
         router
             .layer(axum::extract::DefaultBodyLimit::max(MAX_BODY))
@@ -349,4 +461,37 @@ fn operations(item: &utoipa::openapi::PathItem) -> impl Iterator<Item = &utoipa:
     ]
     .into_iter()
     .filter_map(|o| o.as_ref())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    trait Greeter: Send + Sync {
+        fn hello(&self) -> &'static str;
+    }
+    struct Vi;
+    impl Greeter for Vi {
+        fn hello(&self) -> &'static str {
+            "xin chào"
+        }
+    }
+
+    fn ok<T>(r: Result<T, Problem>) -> T {
+        r.unwrap_or_else(|p| panic!("{:?}", p.source_chain()))
+    }
+
+    #[test]
+    fn a_service_belongs_to_one_module_and_is_found_by_its_type() {
+        let s = ok(Services::builder().insert::<Arc<dyn Greeter>>("rivals", Arc::new(Vi))).build();
+        assert_eq!(s.get::<Arc<dyn Greeter>>("rivals").map(|g| g.hello()), Some("xin chào"));
+        assert!(s.get::<Arc<dyn Greeter>>("sample").is_none(), "module khác không lấy được");
+        assert!(s.get::<String>("rivals").is_none());
+    }
+
+    #[test]
+    fn registering_the_same_service_twice_is_an_assembly_error() {
+        let b = ok(Services::builder().insert("rivals", String::from("a")));
+        assert!(b.insert("rivals", String::from("b")).is_err());
+    }
 }

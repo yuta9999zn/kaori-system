@@ -1885,6 +1885,1183 @@
         ]
       }
     },
+    "/api/v1/rivals/analysis": {
+      "get": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Phân tích yếu tố ảnh hưởng (`rivals.read`; tối đa 366 ngày).",
+        "operationId": "rivals_analysis",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Ngày đầu (YYYY-MM-DD).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Ngày cuối, tính cả ngày này; tối đa 366 ngày.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "shop_id",
+            "in": "query",
+            "description": "Chỉ phân tích quán này; bỏ trống là mọi quán.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsAnalysis"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/board": {
+      "get": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Bảng số đá và khách ước tính theo ngày, theo tuần (`rivals.read`; tối đa 93 ngày).",
+        "operationId": "rivals_board",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Ngày đầu (YYYY-MM-DD).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Ngày cuối, tính cả ngày này.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsBoard"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/days/{day}": {
+      "post": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Ghi số liệu một ngày (`rivals.write`).",
+        "operationId": "rivals_save_day",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "description": "Ngày (YYYY-MM-DD)",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RivalsDayInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Đã ghi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsDay"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/days/{day}/shops/{shop_id}": {
+      "delete": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Xoá số liệu của một quán một ngày (`rivals.write`): ngày đó thành \"không biết\".",
+        "operationId": "rivals_delete_entry",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "description": "Ngày (YYYY-MM-DD)",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "shop_id",
+            "in": "path",
+            "description": "Mã quán",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xoá"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/export": {
+      "get": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Xuất bảng và phân tích ra tệp Excel (`rivals.read`; tối đa 93 ngày). Lượt\nxuất được ghi nhật ký kiểm toán (dữ liệu rời khỏi hệ thống).",
+        "operationId": "rivals_export",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Ngày đầu (YYYY-MM-DD).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Ngày cuối, tính cả ngày này.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tệp Excel",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "$ref": "#/components/schemas/RivalsXlsx"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/factors": {
+      "get": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Yếu tố giao khoảng ngày (`rivals.read`; tối đa 366 ngày).",
+        "operationId": "rivals_list_factors",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Ngày đầu (YYYY-MM-DD).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Ngày cuối, tính cả ngày này.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Vec_RivalsFactor"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Thêm yếu tố: khuyến mãi, sự kiện, ngày lễ Việt Nam… (`rivals.write`).",
+        "operationId": "rivals_create_factor",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RivalsFactorInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsFactor"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/factors/generate": {
+      "post": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Sinh ngày lễ Nhật của năm và hai kỳ nghỉ bắt đầu trong năm (Obon, năm mới)\nthành yếu tố (`rivals.write`, RULE-RIVALS-09). Chạy lại không tạo trùng.",
+        "operationId": "rivals_generate_factors",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RivalsGenerateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsGenerated"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/factors/{id}": {
+      "put": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Thay nội dung một yếu tố (`rivals.write`). Dòng hệ thống sinh vẫn giữ khoá\nsinh: lần sinh lại không tạo dòng trùng.",
+        "operationId": "rivals_replace_factor",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã yếu tố",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RivalsFactorInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsFactor"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Xoá một yếu tố (`rivals.write`). Ngày lễ hệ thống sinh chỉ bị ẩn: lần sinh\nlại không tạo lại.",
+        "operationId": "rivals_delete_factor",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã yếu tố",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xoá"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/places": {
+      "get": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Tìm toạ độ theo tên thành phố (`rivals.manage`; cần nguồn thời tiết đang bật).",
+        "operationId": "rivals_search_places",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Tên thành phố, 2–100 ký tự (chỉ tên thành phố được gửi tới nguồn thời tiết).",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Vec_RivalsPlaceHit"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/settings": {
+      "get": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Cài đặt của pháp nhân và tỉ lệ đang dùng (`rivals.read`).",
+        "operationId": "rivals_get_settings",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Sửa cài đặt (`rivals.manage`).",
+        "operationId": "rivals_update_settings",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RivalsSettingsChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/shops": {
+      "get": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Danh sách quán, mới tạo trước (`rivals.read`).",
+        "operationId": "rivals_list_shops",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`meta.next_cursor` của trang trước; bỏ trống để lấy trang đầu.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Số dòng một trang, mặc định 50. Giá trị ngoài 1–500 được kẹp về giới hạn gần nhất.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "description": "`true`: chỉ quán đã lưu trữ. Mặc định `false`.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paged_RivalsShop"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Thêm quán (`rivals.write`; quán mình hoặc hệ số cần `rivals.manage`).",
+        "operationId": "rivals_create_shop",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RivalsNewShop"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsShop"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/shops/{id}": {
+      "get": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Một quán (`rivals.read`).",
+        "operationId": "rivals_get_shop",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã quán",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsShop"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Sửa, lưu trữ hay khôi phục một quán (`rivals.write`; `is_own`, `multiplier`\ncần `rivals.manage`). Không bỏ được cờ quán mình khi quán còn số khách thật.",
+        "operationId": "rivals_update_shop",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã quán",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RivalsShopChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsShop"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/weather/refresh": {
+      "post": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Lấy thời tiết từ nguồn cho một khoảng ngày (`rivals.manage`). Gọi nguồn khi\nkhông giữ giao dịch nào; ghi lại chỉ khi vị trí chưa đổi trong lúc chờ.\nMỗi pháp nhân tối đa một lần mỗi 30 giây.",
+        "operationId": "rivals_refresh_weather",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RivalsRefreshInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsRefreshed"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rivals/weather/{day}": {
+      "put": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Nhập tay thời tiết một ngày (`rivals.write`). Lần lấy từ nguồn sau không ghi đè.",
+        "operationId": "rivals_set_weather",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "description": "Ngày (YYYY-MM-DD)",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RivalsWeatherInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RivalsWeatherDay"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "rivals"
+        ],
+        "summary": "Xoá thời tiết một ngày (`rivals.write`), kể cả dòng nhập tay: lần làm mới\nsau lấy lại từ nguồn.",
+        "operationId": "rivals_delete_weather",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "description": "Ngày (YYYY-MM-DD)",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xoá"
+          },
+          "default": {
+            "description": "Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/sample/items": {
       "get": {
         "tags": [
@@ -3040,6 +4217,561 @@
           }
         }
       },
+      "Envelope_RivalsAnalysis": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Kết quả phân tích.",
+            "required": [
+              "from",
+              "to",
+              "ratio",
+              "shops",
+              "effects",
+              "notes",
+              "shares",
+              "observations",
+              "multi_tag_observations"
+            ],
+            "properties": {
+              "effects": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RivalsEffect"
+                },
+                "description": "Ảnh hưởng của từng nhãn (RULE-RIVALS-06), tách theo ngày và theo tuần."
+              },
+              "from": {
+                "type": "string",
+                "format": "date"
+              },
+              "multi_tag_observations": {
+                "type": "integer",
+                "description": "Số quan sát mang từ hai nhãn trở lên: ảnh hưởng của chúng tính cho từng nhãn.",
+                "minimum": 0
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RivalsNote"
+                },
+                "description": "Mọi kỳ của quán đang phân tích; khi phân tích mọi quán thì 50 kỳ lệch nhiều nhất."
+              },
+              "observations": {
+                "type": "integer",
+                "description": "Số quan sát có mức thường (đủ dữ liệu để phân tích).",
+                "minimum": 0
+              },
+              "ratio": {
+                "$ref": "#/components/schemas/RivalsEffectiveRatio"
+              },
+              "shares": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RivalsWeekShare"
+                }
+              },
+              "shop_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "Quán đang phân tích; rỗng là mọi quán."
+              },
+              "shops": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RivalsShop"
+                }
+              },
+              "to": {
+                "type": "string",
+                "format": "date"
+              },
+              "weather_source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_RivalsBoard": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Bảng số đá và khách ước tính.",
+            "required": [
+              "from",
+              "to",
+              "ratio",
+              "shops",
+              "days",
+              "weeks"
+            ],
+            "properties": {
+              "days": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RivalsBoardDay"
+                },
+                "description": "Mọi ngày trong khoảng, kể cả ngày chưa có số liệu."
+              },
+              "from": {
+                "type": "string",
+                "format": "date"
+              },
+              "ratio": {
+                "$ref": "#/components/schemas/RivalsEffectiveRatio"
+              },
+              "shops": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RivalsShop"
+                },
+                "description": "Quán hiện trên bảng: quán chưa lưu trữ, và quán đã lưu trữ có số liệu trong các tuần đang xem."
+              },
+              "to": {
+                "type": "string",
+                "format": "date"
+              },
+              "weather_source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Dòng ghi nguồn thời tiết khi có số liệu thời tiết từ nguồn."
+              },
+              "weeks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RivalsBoardWeek"
+                },
+                "description": "Mọi tuần chạm khoảng."
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_RivalsDay": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Các dòng đã ghi của một ngày.",
+            "required": [
+              "day",
+              "entries"
+            ],
+            "properties": {
+              "day": {
+                "type": "string",
+                "format": "date"
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RivalsEntry"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_RivalsFactor": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Một yếu tố có khoảng ngày.",
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "start_day",
+              "end_day",
+              "origin",
+              "updated_at"
+            ],
+            "properties": {
+              "end_day": {
+                "type": "string",
+                "format": "date"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "$ref": "#/components/schemas/RivalsFactorKind"
+              },
+              "name": {
+                "type": "string"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "origin": {
+                "type": "string",
+                "description": "`generated` (hệ thống sinh) hoặc `manual`."
+              },
+              "rule_key": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Khoá của dòng hệ thống sinh (ví dụ `jp:2026-05-06`): xoá dòng này chỉ ẩn nó,\nlần sinh lại không tạo lại."
+              },
+              "shop_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "Quán áp dụng; rỗng là mọi quán."
+              },
+              "start_day": {
+                "type": "string",
+                "format": "date"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_RivalsGenerated": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "year",
+              "added",
+              "existing"
+            ],
+            "properties": {
+              "added": {
+                "type": "integer",
+                "description": "Số dòng mới thêm.",
+                "minimum": 0
+              },
+              "existing": {
+                "type": "integer",
+                "description": "Số dòng đã có (kể cả đã sửa hay đã ẩn), không thêm lại.",
+                "minimum": 0
+              },
+              "year": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_RivalsRefreshed": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "from",
+              "to",
+              "stored",
+              "kept_manual",
+              "provisional"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date"
+              },
+              "kept_manual": {
+                "type": "integer",
+                "description": "Số ngày nguồn có nhưng giữ nguyên vì đã sửa tay.",
+                "minimum": 0
+              },
+              "provisional": {
+                "type": "integer",
+                "description": "Số ngày còn tạm (gần đây hoặc dự báo): bấm làm mới lại sau để lấy số chính thức.",
+                "minimum": 0
+              },
+              "stored": {
+                "type": "integer",
+                "description": "Số ngày đã ghi từ nguồn.",
+                "minimum": 0
+              },
+              "to": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_RivalsSettings": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Cài đặt và tỉ lệ đang dùng.",
+            "required": [
+              "ratio_mode",
+              "weather_enabled",
+              "calibration",
+              "effective"
+            ],
+            "properties": {
+              "calibration": {
+                "$ref": "#/components/schemas/RivalsCalibrated",
+                "description": "Kết quả hiệu chỉnh từ số khách thật của quán mình."
+              },
+              "effective": {
+                "$ref": "#/components/schemas/RivalsEffectiveRatio",
+                "description": "Tỉ lệ đang dùng, và lý do khi khác cách đã chọn."
+              },
+              "manual_ratio": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double",
+                "description": "Số khách trên một túi do người quản lý đặt."
+              },
+              "place": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RivalsPlace"
+                  }
+                ]
+              },
+              "ratio_mode": {
+                "$ref": "#/components/schemas/RivalsRatioMode"
+              },
+              "weather_enabled": {
+                "type": "boolean",
+                "description": "Nguồn thời tiết tự động đang bật trên máy chủ."
+              },
+              "weather_refreshed_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "weather_source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_RivalsShop": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Một quán được theo dõi.",
+            "required": [
+              "id",
+              "name",
+              "is_own",
+              "multiplier",
+              "delivery",
+              "archived",
+              "created_at",
+              "updated_at"
+            ],
+            "properties": {
+              "archived": {
+                "type": "boolean",
+                "description": "Đã lưu trữ: không nhận số liệu mới, vẫn hiện ở các ngày đã có số liệu."
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "delivery": {
+                "$ref": "#/components/schemas/RivalsDelivery",
+                "description": "Cách quán nhận đá: quyết định ước tính theo ngày hay theo tuần."
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "is_own": {
+                "type": "boolean",
+                "description": "Quán của chính doanh nghiệp: ghi được số khách thật, dùng để hiệu chỉnh tỉ lệ."
+              },
+              "multiplier": {
+                "type": "number",
+                "format": "double",
+                "description": "Hệ số riêng so với tỉ lệ chung."
+              },
+              "name": {
+                "type": "string"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_RivalsWeatherDay": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Thời tiết một ngày như đã lưu.",
+            "required": [
+              "day",
+              "origin",
+              "provisional"
+            ],
+            "properties": {
+              "day": {
+                "type": "string",
+                "format": "date"
+              },
+              "origin": {
+                "type": "string",
+                "description": "`open_meteo` hoặc `manual` (đã sửa tay)."
+              },
+              "precip_mm": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double",
+                "description": "mm."
+              },
+              "provisional": {
+                "type": "boolean",
+                "description": "Số liệu gần đây, sẽ được lấy lại."
+              },
+              "temp_max": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double",
+                "description": "°C."
+              },
+              "temp_min": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              },
+              "weather_code": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int32",
+                "description": "Mã thời tiết WMO."
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
       "Envelope_SampleItem": {
         "type": "object",
         "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
@@ -3263,6 +4995,139 @@
                   "type": "string"
                 },
                 "version": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_Vec_RivalsFactor": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Một yếu tố có khoảng ngày.",
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "start_day",
+                "end_day",
+                "origin",
+                "updated_at"
+              ],
+              "properties": {
+                "end_day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "$ref": "#/components/schemas/RivalsFactorKind"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "origin": {
+                  "type": "string",
+                  "description": "`generated` (hệ thống sinh) hoặc `manual`."
+                },
+                "rule_key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Khoá của dòng hệ thống sinh (ví dụ `jp:2026-05-06`): xoá dòng này chỉ ẩn nó,\nlần sinh lại không tạo lại."
+                },
+                "shop_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid",
+                  "description": "Quán áp dụng; rỗng là mọi quán."
+                },
+                "start_day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_Vec_RivalsPlaceHit": {
+        "type": "object",
+        "description": "Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Một kết quả tìm vị trí.",
+              "required": [
+                "name",
+                "latitude",
+                "longitude",
+                "timezone"
+              ],
+              "properties": {
+                "admin": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Tỉnh, vùng."
+                },
+                "country": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "latitude": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "longitude": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "timezone": {
                   "type": "string"
                 }
               }
@@ -4184,6 +6049,76 @@
           }
         }
       },
+      "Paged_RivalsShop": {
+        "type": "object",
+        "description": "Một trang danh sách: các dòng ở `data`, con trỏ trang sau ở `meta.next_cursor`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Một quán được theo dõi.",
+              "required": [
+                "id",
+                "name",
+                "is_own",
+                "multiplier",
+                "delivery",
+                "archived",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "archived": {
+                  "type": "boolean",
+                  "description": "Đã lưu trữ: không nhận số liệu mới, vẫn hiện ở các ngày đã có số liệu."
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "delivery": {
+                  "$ref": "#/components/schemas/RivalsDelivery",
+                  "description": "Cách quán nhận đá: quyết định ước tính theo ngày hay theo tuần."
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "is_own": {
+                  "type": "boolean",
+                  "description": "Quán của chính doanh nghiệp: ghi được số khách thật, dùng để hiệu chỉnh tỉ lệ."
+                },
+                "multiplier": {
+                  "type": "number",
+                  "format": "double",
+                  "description": "Hệ số riêng so với tỉ lệ chung."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
       "Paged_SampleItem": {
         "type": "object",
         "description": "Một trang danh sách: các dòng ở `data`, con trỏ trang sau ở `meta.next_cursor`.",
@@ -4590,6 +6525,1335 @@
         },
         "additionalProperties": false
       },
+      "RivalsAnalysis": {
+        "type": "object",
+        "description": "Kết quả phân tích.",
+        "required": [
+          "from",
+          "to",
+          "ratio",
+          "shops",
+          "effects",
+          "notes",
+          "shares",
+          "observations",
+          "multi_tag_observations"
+        ],
+        "properties": {
+          "effects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsEffect"
+            },
+            "description": "Ảnh hưởng của từng nhãn (RULE-RIVALS-06), tách theo ngày và theo tuần."
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "multi_tag_observations": {
+            "type": "integer",
+            "description": "Số quan sát mang từ hai nhãn trở lên: ảnh hưởng của chúng tính cho từng nhãn.",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsNote"
+            },
+            "description": "Mọi kỳ của quán đang phân tích; khi phân tích mọi quán thì 50 kỳ lệch nhiều nhất."
+          },
+          "observations": {
+            "type": "integer",
+            "description": "Số quan sát có mức thường (đủ dữ liệu để phân tích).",
+            "minimum": 0
+          },
+          "ratio": {
+            "$ref": "#/components/schemas/RivalsEffectiveRatio"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsWeekShare"
+            }
+          },
+          "shop_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Quán đang phân tích; rỗng là mọi quán."
+          },
+          "shops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsShop"
+            }
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "weather_source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RivalsBoard": {
+        "type": "object",
+        "description": "Bảng số đá và khách ước tính.",
+        "required": [
+          "from",
+          "to",
+          "ratio",
+          "shops",
+          "days",
+          "weeks"
+        ],
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsBoardDay"
+            },
+            "description": "Mọi ngày trong khoảng, kể cả ngày chưa có số liệu."
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "ratio": {
+            "$ref": "#/components/schemas/RivalsEffectiveRatio"
+          },
+          "shops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsShop"
+            },
+            "description": "Quán hiện trên bảng: quán chưa lưu trữ, và quán đã lưu trữ có số liệu trong các tuần đang xem."
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "weather_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Dòng ghi nguồn thời tiết khi có số liệu thời tiết từ nguồn."
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsBoardWeek"
+            },
+            "description": "Mọi tuần chạm khoảng."
+          }
+        }
+      },
+      "RivalsBoardDay": {
+        "type": "object",
+        "description": "Một dòng của bảng: một ngày.",
+        "required": [
+          "day",
+          "weekday",
+          "weather_tags",
+          "factors",
+          "cells"
+        ],
+        "properties": {
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsCell"
+            },
+            "description": "Chỉ các quán có số liệu ngày này."
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "factors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsFactorRef"
+            }
+          },
+          "weather": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RivalsWeatherDay"
+              }
+            ]
+          },
+          "weather_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Nhãn thời tiết theo RULE-RIVALS-05."
+          },
+          "weekday": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 = Thứ Hai … 7 = Chủ nhật.",
+            "minimum": 0
+          }
+        }
+      },
+      "RivalsBoardWeek": {
+        "type": "object",
+        "required": [
+          "week_start",
+          "cells"
+        ],
+        "properties": {
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsWeekCell"
+            }
+          },
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "description": "Thứ Hai đầu tuần ISO."
+          }
+        }
+      },
+      "RivalsCalibrated": {
+        "type": "object",
+        "description": "Kết quả hiệu chỉnh tỉ lệ khách trên túi (RULE-RIVALS-01).",
+        "required": [
+          "weeks"
+        ],
+        "properties": {
+          "from_week": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Tuần đầu và tuần cuối đã dùng."
+          },
+          "high": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "low": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Khoảng thấp–cao: tỉ lệ nhỏ nhất và lớn nhất của các cửa sổ 4 tuần; cần từ 5 tuần."
+          },
+          "ratio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Tổng khách / tổng (túi × hệ số); rỗng khi chưa đủ tuần."
+          },
+          "to_week": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "weeks": {
+            "type": "integer",
+            "description": "Số tuần trọn đã dùng (tối đa `CALIBRATION_WEEKS`), tính theo từng quán mình.",
+            "minimum": 0
+          }
+        }
+      },
+      "RivalsCell": {
+        "type": "object",
+        "description": "Một ô của bảng: một quán một ngày.",
+        "required": [
+          "shop_id",
+          "bags"
+        ],
+        "properties": {
+          "bags": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "customers": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Số khách thật (chỉ quán mình)."
+          },
+          "estimate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RivalsEstimate",
+                "description": "Chỉ quán nhận đá hằng ngày; rỗng khi chưa có tỉ lệ (xem `ratio.reason`)."
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shop_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "RivalsDay": {
+        "type": "object",
+        "description": "Các dòng đã ghi của một ngày.",
+        "required": [
+          "day",
+          "entries"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsEntry"
+            }
+          }
+        }
+      },
+      "RivalsDayInput": {
+        "type": "object",
+        "description": "Số liệu của một ngày, mỗi quán tối đa một dòng. Ghi đè số liệu đã có của quán đó ngày đó.",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsEntryInput"
+            },
+            "description": "1–100 dòng."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RivalsDelivery": {
+        "type": "string",
+        "description": "Cách quán nhận đá.",
+        "enum": [
+          "daily",
+          "batch"
+        ]
+      },
+      "RivalsEffect": {
+        "type": "object",
+        "description": "Ảnh hưởng của một nhãn (RULE-RIVALS-06).",
+        "required": [
+          "granularity",
+          "tag",
+          "samples",
+          "control_samples"
+        ],
+        "properties": {
+          "control_samples": {
+            "type": "integer",
+            "description": "Số quan sát không có nhãn nào (nhóm so sánh).",
+            "minimum": 0
+          },
+          "effect": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Chênh lệch trung vị độ lệch, ví dụ −0,18 là thấp hơn kỳ thường 18 điểm phần trăm.\nRỗng khi một trong hai nhóm dưới `EFFECT_MIN_SAMPLES` quan sát."
+          },
+          "granularity": {
+            "$ref": "#/components/schemas/RivalsGranularity",
+            "description": "Quan sát theo ngày (quán nhận đá hằng ngày) hay theo tuần (quán nhận theo đợt)."
+          },
+          "samples": {
+            "type": "integer",
+            "description": "Số quan sát có nhãn.",
+            "minimum": 0
+          },
+          "tag": {
+            "type": "string",
+            "description": "Nhãn: `rain`, `heavy_rain`, `hot`, `cold` hoặc một loại yếu tố."
+          }
+        }
+      },
+      "RivalsEffectiveRatio": {
+        "type": "object",
+        "description": "Tỉ lệ đang dùng (RULE-RIVALS-02).",
+        "properties": {
+          "high": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "low": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Khoảng thấp–cao, chỉ có khi dùng tỉ lệ hiệu chỉnh."
+          },
+          "ratio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Số khách trên một túi; rỗng khi không ước tính được."
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RivalsRatioReason"
+              }
+            ]
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RivalsRatioMode",
+                "description": "Nguồn của tỉ lệ đang dùng."
+              }
+            ]
+          }
+        }
+      },
+      "RivalsEntry": {
+        "type": "object",
+        "description": "Số liệu một quán một ngày.",
+        "required": [
+          "shop_id",
+          "day",
+          "bags",
+          "updated_at"
+        ],
+        "properties": {
+          "bags": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "customers": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Số khách thật; chỉ có ở quán mình."
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shop_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RivalsEntryInput": {
+        "type": "object",
+        "description": "Số liệu một quán trong ngày.",
+        "required": [
+          "shop_id",
+          "bags"
+        ],
+        "properties": {
+          "bags": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số túi đá nhận trong ngày, 0–100000. Ghi 0 khi biết quán không nhận đá hôm đó."
+          },
+          "customers": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Số khách thật, 0–100000; chỉ cho quán mình."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tối đa 2000 ký tự."
+          },
+          "shop_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RivalsEstimate": {
+        "type": "object",
+        "description": "Số khách ước tính (RULE-RIVALS-03).",
+        "required": [
+          "customers"
+        ],
+        "properties": {
+          "customers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "high": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "low": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "RivalsFactor": {
+        "type": "object",
+        "description": "Một yếu tố có khoảng ngày.",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "start_day",
+          "end_day",
+          "origin",
+          "updated_at"
+        ],
+        "properties": {
+          "end_day": {
+            "type": "string",
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RivalsFactorKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "description": "`generated` (hệ thống sinh) hoặc `manual`."
+          },
+          "rule_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Khoá của dòng hệ thống sinh (ví dụ `jp:2026-05-06`): xoá dòng này chỉ ẩn nó,\nlần sinh lại không tạo lại."
+          },
+          "shop_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Quán áp dụng; rỗng là mọi quán."
+          },
+          "start_day": {
+            "type": "string",
+            "format": "date"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RivalsFactorInput": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "start_day",
+          "end_day"
+        ],
+        "properties": {
+          "end_day": {
+            "type": "string",
+            "format": "date",
+            "description": "Không trước `start_day`; khoảng tối đa 366 ngày."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RivalsFactorKind"
+          },
+          "name": {
+            "type": "string",
+            "description": "1–200 ký tự."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shop_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Chỉ áp cho quán này; bỏ trống là mọi quán."
+          },
+          "start_day": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RivalsFactorKind": {
+        "type": "string",
+        "description": "Loại yếu tố.",
+        "enum": [
+          "jp_holiday",
+          "jp_break",
+          "vn_holiday",
+          "promotion",
+          "event",
+          "other"
+        ]
+      },
+      "RivalsFactorRef": {
+        "type": "object",
+        "description": "Yếu tố rút gọn gắn vào một ngày.",
+        "required": [
+          "id",
+          "kind",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RivalsFactorKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shop_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Quán áp dụng; rỗng là mọi quán."
+          }
+        }
+      },
+      "RivalsGenerateInput": {
+        "type": "object",
+        "required": [
+          "year"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32",
+            "description": "2016–2099."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RivalsGenerated": {
+        "type": "object",
+        "required": [
+          "year",
+          "added",
+          "existing"
+        ],
+        "properties": {
+          "added": {
+            "type": "integer",
+            "description": "Số dòng mới thêm.",
+            "minimum": 0
+          },
+          "existing": {
+            "type": "integer",
+            "description": "Số dòng đã có (kể cả đã sửa hay đã ẩn), không thêm lại.",
+            "minimum": 0
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RivalsGranularity": {
+        "type": "string",
+        "description": "Đơn vị của một quan sát.",
+        "enum": [
+          "day",
+          "week"
+        ]
+      },
+      "RivalsNewShop": {
+        "type": "object",
+        "description": "Quán mới. `is_own` và `multiplier` cần quyền `rivals.manage` (chúng điều\nkhiển phép hiệu chỉnh).",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "delivery": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RivalsDelivery",
+                "description": "Mặc định `batch` (an toàn khi chưa biết)."
+              }
+            ]
+          },
+          "is_own": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Mặc định `false`."
+          },
+          "multiplier": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Lớn hơn 0, tối đa 100; mặc định 1."
+          },
+          "name": {
+            "type": "string",
+            "description": "1–200 ký tự; không trùng tên quán khác (không phân biệt hoa thường)."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tối đa 2000 ký tự."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RivalsNote": {
+        "type": "object",
+        "description": "Giải thích một kỳ của một quán (RULE-RIVALS-07).",
+        "required": [
+          "granularity",
+          "period",
+          "shop_id",
+          "bags",
+          "baseline",
+          "deviation",
+          "tags"
+        ],
+        "properties": {
+          "bags": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số túi của kỳ (tổng tuần với quán nhận theo đợt)."
+          },
+          "baseline": {
+            "type": "number",
+            "format": "double",
+            "description": "Mức thường (RULE-RIVALS-04)."
+          },
+          "deviation": {
+            "type": "number",
+            "format": "double",
+            "description": "Độ lệch so với mức thường, ví dụ −0,25."
+          },
+          "granularity": {
+            "$ref": "#/components/schemas/RivalsGranularity"
+          },
+          "market": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Độ lệch chung của các quán khác cùng kỳ; rỗng khi dưới 2 quán khác có số liệu."
+          },
+          "period": {
+            "type": "string",
+            "format": "date",
+            "description": "Ngày, hoặc Thứ Hai đầu tuần."
+          },
+          "shop_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "specific": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Phần riêng của quán: `deviation − market`."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Nhãn thời tiết và loại yếu tố của kỳ."
+          }
+        }
+      },
+      "RivalsPlace": {
+        "type": "object",
+        "description": "Vị trí lấy thời tiết.",
+        "required": [
+          "name",
+          "latitude",
+          "longitude",
+          "timezone"
+        ],
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "description": "−90..90."
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "description": "−180..180."
+          },
+          "name": {
+            "type": "string",
+            "description": "Tên hiển thị, 1–200 ký tự."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "Múi giờ IANA, ví dụ `Asia/Ho_Chi_Minh`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RivalsPlaceHit": {
+        "type": "object",
+        "description": "Một kết quả tìm vị trí.",
+        "required": [
+          "name",
+          "latitude",
+          "longitude",
+          "timezone"
+        ],
+        "properties": {
+          "admin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tỉnh, vùng."
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "name": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        }
+      },
+      "RivalsRatioMode": {
+        "type": "string",
+        "description": "Cách tính tỉ lệ người quản lý chọn.",
+        "enum": [
+          "calibrated",
+          "manual"
+        ]
+      },
+      "RivalsRatioReason": {
+        "type": "string",
+        "description": "Lý do tỉ lệ đang dùng khác cách đã chọn, hoặc không có tỉ lệ.",
+        "enum": [
+          "calibration_insufficient",
+          "no_ratio"
+        ]
+      },
+      "RivalsRefreshInput": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "Từ 1940-01-01."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Tới tối đa 16 ngày sau hôm nay; khoảng tối đa 366 ngày."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RivalsRefreshed": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "stored",
+          "kept_manual",
+          "provisional"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "kept_manual": {
+            "type": "integer",
+            "description": "Số ngày nguồn có nhưng giữ nguyên vì đã sửa tay.",
+            "minimum": 0
+          },
+          "provisional": {
+            "type": "integer",
+            "description": "Số ngày còn tạm (gần đây hoặc dự báo): bấm làm mới lại sau để lấy số chính thức.",
+            "minimum": 0
+          },
+          "stored": {
+            "type": "integer",
+            "description": "Số ngày đã ghi từ nguồn.",
+            "minimum": 0
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "RivalsSettings": {
+        "type": "object",
+        "description": "Cài đặt và tỉ lệ đang dùng.",
+        "required": [
+          "ratio_mode",
+          "weather_enabled",
+          "calibration",
+          "effective"
+        ],
+        "properties": {
+          "calibration": {
+            "$ref": "#/components/schemas/RivalsCalibrated",
+            "description": "Kết quả hiệu chỉnh từ số khách thật của quán mình."
+          },
+          "effective": {
+            "$ref": "#/components/schemas/RivalsEffectiveRatio",
+            "description": "Tỉ lệ đang dùng, và lý do khi khác cách đã chọn."
+          },
+          "manual_ratio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Số khách trên một túi do người quản lý đặt."
+          },
+          "place": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RivalsPlace"
+              }
+            ]
+          },
+          "ratio_mode": {
+            "$ref": "#/components/schemas/RivalsRatioMode"
+          },
+          "weather_enabled": {
+            "type": "boolean",
+            "description": "Nguồn thời tiết tự động đang bật trên máy chủ."
+          },
+          "weather_refreshed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "weather_source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RivalsSettingsChange": {
+        "type": "object",
+        "description": "Thay đổi cài đặt: chỉ gửi trường cần đổi. `manual_ratio: null` xoá tỉ lệ tự\nđặt; `place: null` bỏ vị trí. Đổi vị trí xoá thời tiết đã lấy từ nguồn của\nvị trí cũ (dòng sửa tay giữ lại).",
+        "properties": {
+          "manual_ratio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Lớn hơn 0, tối đa 1000."
+          },
+          "place": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RivalsPlace"
+              }
+            ]
+          },
+          "ratio_mode": {
+            "$ref": "#/components/schemas/RivalsRatioMode"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RivalsShop": {
+        "type": "object",
+        "description": "Một quán được theo dõi.",
+        "required": [
+          "id",
+          "name",
+          "is_own",
+          "multiplier",
+          "delivery",
+          "archived",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "archived": {
+            "type": "boolean",
+            "description": "Đã lưu trữ: không nhận số liệu mới, vẫn hiện ở các ngày đã có số liệu."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/RivalsDelivery",
+            "description": "Cách quán nhận đá: quyết định ước tính theo ngày hay theo tuần."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_own": {
+            "type": "boolean",
+            "description": "Quán của chính doanh nghiệp: ghi được số khách thật, dùng để hiệu chỉnh tỉ lệ."
+          },
+          "multiplier": {
+            "type": "number",
+            "format": "double",
+            "description": "Hệ số riêng so với tỉ lệ chung."
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RivalsShopChange": {
+        "type": "object",
+        "description": "Thay đổi một quán: chỉ gửi trường cần đổi (ít nhất một); `note: null` để\nxoá ghi chú. `archived: true` lưu trữ quán (không xoá: số liệu cũ giữ nguyên).",
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/RivalsDelivery"
+          },
+          "is_own": {
+            "type": "boolean"
+          },
+          "multiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "RivalsShopShare": {
+        "type": "object",
+        "required": [
+          "shop_id",
+          "share"
+        ],
+        "properties": {
+          "share": {
+            "type": "number",
+            "format": "double"
+          },
+          "shop_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "RivalsWeatherDay": {
+        "type": "object",
+        "description": "Thời tiết một ngày như đã lưu.",
+        "required": [
+          "day",
+          "origin",
+          "provisional"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "origin": {
+            "type": "string",
+            "description": "`open_meteo` hoặc `manual` (đã sửa tay)."
+          },
+          "precip_mm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "mm."
+          },
+          "provisional": {
+            "type": "boolean",
+            "description": "Số liệu gần đây, sẽ được lấy lại."
+          },
+          "temp_max": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "°C."
+          },
+          "temp_min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "weather_code": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Mã thời tiết WMO."
+          }
+        }
+      },
+      "RivalsWeatherInput": {
+        "type": "object",
+        "description": "Thời tiết một ngày nhập tay; trường bỏ trống là không biết.",
+        "properties": {
+          "precip_mm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "mm, 0..2000."
+          },
+          "temp_max": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "°C, −60..70."
+          },
+          "temp_min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RivalsWeekCell": {
+        "type": "object",
+        "description": "Tổng một tuần ISO của một quán (cả tuần, kể cả ngày ngoài khoảng đang xem).",
+        "required": [
+          "shop_id",
+          "days",
+          "complete",
+          "bags"
+        ],
+        "properties": {
+          "bags": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "Đủ 7 ngày: tổng là tổng thật; chưa đủ thì tổng và ước tính thấp hơn thực tế."
+          },
+          "customers": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Tổng khách thật khi cả 7 ngày có số khách (chỉ quán mình)."
+          },
+          "days": {
+            "type": "integer",
+            "description": "Số ngày có số liệu.",
+            "minimum": 0
+          },
+          "estimate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RivalsEstimate"
+              }
+            ]
+          },
+          "share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Thị phần ước tính trong tuần (RULE-RIVALS-08), 0..1; chỉ tuần trọn."
+          },
+          "shop_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "RivalsWeekShare": {
+        "type": "object",
+        "required": [
+          "week_start",
+          "shares"
+        ],
+        "properties": {
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RivalsShopShare"
+            }
+          },
+          "week_start": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "RivalsXlsx": {
+        "type": "string",
+        "format": "binary",
+        "description": "Tệp Excel (OpenAPI: chuỗi nhị phân)."
+      },
       "Role": {
         "type": "string",
         "description": "Vai của người dùng doanh nghiệp tại một pháp nhân.",
@@ -4837,6 +8101,10 @@
     {
       "name": "org",
       "description": "Quản lý người dùng của doanh nghiệp"
+    },
+    {
+      "name": "rivals",
+      "description": "Phân tích đối thủ"
     },
     {
       "name": "sample",

@@ -64,7 +64,8 @@ async fn ready_follows_the_database_but_health_does_not() {
         db: Some(db.clone()),
         auth: None,
         admin: None,
-    };
+        module_services: Default::default(),
+};
 
     let (status, _, _) = get(state.clone(), "/ready").await;
     assert_eq!(status, StatusCode::OK, "cơ sở dữ liệu trả lời thì phải sẵn sàng");

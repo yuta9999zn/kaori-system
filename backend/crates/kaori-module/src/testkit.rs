@@ -147,6 +147,12 @@ pub struct TestEnv {
 
 impl TestEnv {
     pub async fn start(registry: &Registry) -> Self {
+        Self::start_with(registry, crate::Services::default()).await
+    }
+
+    /// Như [`TestEnv::start`], kèm dịch vụ cho module (ví dụ bộ nối trong bộ nhớ của một cổng).
+    pub async fn start_with(registry: &Registry, services: crate::Services) -> Self {
+        ok(registry.check_services(&services));
         let owner_url = env("KAORI_TEST_DATABASE_URL");
         let schema = format!("kaori_mod_test_{}", Uuid::now_v7().simple());
         let mut owner = ok(PgConnection::connect(&owner_url).await);
@@ -173,7 +179,7 @@ impl TestEnv {
         let mfa_box = ok(SecretBox::from_base64(&ok(SecretBox::generate_key_base64())));
         let auth = AuthService::new(db.clone(), grant.clone(), keys, mfa_box, AuthConfig::default());
 
-        let state = ModuleState::new(&db, auth.verifier());
+        let state = ModuleState::new(&db, auth.verifier()).with_services(services);
         let idem = Idempotency::new(db.clone(), grant.clone(), auth.verifier());
         let api = Router::new()
             .merge(kaori_auth::router(auth.clone()))
@@ -338,6 +344,25 @@ impl TestEnv {
             }
         }
         (status, v, headers)
+    }
+
+    /// Tải một tệp (phản hồi không phải JSON): trả mã trạng thái, header và
+    /// nguyên các byte. Mã trạng thái và Content-Type phải đúng đặc tả.
+    pub async fn download(&self, path: &str, token: Option<&str>) -> (StatusCode, HeaderMap, Vec<u8>) {
+        let mut req = Request::builder().method(Method::GET).uri(path);
+        if let Some(t) = token {
+            req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
+        }
+        let resp = ok(self.app.clone().oneshot(ok(req.body(Body::empty()))).await);
+        let status = resp.status();
+        let headers = resp.headers().clone();
+        let bytes = ok(resp.into_body().collect().await).to_bytes().to_vec();
+        let ct = headers.get(header::CONTENT_TYPE).and_then(|h| h.to_str().ok());
+        let body = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        if let Err(e) = self.contract.check_response("GET", path, status.as_u16(), ct, &body) {
+            panic!("phản hồi lệch đặc tả: {e}");
+        }
+        (status, headers, bytes)
     }
 
     /// Gọi API, không kiểm đặc tả (cho đường dẫn cố ý không có trong đặc tả).
@@ -562,7 +587,7 @@ impl TestEnv {
 }
 
 /// Mẫu cấm trong mã Rust của module (bỏ phần chú thích `//`).
-const FORBIDDEN_RUST: [(&str, &str); 9] = [
+const FORBIDDEN_RUST: [(&str, &str); 12] = [
     ("set_config", "tự đặt biến của phiên"),
     ("app.enterprise_scope", "tự đặt phạm vi pháp nhân"),
     ("app.workspace_id", "tự đặt workspace"),
@@ -575,6 +600,12 @@ const FORBIDDEN_RUST: [(&str, &str); 9] = [
     ("PgQueue", "hàng đợi xuyên tenant"),
     ("SET LOCAL", "tự đặt biến của phiên"),
     ("search_path", "đổi search_path"),
+    (
+        "SecretStore",
+        "kho bí mật (chứa cả chuỗi kết nối quản trị): module nhận bộ nối đã dựng qua `ModuleState::service`",
+    ),
+    ("Db::connect", "tự mở kết nối cơ sở dữ liệu"),
+    ("reqwest", "gọi mạng trực tiếp: dùng cổng trong `kaori-infra`"),
 ];
 
 /// Mẫu cấm trong migration SQL của module (so không phân biệt hoa thường, bỏ chú thích `--`).

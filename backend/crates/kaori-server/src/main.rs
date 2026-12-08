@@ -144,6 +144,17 @@ async fn main() -> ExitCode {
         _ => None,
     };
 
+    // Dịch vụ của module (cổng trong kaori-infra, ví dụ nguồn thời tiết của `rivals`).
+    // Cấu hình sai là lỗi khởi động, không phải chế độ hạ cấp.
+    let module_services =
+        match kaori_server::modules::services(cfg.env, |k| std::env::var(k).ok(), secrets.as_ref()).await {
+            Ok(s) => s,
+            Err(p) => {
+                tracing::error!(code = %p.code, cause = p.source_chain().unwrap_or_else(|| p.detail.clone()), "modules.services.invalid");
+                return ExitCode::FAILURE;
+            }
+        };
+
     let (stop_tx, stop_rx) = watch::channel(false);
     tracing::info!(role = ?cfg.role, queue = %cfg.adapters.queue, object_store = %cfg.adapters.object_store, "server.start");
 
@@ -176,6 +187,7 @@ async fn main() -> ExitCode {
                 db: db.clone(),
                 auth: auth.clone(),
                 admin,
+                module_services,
             },
         );
         // Địa chỉ kết nối trực tiếp: giới hạn tần suất dùng nó khi không có proxy tin cậy.

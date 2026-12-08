@@ -75,6 +75,16 @@ impl Contract {
             let declared: Vec<&String> = content.keys().collect();
             format!("{at}: Content-Type `{media}` không khớp đặc tả {declared:?}")
         })?;
+        if !media.ends_with("json") {
+            // Tệp (ví dụ `.xlsx`): đặc tả phải khai chuỗi nhị phân; nội dung tệp
+            // do kiểm thử của route đọc lại, không kiểm theo lược đồ JSON.
+            let s = self.resolve(&schema["schema"]).map_err(|e| format!("{at}: {e}"))?;
+            return if s["type"] == "string" && s["format"] == "binary" {
+                Ok(())
+            } else {
+                Err(format!("{at}: `{media}` không phải JSON, đặc tả phải khai string/binary"))
+            };
+        }
         self.check(&schema["schema"], body, "$", Mode::Closed)
             .map_err(|e| format!("{at}: {e}"))
     }
@@ -372,6 +382,11 @@ mod tests {
     #[derive(ToSchema)]
     struct Empty {}
 
+    /// Tệp tải về.
+    #[derive(ToSchema)]
+    #[schema(value_type = String, format = Binary)]
+    struct File(Vec<u8>);
+
     #[derive(IntoParams)]
     #[into_params(parameter_in = Query)]
     struct Find {
@@ -405,8 +420,16 @@ mod tests {
         responses((status = 200, description = "")))]
     async fn route_two() {}
 
+    #[utoipa::path(get, path = "/files/{x}", params(("x" = String, Path)), responses(
+        (status = 200, description = "", content_type = "application/pdf", body = File)))]
+    async fn file() {}
+
+    #[utoipa::path(get, path = "/texts/{x}", params(("x" = String, Path)), responses(
+        (status = 200, description = "", content_type = "text/csv", body = Thing)))]
+    async fn text() {}
+
     #[derive(OpenApi)]
-    #[openapi(paths(create, get_one, latest, source, route_one, route_two))]
+    #[openapi(paths(create, get_one, latest, source, route_one, route_two, file, text))]
     struct Api;
 
     fn contract() -> Contract {
@@ -425,6 +448,24 @@ mod tests {
 
     fn err_has(r: Result<(), String>, needle: &str) -> bool {
         r.is_err_and(|e| e.contains(needle))
+    }
+
+    #[test]
+    fn a_file_response_must_be_declared_binary() {
+        let c = contract();
+        let pdf = Some("application/pdf");
+        assert_eq!(c.check_response("GET", "/files/x", 200, pdf, &Value::Null), Ok(()));
+        assert!(err_has(
+            c.check_response("GET", "/files/x", 200, JSON, &Value::Null),
+            "Content-Type"
+        ));
+        assert!(
+            err_has(
+                c.check_response("GET", "/texts/x", 200, Some("text/csv"), &Value::Null),
+                "string/binary"
+            ),
+            "phản hồi không phải JSON mà đặc tả khai một đối tượng"
+        );
     }
 
     #[test]

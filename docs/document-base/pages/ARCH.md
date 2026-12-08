@@ -2,11 +2,11 @@
 code: ARCH
 title: "Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud"
 doc_type: architecture
-version: 0.9.0
+version: 0.10.0
 status: in_review
 updated: 2026-12-08
 source: docs/source/pages/architecture/ARCH.md
-hash: sha256:a87d5f69902335690bd5b20198bbe6bcd6bd41f3b6d54c855063707beb083a32
+hash: sha256:4ce6c1ae19865a496c1cf4789d9503a164b1ebaed6e05740345c7bb6a4f6d4f8
 ---
 
 # Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud
@@ -58,7 +58,7 @@ flowchart TB
 | `Mailer` | Gửi thư từ hàng đợi thư | SMTP | SES | Thư nằm trong bảng hàng đợi trước khi gửi |
 | `Telemetry` | Ghi sự kiện, số đo, dấu vết | JSON ra `stdout` | CloudWatch và bộ thu OpenTelemetry | Ứng dụng luôn ghi ra `stdout`; nền tảng chạy lo việc thu |
 
-Ngoài tám cổng của nền, module có thể cần cổng riêng tới một nguồn bên ngoài. Cổng như vậy cũng nằm ở `kaori-infra`, theo đúng ba quy tắc dưới đây, và được giao cho module theo [BASE](BASE.md) mục 10 (dịch vụ hạ tầng). Hiện có một: `WeatherSource` (thời tiết theo ngày ở một toạ độ, tìm toạ độ theo tên), bộ nối Open-Meteo và bộ nối trong bộ nhớ, dùng cho module `rivals` ([PLAN-RIVALS](PLAN-RIVALS.md) D29). Cổng gọi ra ngoài như vậy chỉ gửi dữ liệu không có thông tin của khách (ở đây: toạ độ, khoảng ngày, tên thành phố).
+Ngoài tám cổng của nền, module có thể cần cổng riêng tới một nguồn bên ngoài. Cổng như vậy cũng nằm ở `kaori-infra`, theo đúng ba quy tắc dưới đây, và được giao cho module theo [BASE](BASE.md) mục 10 (dịch vụ hạ tầng). Hiện có một: `WeatherSource` (thời tiết theo ngày ở một toạ độ, tìm toạ độ theo tên), bộ nối Open-Meteo và bộ nối trong bộ nhớ, dùng cho module `rivals` ([PLAN-RIVALS](PLAN-RIVALS.md) D29). Cổng gọi ra ngoài như vậy chỉ gửi dữ liệu không có thông tin của khách (ở đây: toạ độ, khoảng ngày, tên thành phố). Tên thành phố là chữ tự do người quản lý gõ và được gửi nguyên văn, nên màn hình nhắc chỉ nhập tên thành phố, và mỗi lần gửi có dòng nhật ký kiểm toán. Cổng loại này có bộ kiểm thử hợp đồng như tám cổng của nền; bộ nối HTTP được kiểm với máy chủ giả tại chỗ, không gọi mạng thật trong CI.
 
 Ba quy tắc cho mọi cổng:
 

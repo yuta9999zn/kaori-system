@@ -11,7 +11,8 @@ use axum::http::{header, Method, StatusCode};
 use calamine::{Data, Reader, Xlsx};
 use chrono::{Duration, NaiveDate, Utc};
 use kaori_auth::Role;
-use kaori_infra::weather::{DailyWeather, Fixed, PlaceHit, Weather};
+use kaori_core::Problem;
+use kaori_infra::weather::{DailyWeather, Fixed, Place, PlaceHit, Weather, WeatherSource};
 use kaori_module::testkit::TestEnv;
 use kaori_module::{Registry, Services};
 use serde_json::{json, Value};
@@ -77,17 +78,22 @@ fn n3_the_source_does_not_touch_session_variables_or_escape_rls() {
 
 #[test]
 fn a_service_the_module_did_not_declare_is_refused_at_assembly() {
-    let services = Services::builder()
-        .insert("rivals", String::from("không khai"))
-        .unwrap_or_else(|p| panic!("{p:?}"))
-        .build();
-    assert!(registry().check_services(&services).is_err());
-    let weather: Weather = Arc::new(Fixed::default());
-    let wrong_module = Services::builder()
-        .insert("sample", weather)
-        .unwrap_or_else(|p| panic!("{p:?}"))
-        .build();
-    assert!(registry().check_services(&wrong_module).is_err(), "module chưa đăng ký");
+    let build = |module: &'static str| {
+        let weather: Weather = Arc::new(Fixed::default());
+        Services::builder()
+            .insert(module, weather)
+            .unwrap_or_else(|p| panic!("{p:?}"))
+            .build()
+    };
+    assert!(registry().check_services(&build("rivals")).is_ok());
+    assert!(
+        registry().check_services(&build("sample")).is_err(),
+        "module không khai kiểu này"
+    );
+    assert!(
+        registry().check_services(&build("khong-co")).is_err(),
+        "module chưa đăng ký"
+    );
 }
 
 // ---------------------------------------------------------------- K-1
@@ -159,9 +165,9 @@ async fn k1_someone_with_two_enterprises_only_works_in_the_current_one() {
         assert_eq!(s, StatusCode::OK, "{v}");
     }
     let (_, v) = env.call(Method::GET, SETTINGS, Some(&at_child), None).await;
-    assert_eq!(v["calibration"]["weeks"], json!(4), "{v}");
+    assert_eq!(v["calibration"]["samples"], json!(4), "{v}");
     let (_, v) = env.call(Method::GET, SETTINGS, Some(&at_parent), None).await;
-    assert_eq!(v["calibration"]["weeks"], json!(0), "{v}");
+    assert_eq!(v["calibration"]["samples"], json!(0), "{v}");
     env.drop().await;
 }
 
@@ -347,7 +353,7 @@ async fn a_hundred_shops_is_the_limit_and_restoring_one_counts() {
         )
         .await;
     assert_eq!(s, StatusCode::OK);
-    new_shop(&env, &op, json!({ "name": "Thứ 101" })).await;
+    let extra = new_shop(&env, &op, json!({ "name": "Thứ 101" })).await;
     let (s, v) = env
         .call(
             Method::PATCH,
@@ -360,6 +366,96 @@ async fn a_hundred_shops_is_the_limit_and_restoring_one_counts() {
         (s, v["code"].clone()),
         (StatusCode::CONFLICT, json!("RIVALS.SHOP_LIMIT"))
     );
+
+    // Quán chỉ lưu trữ, không xoá (D36): tổng kể cả quán đã lưu trữ cũng có trần.
+    let mut tx = env
+        .db
+        .admin(&env.grant, "test.seed")
+        .await
+        .unwrap_or_else(|p| panic!("{p:?}"));
+    sqlx::query(
+        "INSERT INTO rivals_shops (id, enterprise_id, name, archived_at, created_by)          SELECT gen_random_uuid(), $1, 'Cũ ' || g, now(),                 (SELECT created_by FROM rivals_shops WHERE enterprise_id = $1 LIMIT 1)            FROM generate_series(1, 399) g",
+    )
+    .bind(env.ent_a)
+    .execute(tx.conn())
+    .await
+    .unwrap_or_else(|e| panic!("{e}"));
+    tx.commit().await.unwrap_or_else(|p| panic!("{p:?}"));
+    let (s, v) = env
+        .call(
+            Method::PATCH,
+            &format!("{SHOPS}/{extra}"),
+            Some(&op),
+            Some(json!({ "archived": true })),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (s, v) = env
+        .call(Method::POST, SHOPS, Some(&op), Some(json!({ "name": "Thứ 501" })))
+        .await;
+    assert_eq!(
+        (s, v["code"].clone()),
+        (StatusCode::CONFLICT, json!("RIVALS.SHOP_LIMIT")),
+        "99 quán đang theo dõi nhưng đã đủ 500 quán: {v}"
+    );
+    assert!(v["detail"].as_str().is_some_and(|d| d.contains("500")), "{v}");
+    env.drop().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn at_most_thirty_factors_overlap_on_one_day() {
+    let env = TestEnv::start(&registry()).await;
+    let op = env.user(env.ent_a, Role::Operator).await;
+    let factor = |name: String, start: &str, end: &str| json!({ "kind": "event", "name": name, "start_day": start, "end_day": end });
+    for i in 0..30 {
+        let (s, v) = env
+            .call(
+                Method::POST,
+                FACTORS,
+                Some(&op),
+                Some(factor(format!("Sự kiện {i}"), "2026-07-01", "2026-07-01")),
+            )
+            .await;
+        assert_eq!(s, StatusCode::CREATED, "{v}");
+    }
+    let (s, v) = env
+        .call(
+            Method::POST,
+            FACTORS,
+            Some(&op),
+            Some(factor("Thứ 31".into(), "2026-06-25", "2026-07-05")),
+        )
+        .await;
+    assert_eq!(
+        (s, v["code"].clone()),
+        (StatusCode::CONFLICT, json!("RIVALS.FACTOR_OVERLAP_LIMIT")),
+        "{v}"
+    );
+    assert!(v["detail"].as_str().is_some_and(|d| d.contains("2026-07-01")), "{v}");
+    // Ngày khác vẫn thêm được; dời một yếu tố vào ngày đã đủ cũng bị từ chối.
+    let (s, v) = env
+        .call(
+            Method::POST,
+            FACTORS,
+            Some(&op),
+            Some(factor("Ngày khác".into(), "2026-07-02", "2026-07-02")),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let (s, v) = env
+        .call(
+            Method::PUT,
+            &format!("{FACTORS}/{}", id_of(&v)),
+            Some(&op),
+            Some(factor("Ngày khác".into(), "2026-07-01", "2026-07-02")),
+        )
+        .await;
+    assert_eq!(
+        (s, v["code"].clone()),
+        (StatusCode::CONFLICT, json!("RIVALS.FACTOR_OVERLAP_LIMIT"))
+    );
+    assert_eq!(env.count("SELECT count(*) FROM rivals_factors").await, 31);
     env.drop().await;
 }
 
@@ -411,6 +507,24 @@ async fn a_viewer_reads_an_operator_enters_and_only_a_manager_sets_the_ratio() {
             "{method} {path}"
         );
     }
+    // Cách nhận đá là số liệu thường ngày, không phải tham số hiệu chỉnh (D37): người nhập đổi được.
+    let (s, v) = env
+        .call(
+            Method::PATCH,
+            &format!("{SHOPS}/{id}"),
+            Some(&op),
+            Some(json!({ "delivery": "daily" })),
+        )
+        .await;
+    assert_eq!((s, v["delivery"].clone()), (StatusCode::OK, json!("daily")), "{v}");
+    assert_eq!(
+        env.count(&format!(
+            "SELECT count(*) FROM audit_log WHERE action = 'rivals.shop_update' AND target_id = '{id}' \
+               AND details->'fields' = '[\"delivery\"]'::jsonb"
+        ))
+        .await,
+        1
+    );
     let (s, _) = env.call(Method::GET, SHOPS, None, None).await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
     env.drop().await;
@@ -467,6 +581,8 @@ async fn bad_input_is_a_field_error_and_lists_are_paged() {
         json!({ "name": "x".repeat(201) }),
         json!({ "name": "Quán", "note": "x".repeat(2001) }),
         json!({ "name": "a\u{0007}b" }),
+        json!({ "name": "abc\u{202E}gpj.exe" }),
+        json!({ "name": "Quán", "note": "ghi\u{2066}chú" }),
     ] {
         let (s, v) = env.call(Method::POST, SHOPS, Some(&op), Some(body)).await;
         assert_eq!(
@@ -535,6 +651,72 @@ async fn bad_input_is_a_field_error_and_lists_are_paged() {
             "{q}"
         );
     }
+    // Ngày ngoài khoảng bị từ chối trước mọi phép tính ngày (không tràn số).
+    for path in [
+        "/api/v1/rivals/board?from=1939-12-31&to=1940-01-02".to_string(),
+        "/api/v1/rivals/analysis?from=2100-12-30&to=2101-01-01".to_string(),
+        "/api/v1/rivals/export?from=1000-01-01&to=1000-01-02".to_string(),
+        format!("{FACTORS}?from=1800-01-01&to=1800-01-02"),
+    ] {
+        let (s, v) = if path.contains("export") {
+            let (s, _, b) = env.download(&path, Some(&op)).await;
+            (s, serde_json::from_slice(&b).unwrap_or(Value::Null))
+        } else {
+            env.call(Method::GET, &path, Some(&op), None).await
+        };
+        assert_eq!(
+            (s, v["code"].clone()),
+            (StatusCode::UNPROCESSABLE_ENTITY, json!("RIVALS.RANGE_INVALID")),
+            "{path}"
+        );
+    }
+    for (method, path, body) in [
+        (Method::DELETE, format!("{DAYS}/1999-12-31/shops/{id}"), None),
+        (
+            Method::PUT,
+            format!("{WEATHER}/1939-12-31"),
+            Some(json!({ "precip_mm": 1 })),
+        ),
+        (Method::DELETE, format!("{WEATHER}/1939-12-31"), None),
+    ] {
+        let (s, v) = env.call(method.clone(), &path, Some(&op), body).await;
+        assert_eq!(
+            (s, v["code"].clone()),
+            (StatusCode::UNPROCESSABLE_ENTITY, json!("RIVALS.DAY_OUT_OF_RANGE")),
+            "{method} {path}"
+        );
+    }
+    for (start, end) in [("1999-12-31", "2000-01-02"), ("2100-12-30", "2101-01-01")] {
+        let (s, v) = env
+            .call(
+                Method::POST,
+                FACTORS,
+                Some(&op),
+                Some(json!({ "kind": "event", "name": "x", "start_day": start, "end_day": end })),
+            )
+            .await;
+        assert_eq!(
+            (s, v["errors"][0]["field"].clone()),
+            (StatusCode::UNPROCESSABLE_ENTITY, json!("start_day")),
+            "{start}..{end}"
+        );
+    }
+    // Hệ số nhỏ hơn 0,0001 làm tròn thành 0 ở cột NUMERIC(8,4): bị từ chối trước khi ghi.
+    let mgr = env.user(env.ent_a, Role::Manager).await;
+    let (s, v) = env
+        .call(
+            Method::POST,
+            SHOPS,
+            Some(&mgr),
+            Some(json!({ "name": "Túi bé", "multiplier": 0.00001 })),
+        )
+        .await;
+    assert_eq!(
+        (s, v["errors"][0]["field"].clone()),
+        (StatusCode::UNPROCESSABLE_ENTITY, json!("multiplier"))
+    );
+    new_shop(&env, &mgr, json!({ "name": "Túi bé", "multiplier": 0.0001 })).await;
+
     let (s, v, _) = env
         .send(Method::GET, &format!("{SHOPS}?cursor=hong"), Some(&op), None, None)
         .await;
@@ -566,7 +748,11 @@ async fn bad_input_is_a_field_error_and_lists_are_paged() {
             None,
         )
         .await;
-    assert_eq!(page2["data"].as_array().map(Vec::len), Some(1));
+    assert_eq!(
+        page2["data"].as_array().map(Vec::len),
+        Some(2),
+        "còn \"Túi bé\" và \"Để sửa\""
+    );
     env.drop().await;
 }
 
@@ -619,7 +805,7 @@ async fn daily_ice_entries_calibrate_the_ratio_and_estimate_customers() {
     let (_, v) = env.call(Method::GET, SETTINGS, Some(&op), None).await;
     assert_eq!(
         (
-            v["calibration"]["weeks"].clone(),
+            v["calibration"]["samples"].clone(),
             v["effective"]["source"].clone(),
             num(&v["effective"]["ratio"])
         ),
@@ -710,16 +896,48 @@ async fn daily_ice_entries_calibrate_the_ratio_and_estimate_customers() {
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(
         (
-            v["calibration"]["weeks"].clone(),
+            v["calibration"]["samples"].clone(),
             v["effective"]["source"].clone(),
             v["effective"]["reason"].clone()
         ),
         (json!(3), json!("manual"), json!("calibration_insufficient"))
     );
     let n = env
-        .count("SELECT count(*) FROM audit_log WHERE action = 'rivals.day_save' AND details->>'count' = '3'")
+        .count(
+            "SELECT count(*) FROM audit_log WHERE action = 'rivals.day_save' AND details->>'count' = '3' \
+               AND jsonb_array_length(details->'shops') = 3",
+        )
         .await;
     assert_eq!(n, 28);
+    env.drop().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn calibration_only_uses_the_53_weeks_up_to_the_latest_own_entry() {
+    let env = TestEnv::start(&registry()).await;
+    let mgr = env.user(env.ent_a, Role::Manager).await;
+    let own = new_shop(&env, &mgr, json!({ "name": "RJ", "is_own": true, "delivery": "daily" })).await;
+    let monday = day(MONDAY);
+    // Hai tuần trọn từ 60 tuần trước (1 khách/túi), bốn tuần trọn gần đây (10 khách/túi).
+    for (start, weeks, customers) in [(monday - Duration::weeks(60), 2, 2), (monday, 4, 20)] {
+        for k in 0..weeks * 7 {
+            let (s, v) = save(
+                &env,
+                &mgr,
+                start + Duration::days(k),
+                json!([{ "shop_id": own, "bags": 2, "customers": customers }]),
+            )
+            .await;
+            assert_eq!(s, StatusCode::OK, "{v}");
+        }
+    }
+    let (_, v) = env.call(Method::GET, SETTINGS, Some(&mgr), None).await;
+    assert_eq!(
+        (v["calibration"]["samples"].clone(), num(&v["calibration"]["ratio"])),
+        (json!(4), 10.0),
+        "tuần cũ hơn 53 tuần không vào hiệu chỉnh: {v}"
+    );
     env.drop().await;
 }
 
@@ -735,15 +953,19 @@ async fn analysis_separates_daily_and_weekly_shops_and_explains_a_rainy_day() {
         }
         v
     };
+    // Quán nhận theo đợt, chỉ có số Thứ Hai: không phân tích theo ngày, tuần chưa
+    // trọn không phân tích theo tuần, và không làm lệch "thị trường" của quán khác.
+    let batch = new_shop(&env, &op, json!({ "name": "D", "delivery": "batch" })).await;
     let monday = day(MONDAY);
     for k in 0..5 {
         let d = monday + Duration::weeks(k);
         let bags = if k == 4 { [5, 18, 28] } else { [10, 20, 40] };
-        let entries: Vec<Value> = shops
+        let mut entries: Vec<Value> = shops
             .iter()
             .zip(bags)
             .map(|(s, b)| json!({ "shop_id": s, "bags": b }))
             .collect();
+        entries.push(json!({ "shop_id": batch, "bags": if k == 4 { 1 } else { 60 } }));
         let (s, v) = save(&env, &op, d, json!(entries)).await;
         assert_eq!(s, StatusCode::OK, "{v}");
     }
@@ -778,6 +1000,21 @@ async fn analysis_separates_daily_and_weekly_shops_and_explains_a_rainy_day() {
     );
     assert_eq!(n["tags"], json!(["heavy_rain"]));
     assert_eq!(v["weather_source"], Value::Null, "thời tiết nhập tay: không ghi nguồn");
+    let (s, v) = env
+        .call(
+            Method::GET,
+            &format!("/api/v1/rivals/analysis?from={target}&to={target}"),
+            Some(&op),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let notes = v["notes"].as_array().cloned().unwrap_or_default();
+    assert_eq!(notes.len(), 3, "ba quán nhận hằng ngày: {v}");
+    assert!(
+        notes.iter().all(|n| n["shop_id"] != json!(batch)),
+        "quán theo đợt không có kỳ nào để phân tích: {v}"
+    );
     let (s, v) = env
         .call(
             Method::GET,
@@ -854,6 +1091,52 @@ async fn japanese_holidays_are_generated_once_and_a_deleted_one_stays_deleted() 
     let (_, v) = generate(a.clone(), 2026).await;
     assert_eq!(v["added"], json!(0), "sinh lại không tạo lại ngày đã xoá");
 
+    // Sửa một ngày lễ đã sinh: thành dòng của người dùng nhưng giữ khoá sinh, sinh lại không tạo trùng.
+    let (_, v) = env
+        .call(
+            Method::GET,
+            &format!("{FACTORS}?from=2026-01-01&to=2026-01-01"),
+            Some(&a),
+            None,
+        )
+        .await;
+    let new_year = v.as_array().and_then(|x| x.first()).cloned().unwrap_or_default();
+    let (s, v) = env
+        .call(
+            Method::PUT,
+            &format!("{FACTORS}/{}", id_of(&new_year)),
+            Some(&a),
+            Some(json!({ "kind": "jp_holiday", "name": "Tết dương lịch (đã sửa)", "start_day": "2026-01-01", "end_day": "2026-01-02" })),
+        )
+        .await;
+    assert_eq!(
+        (s, v["origin"].clone(), v["rule_key"].clone()),
+        (StatusCode::OK, json!("manual"), new_year["rule_key"].clone()),
+        "{v}"
+    );
+    let (_, v) = generate(a.clone(), 2026).await;
+    assert_eq!(v["added"], json!(0));
+    // Yếu tố tự tạo thì xoá hẳn.
+    let (s, v) = env
+        .call(
+            Method::POST,
+            FACTORS,
+            Some(&a),
+            Some(
+                json!({ "kind": "promotion", "name": "Giảm 10%", "start_day": "2026-07-01", "end_day": "2026-07-03" }),
+            ),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let manual = format!("{FACTORS}/{}", id_of(&v));
+    let (s, _) = env.call(Method::DELETE, &manual, Some(&a), None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (s, v) = env.call(Method::DELETE, &manual, Some(&a), None).await;
+    assert_eq!(
+        (s, v["code"].clone()),
+        (StatusCode::NOT_FOUND, json!("RIVALS.FACTOR_NOT_FOUND"))
+    );
+
     // Doanh nghiệp khác sinh sau vẫn nhận đủ.
     let (_, v) = generate(b.clone(), 2026).await;
     assert_eq!(v["added"], json!(20));
@@ -894,8 +1177,9 @@ async fn japanese_holidays_are_generated_once_and_a_deleted_one_stays_deleted() 
     env.drop().await;
 }
 
-fn fixed_weather() -> Weather {
-    let days = (0..7)
+/// Thời tiết của tuần thử: nắng, mưa lớn ngày thứ năm.
+fn week_weather() -> Vec<DailyWeather> {
+    (0..7)
         .map(|k| DailyWeather {
             day: day(MONDAY) + Duration::days(k),
             temp_max: Some(31.0),
@@ -904,9 +1188,12 @@ fn fixed_weather() -> Weather {
             weather_code: Some(3),
             provisional: false,
         })
-        .collect();
+        .collect()
+}
+
+fn fixed_weather() -> Arc<Fixed> {
     Arc::new(Fixed {
-        days,
+        days: week_weather(),
         places: vec![PlaceHit {
             name: "Hà Nội".into(),
             admin: None,
@@ -920,17 +1207,35 @@ fn fixed_weather() -> Weather {
     })
 }
 
+fn with_weather(w: Weather) -> Services {
+    Services::builder()
+        .insert("rivals", w)
+        .unwrap_or_else(|p| panic!("{p:?}"))
+        .build()
+}
+
+const HANOI: &str =
+    r#"{ "place": { "name": "Hà Nội", "latitude": 21.02, "longitude": 105.84, "timezone": "Asia/Bangkok" } }"#;
+const TOKYO: &str =
+    r#"{ "place": { "name": "Tokyo", "latitude": 35.68, "longitude": 139.69, "timezone": "Asia/Tokyo" } }"#;
+
+fn place(json_text: &str) -> Value {
+    serde_json::from_str(json_text).unwrap_or(Value::Null)
+}
+
 #[tokio::test]
 #[ignore = "cần Postgres"]
 async fn weather_is_fetched_outside_a_transaction_keeps_manual_days_and_forgets_an_old_place() {
     let reg = registry();
-    let services = Services::builder()
-        .insert("rivals", fixed_weather())
-        .unwrap_or_else(|p| panic!("{p:?}"))
-        .build();
-    let env = TestEnv::start_with(&reg, services).await;
+    let fixed = fixed_weather();
+    let env = TestEnv::start_with(&reg, with_weather(fixed.clone())).await;
     let mgr = env.user(env.ent_a, Role::Manager).await;
     let range = json!({ "from": MONDAY, "to": "2026-06-07" });
+    let audits = |action: &str| {
+        let env = &env;
+        let sql = format!("SELECT count(*) FROM audit_log WHERE action = '{action}'");
+        async move { env.count(&sql).await }
+    };
 
     let (_, v) = env.call(Method::GET, SETTINGS, Some(&mgr), None).await;
     assert_eq!(v["weather_enabled"], json!(true));
@@ -969,9 +1274,7 @@ async fn weather_is_fetched_outside_a_transaction_keeps_manual_days_and_forgets_
         (StatusCode::OK, json!("Asia/Bangkok")),
         "{v}"
     );
-    let place =
-        json!({ "place": { "name": "Hà Nội", "latitude": 21.02, "longitude": 105.84, "timezone": "Asia/Bangkok" } });
-    let (s, v) = env.call(Method::PATCH, SETTINGS, Some(&mgr), Some(place)).await;
+    let (s, v) = env.call(Method::PATCH, SETTINGS, Some(&mgr), Some(place(HANOI))).await;
     assert_eq!(s, StatusCode::OK, "{v}");
 
     let manual_day = day(MONDAY) + Duration::days(2);
@@ -994,6 +1297,20 @@ async fn weather_is_fetched_outside_a_transaction_keeps_manual_days_and_forgets_
         .await;
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!((v["stored"].clone(), v["kept_manual"].clone()), (json!(6), json!(1)));
+    assert_eq!(
+        fixed.calls.lock().map(|c| c.clone()).unwrap_or_default(),
+        vec![(day(MONDAY), day("2026-06-07"))],
+        "một lần gọi nguồn; các lần bị từ chối trước đó không gọi"
+    );
+    assert_eq!(
+        (
+            audits("rivals.places_search").await,
+            audits("rivals.weather_fetch").await,
+            audits("rivals.weather_refresh").await
+        ),
+        (1, 1, 1),
+        "lần gửi ra ngoài và lần ghi đều có nhật ký"
+    );
     let (s, v) = env
         .call(
             Method::POST,
@@ -1020,10 +1337,19 @@ async fn weather_is_fetched_outside_a_transaction_keeps_manual_days_and_forgets_
     assert_eq!(v["days"][4]["weather_tags"], json!(["heavy_rain"]));
     assert_eq!(v["weather_source"], json!("Dữ liệu thời tiết thử"));
 
+    // Gửi lại cùng vị trí, khác ở chữ số thứ sáu (cột làm tròn tới 5): không phải đổi vị trí.
+    let same = json!({ "place": { "name": "Hà Nội", "latitude": 21.020001, "longitude": 105.84, "timezone": "Asia/Bangkok" } });
+    let (s, _) = env.call(Method::PATCH, SETTINGS, Some(&mgr), Some(same)).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(
+        env.count("SELECT count(*) FROM rivals_weather WHERE origin = 'open_meteo'")
+            .await,
+        6,
+        "làm tròn không xoá thời tiết đã lấy"
+    );
+
     // Đổi vị trí: thời tiết của vị trí cũ bị xoá, dòng nhập tay giữ lại.
-    let moved =
-        json!({ "place": { "name": "Tokyo", "latitude": 35.68, "longitude": 139.69, "timezone": "Asia/Tokyo" } });
-    let (s, _) = env.call(Method::PATCH, SETTINGS, Some(&mgr), Some(moved)).await;
+    let (s, _) = env.call(Method::PATCH, SETTINGS, Some(&mgr), Some(place(TOKYO))).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(
         env.count("SELECT count(*) FROM rivals_weather WHERE origin = 'open_meteo'")
@@ -1046,18 +1372,208 @@ async fn weather_is_fetched_outside_a_transaction_keeps_manual_days_and_forgets_
         (s, v["code"].clone()),
         (StatusCode::NOT_FOUND, json!("RIVALS.WEATHER_NOT_FOUND"))
     );
+    for tz in ["Không/Hợp lệ", "Asia/Hanoi"] {
+        let (s, v) = env
+            .call(
+                Method::PATCH,
+                SETTINGS,
+                Some(&mgr),
+                Some(json!({ "place": { "name": "X", "latitude": 1, "longitude": 1, "timezone": tz } })),
+            )
+            .await;
+        assert_eq!(
+            (s, v["errors"][0]["field"].clone()),
+            (StatusCode::UNPROCESSABLE_ENTITY, json!("place.timezone")),
+            "{tz}: dạng đúng nhưng không có trong cơ sở dữ liệu múi giờ"
+        );
+    }
+
+    // "Hôm nay" theo giờ của vị trí: ở UTC−11 hôm nay chưa bao giờ muộn hơn ngày UTC.
+    let samoa = json!({ "place": { "name": "Pago Pago", "latitude": -14.28, "longitude": -170.7, "timezone": "Pacific/Pago_Pago" } });
+    let (s, _) = env.call(Method::PATCH, SETTINGS, Some(&mgr), Some(samoa)).await;
+    assert_eq!(s, StatusCode::OK);
+    let tomorrow_utc = Utc::now().date_naive() + Duration::days(1);
     let (s, v) = env
         .call(
-            Method::PATCH,
-            SETTINGS,
+            Method::POST,
+            &format!("{WEATHER}/refresh"),
             Some(&mgr),
-            Some(json!({ "place": { "name": "X", "latitude": 1, "longitude": 1, "timezone": "Không/Hợp lệ" } })),
+            Some(json!({ "from": MONDAY, "to": tomorrow_utc })),
         )
         .await;
     assert_eq!(
-        (s, v["errors"][0]["field"].clone()),
-        (StatusCode::UNPROCESSABLE_ENTITY, json!("place.timezone"))
+        (s, v["code"].clone()),
+        (StatusCode::UNPROCESSABLE_ENTITY, json!("RIVALS.RANGE_INVALID")),
+        "{v}"
     );
+
+    // Tìm địa điểm: 20 lần mỗi 10 phút; lần vượt không được đếm, không gửi đi.
+    for _ in 1..20 {
+        let (s, _) = env
+            .call(Method::GET, "/api/v1/rivals/places?q=Ha%20Noi", Some(&mgr), None)
+            .await;
+        assert_eq!(s, StatusCode::OK);
+    }
+    let (s, v, h) = env
+        .send(Method::GET, "/api/v1/rivals/places?q=Ha%20Noi", Some(&mgr), None, None)
+        .await;
+    assert_eq!(
+        (s, v["code"].clone()),
+        (StatusCode::TOO_MANY_REQUESTS, json!("RIVALS.PLACES_TOO_MANY"))
+    );
+    assert!(h.get(header::RETRY_AFTER).is_some());
+    assert_eq!(audits("rivals.places_search").await, 20);
+    env.drop().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn a_failing_weather_source_is_a_temporary_error() {
+    let failing: Weather = Arc::new(Fixed {
+        fail: true,
+        ..Fixed::default()
+    });
+    let env = TestEnv::start_with(&registry(), with_weather(failing)).await;
+    let mgr = env.user(env.ent_a, Role::Manager).await;
+    let (s, _) = env.call(Method::PATCH, SETTINGS, Some(&mgr), Some(place(HANOI))).await;
+    assert_eq!(s, StatusCode::OK);
+    let key = uuid::Uuid::now_v7().to_string();
+    let (s, v, h) = env
+        .send(
+            Method::POST,
+            &format!("{WEATHER}/refresh"),
+            Some(&mgr),
+            Some(json!({ "from": MONDAY, "to": "2026-06-07" })),
+            Some(&key),
+        )
+        .await;
+    assert_eq!(
+        (s, v["code"].clone()),
+        (StatusCode::SERVICE_UNAVAILABLE, json!("WEATHER.UNAVAILABLE")),
+        "{v}"
+    );
+    assert_eq!(h.get(header::RETRY_AFTER).and_then(|x| x.to_str().ok()), Some("30"));
+    let (s, v) = env
+        .call(Method::GET, "/api/v1/rivals/places?q=Ha%20Noi", Some(&mgr), None)
+        .await;
+    assert_eq!(
+        (s, v["code"].clone()),
+        (StatusCode::SERVICE_UNAVAILABLE, json!("WEATHER.UNAVAILABLE"))
+    );
+    assert_eq!(
+        env.count("SELECT count(*) FROM rivals_weather").await,
+        0,
+        "nguồn lỗi: không ghi gì"
+    );
+    env.drop().await;
+}
+
+/// Nguồn thử dừng giữa lần lấy cho tới khi kiểm thử cho đi tiếp.
+struct Gate {
+    inner: Fixed,
+    started: tokio::sync::Notify,
+    proceed: tokio::sync::Notify,
+}
+
+#[async_trait::async_trait]
+impl WeatherSource for Gate {
+    async fn daily(
+        &self,
+        at: &Place,
+        from: NaiveDate,
+        to: NaiveDate,
+        today: NaiveDate,
+    ) -> Result<Vec<DailyWeather>, Problem> {
+        self.started.notify_one();
+        self.proceed.notified().await;
+        self.inner.daily(at, from, to, today).await
+    }
+
+    async fn places(&self, query: &str) -> Result<Vec<PlaceHit>, Problem> {
+        self.inner.places(query).await
+    }
+
+    fn attribution(&self) -> &'static str {
+        self.inner.attribution()
+    }
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn weather_fetched_for_a_place_changed_meanwhile_is_not_stored() {
+    let gate = Arc::new(Gate {
+        inner: Fixed {
+            days: week_weather(),
+            ..Fixed::default()
+        },
+        started: tokio::sync::Notify::new(),
+        proceed: tokio::sync::Notify::new(),
+    });
+    let env = TestEnv::start_with(&registry(), with_weather(gate.clone())).await;
+    let mgr = env.user(env.ent_a, Role::Manager).await;
+    let (s, _) = env.call(Method::PATCH, SETTINGS, Some(&mgr), Some(place(HANOI))).await;
+    assert_eq!(s, StatusCode::OK);
+    let refresh_path = format!("{WEATHER}/refresh");
+    let refresh = env.call(
+        Method::POST,
+        &refresh_path,
+        Some(&mgr),
+        Some(json!({ "from": MONDAY, "to": "2026-06-07" })),
+    );
+    let change = async {
+        gate.started.notified().await;
+        let r = env.call(Method::PATCH, SETTINGS, Some(&mgr), Some(place(TOKYO))).await;
+        gate.proceed.notify_one();
+        r
+    };
+    let ((s, v), (moved, _)) = tokio::join!(refresh, change);
+    assert_eq!(moved, StatusCode::OK, "đổi vị trí không phải chờ lần lấy thời tiết");
+    assert_eq!(
+        (s, v["code"].clone()),
+        (StatusCode::CONFLICT, json!("RIVALS.LOCATION_CHANGED")),
+        "{v}"
+    );
+    assert_eq!(env.count("SELECT count(*) FROM rivals_weather").await, 0);
+    env.drop().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
+async fn writing_a_day_waits_for_whoever_holds_the_shop_row() {
+    let env = TestEnv::start(&registry()).await;
+    let mgr = env.user(env.ent_a, Role::Manager).await;
+    let id = new_shop(&env, &mgr, json!({ "name": "Quán mình", "is_own": true })).await;
+    let shop: uuid::Uuid = id.parse().unwrap_or_else(|e| panic!("{e}"));
+    // Giữ dòng quán như một lần sửa quán đang chạy. FOR NO KEY UPDATE không chặn
+    // khoá của khoá ngoại khi ghi số liệu: chỉ khoá dòng (FOR UPDATE) của lần ghi
+    // mới phải chờ, nên kiểm thử bắt được lần ghi bỏ quên khoá dòng.
+    let mut holder = env
+        .db
+        .admin(&env.grant, "test.lock")
+        .await
+        .unwrap_or_else(|p| panic!("{p:?}"));
+    sqlx::query("SELECT 1 FROM rivals_shops WHERE id = $1 FOR NO KEY UPDATE")
+        .bind(shop)
+        .execute(holder.conn())
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    let (s, v) = {
+        let mut write = Box::pin(save(
+            &env,
+            &mgr,
+            day(MONDAY),
+            json!([{ "shop_id": id, "bags": 5, "customers": 50 }]),
+        ));
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(700), &mut write)
+                .await
+                .is_err(),
+            "lần ghi phải chờ dòng quán: kiểm \"quán mình\" và ghi số khách không được chạy đua với lần sửa quán"
+        );
+        holder.rollback().await.unwrap_or_else(|p| panic!("{p:?}"));
+        write.await
+    };
+    assert_eq!(s, StatusCode::OK, "{v}");
     env.drop().await;
 }
 

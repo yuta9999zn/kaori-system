@@ -2504,13 +2504,13 @@
         "tags": [
           "rivals"
         ],
-        "summary": "Tìm toạ độ theo tên thành phố (`rivals.manage`; cần nguồn thời tiết đang bật).",
+        "summary": "Tìm toạ độ theo tên thành phố (`rivals.manage`; cần nguồn thời tiết đang bật).\nMỗi pháp nhân tối đa 20 lần mỗi 10 phút; mỗi lần gửi đi được ghi nhật ký\nkiểm toán (không ghi chữ đã tìm).",
         "operationId": "rivals_search_places",
         "parameters": [
           {
             "name": "q",
             "in": "query",
-            "description": "Tên thành phố, 2–100 ký tự (chỉ tên thành phố được gửi tới nguồn thời tiết).",
+            "description": "Chữ tự do 2–100 ký tự, gửi nguyên văn tới nguồn thời tiết: chỉ nhập tên\nthành phố, không nhập thông tin khác.",
             "required": true,
             "schema": {
               "type": "string"
@@ -2886,7 +2886,7 @@
         "tags": [
           "rivals"
         ],
-        "summary": "Lấy thời tiết từ nguồn cho một khoảng ngày (`rivals.manage`). Gọi nguồn khi\nkhông giữ giao dịch nào; ghi lại chỉ khi vị trí chưa đổi trong lúc chờ.\nMỗi pháp nhân tối đa một lần mỗi 30 giây.",
+        "summary": "Lấy thời tiết từ nguồn cho một khoảng ngày (`rivals.manage`). Gọi nguồn khi\nkhông giữ giao dịch nào; ghi lại chỉ khi vị trí chưa đổi trong lúc chờ.\nMỗi pháp nhân tối đa một lần mỗi 30 giây. Nhật ký kiểm toán ghi cả lần gửi đi\n(`rivals.weather_fetch`) và lần ghi số liệu (`rivals.weather_refresh`).",
         "operationId": "rivals_refresh_weather",
         "parameters": [
           {
@@ -6733,7 +6733,7 @@
         "type": "object",
         "description": "Kết quả hiệu chỉnh tỉ lệ khách trên túi (RULE-RIVALS-01).",
         "required": [
-          "weeks"
+          "samples"
         ],
         "properties": {
           "from_week": {
@@ -6757,7 +6757,7 @@
               "null"
             ],
             "format": "double",
-            "description": "Khoảng thấp–cao: tỉ lệ nhỏ nhất và lớn nhất của các cửa sổ 4 tuần; cần từ 5 tuần."
+            "description": "Khoảng thấp–cao: tỉ lệ nhỏ nhất và lớn nhất của các cửa sổ 4 mẫu liên tiếp; cần từ 5 mẫu."
           },
           "ratio": {
             "type": [
@@ -6765,7 +6765,12 @@
               "null"
             ],
             "format": "double",
-            "description": "Tổng khách / tổng (túi × hệ số); rỗng khi chưa đủ tuần."
+            "description": "Tổng khách / tổng (túi × hệ số); rỗng khi chưa đủ 4 mẫu."
+          },
+          "samples": {
+            "type": "integer",
+            "description": "Số mẫu đã dùng: mỗi mẫu là một tuần trọn của một quán mình (hai quán mình\ncùng tuần là hai mẫu); tối đa 12, mới nhất trước.",
+            "minimum": 0
           },
           "to_week": {
             "type": [
@@ -6773,11 +6778,6 @@
               "null"
             ],
             "format": "date"
-          },
-          "weeks": {
-            "type": "integer",
-            "description": "Số tuần trọn đã dùng (tối đa `CALIBRATION_WEEKS`), tính theo từng quán mình.",
-            "minimum": 0
           }
         }
       },
@@ -7135,7 +7135,7 @@
           "end_day": {
             "type": "string",
             "format": "date",
-            "description": "Không trước `start_day`; khoảng tối đa 366 ngày."
+            "description": "Không trước `start_day`, tới 2100-12-31; khoảng tối đa 366 ngày."
           },
           "kind": {
             "$ref": "#/components/schemas/RivalsFactorKind"
@@ -7160,7 +7160,8 @@
           },
           "start_day": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "description": "Từ 2000-01-01."
           }
         },
         "additionalProperties": false
@@ -7283,7 +7284,7 @@
               "null"
             ],
             "format": "double",
-            "description": "Lớn hơn 0, tối đa 100; mặc định 1."
+            "description": "0,0001–100; mặc định 1."
           },
           "name": {
             "type": "string",
@@ -7465,7 +7466,7 @@
           "to": {
             "type": "string",
             "format": "date",
-            "description": "Tới hôm nay (chỉ số liệu đã xảy ra); khoảng tối đa 366 ngày."
+            "description": "Tới hôm nay theo giờ của vị trí (chỉ số liệu đã xảy ra); khoảng tối đa 366 ngày."
           }
         },
         "additionalProperties": false
@@ -7573,7 +7574,7 @@
               "null"
             ],
             "format": "double",
-            "description": "Lớn hơn 0, tối đa 1000."
+            "description": "0,0001–1000."
           },
           "place": {
             "oneOf": [
@@ -7791,7 +7792,7 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "Đủ 7 ngày: tổng là tổng thật; chưa đủ thì tổng và ước tính thấp hơn thực tế."
+            "description": "Đủ 7 ngày: tổng là tổng thật. Chưa đủ thì tổng thấp hơn thực tế, không\ncó ước tính, không có thị phần."
           },
           "customers": {
             "type": [
@@ -7812,7 +7813,8 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/RivalsEstimate"
+                "$ref": "#/components/schemas/RivalsEstimate",
+                "description": "Khách ước tính của tuần; chỉ tuần trọn (RULE-RIVALS-03)."
               }
             ]
           },

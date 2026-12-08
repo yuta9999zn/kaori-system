@@ -18,20 +18,18 @@ fn all() -> Vec<Box<dyn Module>> {
 /// Dịch vụ của module dựng từ cấu hình lúc khởi động (cổng trong `kaori-infra`).
 /// Bí mật đọc ở đây; module chỉ nhận bộ nối đã dựng, không nhận kho bí mật.
 pub async fn services(
-    env: kaori_core::config::Env,
-    get: impl Fn(&str) -> Option<String>,
+    cfg: &kaori_core::Config,
     secrets: &dyn kaori_infra::SecretStore,
 ) -> Result<kaori_module::Services, Problem> {
     let mut b = kaori_module::Services::builder();
-    // Nguồn thời tiết của `rivals` (PLAN-RIVALS D29). Khoá là tuỳ chọn ở kho bí mật;
-    // `from_config` quyết định thiếu khoá có được không.
-    let enabled = get("KAORI_WEATHER").is_some_and(|v| v != "off");
-    let key = if enabled {
-        secrets.get("weather/open_meteo_api_key").await.ok()
-    } else {
-        None
+    // Nguồn thời tiết của `rivals` (PLAN-RIVALS D29). Gói trả phí cần khoá: đọc
+    // không được (thiếu hay kho lỗi) là lỗi khởi động, không hạ cấp lặng lẽ. API
+    // miễn phí (phi thương mại) không nhận khoá nên không đọc.
+    let key = match &cfg.weather {
+        Some(w) if !w.noncommercial => Some(secrets.get("weather/open_meteo_api_key").await?),
+        _ => None,
     };
-    if let Some(w) = kaori_infra::weather::from_config(env, get, key)? {
+    if let Some(w) = kaori_infra::weather::from_config(cfg.weather.as_ref(), key)? {
         b = b.insert("rivals", w)?;
     }
     let services = b.build();
@@ -68,6 +66,28 @@ mod tests {
     fn the_module_registry_is_valid() {
         let reg = registry().unwrap_or_else(|p| panic!("{:?}", p.source_chain()));
         assert!(reg.modules().any(|m| m.name() == "sample"));
+    }
+
+    fn config(pairs: &[(&str, &str)]) -> kaori_core::Config {
+        let pairs: Vec<(String, String)> = pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        kaori_core::Config::from_lookup(|k| pairs.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone()))
+            .unwrap_or_else(|e| panic!("{e}"))
+    }
+
+    #[tokio::test]
+    async fn the_weather_source_is_built_only_from_typed_config_and_the_paid_plan_needs_its_key() {
+        let none = kaori_infra::MemorySecrets::default();
+        let with_key = kaori_infra::MemorySecrets::new(&[("weather/open_meteo_api_key", "k")]);
+        let off = services(&config(&[]), &none).await;
+        assert!(off.is_ok(), "tắt thì không cần khoá");
+        let paid = config(&[("KAORI_WEATHER", "open-meteo")]);
+        assert!(
+            services(&paid, &none).await.is_err(),
+            "gói trả phí thiếu khoá: dừng khởi động"
+        );
+        assert!(services(&paid, &with_key).await.is_ok());
+        let free = config(&[("KAORI_WEATHER", "open-meteo"), ("KAORI_WEATHER_NONCOMMERCIAL", "true")]);
+        assert!(services(&free, &none).await.is_ok(), "phi thương mại không đọc khoá");
     }
 
     #[tokio::test]

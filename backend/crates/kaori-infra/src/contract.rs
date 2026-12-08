@@ -15,6 +15,8 @@ use serde_json::json;
 use crate::object_store::{ObjectKey, ObjectStore, PutMode};
 use crate::queue::{JobQueue, NewJob, QueueStats, MAX_DELAY, MAX_PAYLOAD_BYTES};
 use crate::secrets::SecretStore;
+use crate::weather::{valid_timezone, Place, WeatherSource};
+use chrono::{Duration as Days, NaiveDate};
 
 fn job(tenant: &str, kind: &str) -> NewJob {
     NewJob::new(tenant, kind, json!({"n": 1}))
@@ -349,4 +351,74 @@ pub async fn secret_store_contract(s: &dyn SecretStore, present: &str, expected:
         p.source_chain().unwrap_or_default().contains(absent),
         "nguyên nhân gốc phải nêu tên bí mật còn thiếu"
     );
+}
+
+/// Hợp đồng của `WeatherSource`. Bộ nối phải có số liệu cho mọi ngày đã qua của
+/// `from..=to` (với `to < today`) và ít nhất 11 địa điểm khớp `"Ha"`.
+pub async fn weather_source_contract(
+    w: &dyn WeatherSource,
+    at: &Place,
+    from: NaiveDate,
+    to: NaiveDate,
+    today: NaiveDate,
+) {
+    assert!(from < to && to < today, "đầu vào của bộ kiểm: from < to < today");
+    assert!(!w.attribution().trim().is_empty(), "phải có dòng ghi nguồn");
+
+    // Mỗi ngày tối đa một dòng, chỉ trong khoảng hỏi.
+    let days = match w.daily(at, from, to, today).await {
+        Ok(d) => d,
+        Err(p) => panic!("phải đọc được thời tiết: {p:?}"),
+    };
+    assert!(!days.is_empty(), "nguồn có số liệu cho khoảng đã qua");
+    let mut seen: Vec<NaiveDate> = days.iter().map(|d| d.day).collect();
+    assert!(
+        seen.iter().all(|d| *d >= from && *d <= to),
+        "chỉ ngày trong khoảng: {seen:?}"
+    );
+    seen.sort();
+    seen.dedup();
+    assert_eq!(seen.len(), days.len(), "mỗi ngày một dòng");
+
+    // Không bao giờ có ngày sau hôm nay: dự báo không phải số liệu đã xảy ra.
+    let ahead = w.daily(at, to, today + Days::days(5), today).await;
+    assert!(
+        ahead.is_ok_and(|d| d.iter().all(|x| x.day <= today)),
+        "không trả ngày sau hôm nay"
+    );
+    // Khoảng ngược là rỗng, không phải lỗi.
+    assert!(w.daily(at, to, from, today).await.is_ok_and(|d| d.is_empty()));
+
+    // Tìm toạ độ: tối đa 10 kết quả, múi giờ đều dùng được.
+    let hits = match w.places("Ha").await {
+        Ok(h) => h,
+        Err(p) => panic!("phải tìm được địa điểm: {p:?}"),
+    };
+    assert!(!hits.is_empty() && hits.len() <= 10, "1–10 địa điểm, có {}", hits.len());
+    assert!(hits.iter().all(|h| valid_timezone(&h.timezone)));
+}
+
+/// Hợp đồng khi nguồn lỗi: lỗi tạm `WEATHER.UNAVAILABLE` (503, có `Retry-After`),
+/// không panic, không lộ địa chỉ hay khoá trong phần người gọi thấy.
+pub async fn weather_source_failure_contract(
+    w: &dyn WeatherSource,
+    at: &Place,
+    from: NaiveDate,
+    to: NaiveDate,
+    today: NaiveDate,
+) {
+    for r in [
+        w.daily(at, from, to, today).await.map(|_| ()),
+        w.places("Ha").await.map(|_| ()),
+    ] {
+        let Err(p) = r else {
+            panic!("nguồn lỗi thì phải trả lỗi")
+        };
+        assert_eq!(
+            (p.class, p.code.as_str()),
+            (ErrorClass::Unavailable, "WEATHER.UNAVAILABLE")
+        );
+        assert!(p.retry_after_s.is_some(), "lỗi tạm phải có Retry-After");
+        assert!(!p.detail.contains("http"), "chi tiết không lộ địa chỉ: {}", p.detail);
+    }
 }

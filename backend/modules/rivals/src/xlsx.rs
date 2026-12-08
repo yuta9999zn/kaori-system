@@ -55,6 +55,16 @@ fn formats() -> Formats {
     }
 }
 
+/// Một ô Excel chứa tối đa 32767 ký tự; cắt bớt thay vì làm hỏng cả tệp.
+fn fit(s: String) -> String {
+    const MAX: usize = 32_767;
+    if s.chars().count() <= MAX {
+        s
+    } else {
+        s.chars().take(MAX - 1).chain(std::iter::once('…')).collect()
+    }
+}
+
 /// Ghi số khi có.
 fn opt_num(ws: &mut Worksheet, row: u32, col: u16, v: Option<f64>, f: Option<&Format>) -> Result<(), XlsxError> {
     if let Some(v) = v {
@@ -127,7 +137,7 @@ fn daily_sheet(ws: &mut Worksheet, b: &Board, f: &Formats) -> Result<(), XlsxErr
         opt_num(ws, r, 3, d.weather.as_ref().and_then(|w| w.precip_mm), Some(&f.num))?;
         let factors: Vec<&str> = d.factors.iter().map(|x| x.name.as_str()).collect();
         if !factors.is_empty() {
-            ws.write_string(r, 4, factors.join("; "))?;
+            ws.write_string(r, 4, fit(factors.join("; ")))?;
         }
         for (s, bc, cc) in &cols {
             let Some(cell) = d.cells.iter().find(|x| x.shop_id == s.id) else {
@@ -153,10 +163,20 @@ fn daily_sheet(ws: &mut Worksheet, b: &Board, f: &Formats) -> Result<(), XlsxErr
 fn weekly_sheet(ws: &mut Worksheet, b: &Board, f: &Formats) -> Result<(), XlsxError> {
     ws.set_name("Theo tuần")?;
     ws.write_string_with_format(0, 0, "Tuần (Thứ Hai)", &f.head)?;
-    let per = ["túi", "số ngày có số liệu", "khách ước tính", "khoảng", "thị phần"];
+    // Quán mình: số khách thật của tuần (khi đủ 7 ngày có số khách), không ước tính.
+    let per = |own: bool| {
+        [
+            "túi",
+            "số ngày có số liệu",
+            if own { "khách thật" } else { "khách ước tính" },
+            if own { "" } else { "khoảng" },
+            "thị phần",
+        ]
+    };
+    const PER: usize = 5;
     for (k, s) in b.shops.iter().enumerate() {
-        for (j, p) in per.iter().enumerate() {
-            let col = 1 + (k * per.len() + j) as u16;
+        for (j, p) in per(s.is_own).iter().enumerate().filter(|(_, p)| !p.is_empty()) {
+            let col = 1 + (k * PER + j) as u16;
             ws.write_string_with_format(0, col, format!("{}: {p}", s.name), &f.head)?;
         }
     }
@@ -167,13 +187,17 @@ fn weekly_sheet(ws: &mut Worksheet, b: &Board, f: &Formats) -> Result<(), XlsxEr
             let Some(cell) = w.cells.iter().find(|x| x.shop_id == s.id) else {
                 continue;
             };
-            let col = 1 + (k * per.len()) as u16;
+            let col = 1 + (k * PER) as u16;
             ws.write_number(r, col, cell.bags as f64)?;
             ws.write_number(r, col + 1, cell.days as f64)?;
-            opt_num(ws, r, col + 2, cell.estimate.map(|e| e.customers as f64), None)?;
-            let range = range_text(cell.estimate);
-            if !range.is_empty() {
-                ws.write_string(r, col + 3, range)?;
+            if s.is_own {
+                opt_num(ws, r, col + 2, cell.customers.map(|c| c as f64), None)?;
+            } else {
+                opt_num(ws, r, col + 2, cell.estimate.map(|e| e.customers as f64), None)?;
+                let range = range_text(cell.estimate);
+                if !range.is_empty() {
+                    ws.write_string(r, col + 3, range)?;
+                }
             }
             opt_num(ws, r, col + 4, cell.share, Some(&f.pct))?;
         }
@@ -280,8 +304,8 @@ fn notes_sheet(ws: &mut Worksheet, b: &Board, at: DateTime<Utc>, f: &Formats) ->
             "Tỉ lệ và số khách ước tính là của thời điểm xuất; tỉ lệ hiệu chỉnh đổi khi có số liệu mới.".into(),
         ),
         (
-            "Quán nhận đá theo đợt",
-            "Chỉ ước tính theo tuần đủ 7 ngày có số liệu: số túi theo ngày của các quán này không phản ánh khách của ngày đó."
+            "Ước tính theo tuần",
+            "Chỉ cho tuần đủ 7 ngày có số liệu: tuần thiếu ngày cho số khách thấp giả. Quán nhận đá theo đợt không có              ước tính theo ngày: số túi một ngày của các quán này không phản ánh khách của ngày đó."
                 .into(),
         ),
         (

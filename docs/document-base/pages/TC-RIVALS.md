@@ -2,11 +2,11 @@
 code: TC-RIVALS
 title: "Ca kiểm thử: Phân tích đối thủ"
 doc_type: test
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-12-08
 source: docs/source/templates/tc.md + docs/source/data/modules/RIVALS.json
-hash: sha256:848e8b58ba1a2229ccde2d7926d433ea6b239f15bd031b0677429bb5e49dca48
+hash: sha256:5027c94ed0441e4a74d77e741a39afeca232c9b5c4431b12765f8601aeb4e144
 ---
 
 # Ca kiểm thử: Phân tích đối thủ
@@ -28,7 +28,7 @@ Ca kiểm thử sinh từ luồng của use case: một ca cho luồng chính, m
 | TC-RIVALS-01-AF01 | Luồng phụ | Nguồn thời tiết chưa bật | bỏ bước tìm thành phố; thời tiết nhập tay (UC-RIVALS-06) |
 | TC-RIVALS-01-AF02 | Luồng phụ | Chưa biết tỉ lệ | chọn hiệu chỉnh; khi chưa đủ 4 tuần, hệ thống báo lý do |
 | TC-RIVALS-01-EX01 | Ngoại lệ | Trùng tên quán | 409 RIVALS.SHOP_NAME_TAKEN |
-| TC-RIVALS-01-EX02 | Ngoại lệ | Đã đủ 100 quán | 409 RIVALS.SHOP_LIMIT |
+| TC-RIVALS-01-EX02 | Ngoại lệ | Đã đủ 100 quán đang theo dõi, hay 500 quán kể cả đã lưu trữ | 409 RIVALS.SHOP_LIMIT |
 | TC-RIVALS-01-EX03 | Ngoại lệ | Chọn tỉ lệ tự đặt mà không nhập tỉ lệ | 422 VALIDATION.INVALID_FIELD |
 
 ### UC-RIVALS-02 · Ghi số đá hằng ngày
@@ -80,6 +80,7 @@ Ca kiểm thử sinh từ luồng của use case: một ca cho luồng chính, m
 | TC-RIVALS-05-EX01 | Ngoại lệ | Năm ngoài 2016–2099 | 422 RIVALS.YEAR_UNSUPPORTED |
 | TC-RIVALS-05-EX02 | Ngoại lệ | Ngày kết thúc trước ngày bắt đầu hay khoảng quá 366 ngày | 422 VALIDATION.INVALID_FIELD |
 | TC-RIVALS-05-EX03 | Ngoại lệ | Đã đủ 3000 yếu tố | 409 RIVALS.FACTOR_LIMIT |
+| TC-RIVALS-05-EX04 | Ngoại lệ | Một ngày đã có 30 yếu tố chồng nhau | 409 RIVALS.FACTOR_OVERLAP_LIMIT |
 
 ### UC-RIVALS-06 · Lấy và sửa thời tiết
 
@@ -95,6 +96,8 @@ Ca kiểm thử sinh từ luồng của use case: một ca cho luồng chính, m
 | TC-RIVALS-06-EX03 | Ngoại lệ | Làm mới trong 30 giây | 429 RIVALS.REFRESH_TOO_SOON |
 | TC-RIVALS-06-EX04 | Ngoại lệ | Nguồn lỗi | 503 WEATHER.UNAVAILABLE, số liệu cũ giữ nguyên |
 | TC-RIVALS-06-EX05 | Ngoại lệ | Vị trí bị đổi trong lúc lấy | 409 RIVALS.LOCATION_CHANGED, không ghi |
+| TC-RIVALS-06-EX06 | Ngoại lệ | Lấy tới ngày sau hôm nay theo giờ của vị trí | 422 RIVALS.RANGE_INVALID |
+| TC-RIVALS-06-EX07 | Ngoại lệ | Tìm địa điểm quá 20 lần trong 10 phút | 429 RIVALS.PLACES_TOO_MANY |
 
 ### UC-RIVALS-07 · Phân tích vì sao số đá lên xuống
 

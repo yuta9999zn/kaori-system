@@ -745,7 +745,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tìm toạ độ theo tên thành phố (`rivals.manage`; cần nguồn thời tiết đang bật). */
+        /**
+         * Tìm toạ độ theo tên thành phố (`rivals.manage`; cần nguồn thời tiết đang bật).
+         *     Mỗi pháp nhân tối đa 20 lần mỗi 10 phút; mỗi lần gửi đi được ghi nhật ký
+         *     kiểm toán (không ghi chữ đã tìm).
+         */
         get: operations["rivals_search_places"];
         put?: never;
         post?: never;
@@ -824,7 +828,8 @@ export interface paths {
         /**
          * Lấy thời tiết từ nguồn cho một khoảng ngày (`rivals.manage`). Gọi nguồn khi
          *     không giữ giao dịch nào; ghi lại chỉ khi vị trí chưa đổi trong lúc chờ.
-         *     Mỗi pháp nhân tối đa một lần mỗi 30 giây.
+         *     Mỗi pháp nhân tối đa một lần mỗi 30 giây. Nhật ký kiểm toán ghi cả lần gửi đi
+         *     (`rivals.weather_fetch`) và lần ghi số liệu (`rivals.weather_refresh`).
          */
         post: operations["rivals_refresh_weather"];
         delete?: never;
@@ -1947,18 +1952,21 @@ export interface components {
             high?: number | null;
             /**
              * Format: double
-             * @description Khoảng thấp–cao: tỉ lệ nhỏ nhất và lớn nhất của các cửa sổ 4 tuần; cần từ 5 tuần.
+             * @description Khoảng thấp–cao: tỉ lệ nhỏ nhất và lớn nhất của các cửa sổ 4 mẫu liên tiếp; cần từ 5 mẫu.
              */
             low?: number | null;
             /**
              * Format: double
-             * @description Tổng khách / tổng (túi × hệ số); rỗng khi chưa đủ tuần.
+             * @description Tổng khách / tổng (túi × hệ số); rỗng khi chưa đủ 4 mẫu.
              */
             ratio?: number | null;
+            /**
+             * @description Số mẫu đã dùng: mỗi mẫu là một tuần trọn của một quán mình (hai quán mình
+             *     cùng tuần là hai mẫu); tối đa 12, mới nhất trước.
+             */
+            samples: number;
             /** Format: date */
             to_week?: string | null;
-            /** @description Số tuần trọn đã dùng (tối đa `CALIBRATION_WEEKS`), tính theo từng quán mình. */
-            weeks: number;
         };
         /** @description Một ô của bảng: một quán một ngày. */
         RivalsCell: {
@@ -2096,7 +2104,7 @@ export interface components {
         RivalsFactorInput: {
             /**
              * Format: date
-             * @description Không trước `start_day`; khoảng tối đa 366 ngày.
+             * @description Không trước `start_day`, tới 2100-12-31; khoảng tối đa 366 ngày.
              */
             end_day: string;
             kind: components["schemas"]["RivalsFactorKind"];
@@ -2108,7 +2116,10 @@ export interface components {
              * @description Chỉ áp cho quán này; bỏ trống là mọi quán.
              */
             shop_id?: string | null;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Từ 2000-01-01.
+             */
             start_day: string;
         };
         /**
@@ -2158,7 +2169,7 @@ export interface components {
             is_own?: boolean | null;
             /**
              * Format: double
-             * @description Lớn hơn 0, tối đa 100; mặc định 1.
+             * @description 0,0001–100; mặc định 1.
              */
             multiplier?: number | null;
             /** @description 1–200 ký tự; không trùng tên quán khác (không phân biệt hoa thường). */
@@ -2251,7 +2262,7 @@ export interface components {
             from: string;
             /**
              * Format: date
-             * @description Tới hôm nay (chỉ số liệu đã xảy ra); khoảng tối đa 366 ngày.
+             * @description Tới hôm nay theo giờ của vị trí (chỉ số liệu đã xảy ra); khoảng tối đa 366 ngày.
              */
             to: string;
         };
@@ -2294,7 +2305,7 @@ export interface components {
         RivalsSettingsChange: {
             /**
              * Format: double
-             * @description Lớn hơn 0, tối đa 1000.
+             * @description 0,0001–1000.
              */
             manual_ratio?: number | null;
             place?: null | components["schemas"]["RivalsPlace"];
@@ -2386,7 +2397,10 @@ export interface components {
         RivalsWeekCell: {
             /** Format: int64 */
             bags: number;
-            /** @description Đủ 7 ngày: tổng là tổng thật; chưa đủ thì tổng và ước tính thấp hơn thực tế. */
+            /**
+             * @description Đủ 7 ngày: tổng là tổng thật. Chưa đủ thì tổng thấp hơn thực tế, không
+             *     có ước tính, không có thị phần.
+             */
             complete: boolean;
             /**
              * Format: int64
@@ -4084,7 +4098,10 @@ export interface operations {
     rivals_search_places: {
         parameters: {
             query: {
-                /** @description Tên thành phố, 2–100 ký tự (chỉ tên thành phố được gửi tới nguồn thời tiết). */
+                /**
+                 * @description Chữ tự do 2–100 ký tự, gửi nguyên văn tới nguồn thời tiết: chỉ nhập tên
+                 *     thành phố, không nhập thông tin khác.
+                 */
                 q: string;
             };
             header?: never;

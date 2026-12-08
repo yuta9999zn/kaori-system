@@ -1096,12 +1096,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2)",
     "change": "CHG-0043"
+   },
+   {
+    "version": "0.10.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
+    "change": "CHG-0044"
    }
   ],
-  "version": "0.9.0",
+  "version": "0.10.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "a87d5f69902335690bd5b20198bbe6bcd6bd41f3b6d54c855063707beb083a32"
+  "hash": "4ce6c1ae19865a496c1cf4789d9503a164b1ebaed6e05740345c7bb6a4f6d4f8"
  },
  "ARCH-DOCS-PROPOSAL": {
   "history": [
@@ -1384,12 +1392,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2)",
     "change": "CHG-0043"
+   },
+   {
+    "version": "0.25.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
+    "change": "CHG-0044"
    }
   ],
-  "version": "0.24.0",
+  "version": "0.25.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "80a673852f830f4d0f7dfbda93005f6dbb82bcdd96246715aa08cc88cf8ea79b"
+  "hash": "7f32783200f9e13ffb88b3a53ba2f1a1a402c65cb6d4e7426c87e6bb2070f307"
  },
  "BRD": {
   "history": [
@@ -1472,12 +1488,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2)",
     "change": "CHG-0043"
+   },
+   {
+    "version": "0.10.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
+    "change": "CHG-0044"
    }
   ],
-  "version": "0.9.0",
+  "version": "0.10.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "8147096e0ac5bf2170ffdb1678e066e26cebd6634c9b2a47ae096f778f00800a"
+  "hash": "d7693c3b8c96b8658c2f96635b6915271e5308c45bd9fe1c5d37576eb0ef696d"
  },
  "CR": {
   "history": [
@@ -1984,12 +2008,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2)",
     "change": "CHG-0043"
+   },
+   {
+    "version": "0.18.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
+    "change": "CHG-0044"
    }
   ],
-  "version": "0.17.0",
+  "version": "0.18.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "7fcc9cdc08249bb28f0820f1f995c29f1071e185549e8df02cdb00ecd96a74d6"
+  "hash": "a5fb1adb9e990ca7aa14f288796310c83fc9dba9726a9954f20e3f029c99e15b"
  },
  "FDD": {
   "history": [
@@ -2472,12 +2504,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2)",
     "change": "CHG-0043"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
+    "change": "CHG-0044"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "19829c6bea287421d0d669222cb13be5f9163c757b93912d3a99a53f6bc033c4"
+  "hash": "0d1af07adf213da11ac4f17cf59c77c761eb3268be6f75dfd147391e2c681ee7"
  },
  "FDD-WORKFLOW": {
   "history": [
@@ -2816,12 +2856,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2)",
     "change": "CHG-0043"
+   },
+   {
+    "version": "0.5.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
+    "change": "CHG-0044"
    }
   ],
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "fbd683249b7bd376be62193d07f549257d54b1d84c8da4d0ed9820e04259bf60"
+  "hash": "a15277d838da47bb34342dcc56281258212e4d66267939ea678ad62e1b51747d"
  },
  "PLAN": {
   "history": [
@@ -2944,12 +2992,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2)",
     "change": "CHG-0043"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
+    "change": "CHG-0044"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "b8ab6ea6c9333e5079bcd6ee1d83f811a415b06eae4f6e98b9ef819cba9a4dc8"
+  "hash": "ac0a6639472cfdfee2fefb542bc8a240d9e72e82fbb9cce69f301cc11fff1534"
  },
  "POLICY-PRIVACY": {
   "history": [
@@ -3280,12 +3336,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2)",
     "change": "CHG-0043"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
+    "change": "CHG-0044"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "c4e2fa63f3dc8f8ba379d77c8dc025d67a0d4f396a8ea54757b07bc7f640adef"
+  "hash": "3405f43f5493cbd2eb8d5d44509271f7b6eeedc7f521551c73cf1545a6f482c9"
  },
  "PRD-WORKFLOW": {
   "history": [
@@ -3568,12 +3632,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2)",
     "change": "CHG-0043"
+   },
+   {
+    "version": "0.8.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
+    "change": "CHG-0044"
    }
   ],
-  "version": "0.7.0",
+  "version": "0.8.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "269ff2a515d4a085716ca9ec11290646dfb4fabee2c6bbea326403e37f0ad028"
+  "hash": "dd565b29c4c33196d2c3314daaccb2aa1aecf32484f3c3e498230b4e0ef02171"
  },
  "SEC": {
   "history": [
@@ -4152,12 +4224,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2)",
     "change": "CHG-0043"
+   },
+   {
+    "version": "0.2.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
+    "change": "CHG-0044"
    }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "848e8b58ba1a2229ccde2d7926d433ea6b239f15bd031b0677429bb5e49dca48"
+  "hash": "5027c94ed0441e4a74d77e741a39afeca232c9b5c4431b12765f8601aeb4e144"
  },
  "TC-WORKFLOW": {
   "history": [
@@ -4536,12 +4616,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2)",
     "change": "CHG-0043"
+   },
+   {
+    "version": "0.13.0",
+    "status": "in_review",
+    "date": "2026-12-08",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
+    "change": "CHG-0044"
    }
   ],
-  "version": "0.12.0",
+  "version": "0.13.0",
   "status": "in_review",
   "updated": "2026-12-08",
-  "hash": "6c5373aebd53de89ae5fb5f2bb97c407559297dfbfa19a6e23a49a16b5ea77ed"
+  "hash": "41b0d04bfe25659c5d6ac6f1e7eb8b2b1d2a9b305d40813ddfac8d9722027711"
  },
  "VR": {
   "history": [

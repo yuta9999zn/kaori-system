@@ -70,7 +70,7 @@
   {
    "code": "FR-RIVALS-001",
    "title": "Danh sách và thêm quán theo dõi",
-   "description": "Hệ thống phải cho MANAGER, OPERATOR thêm quán (tên duy nhất trong pháp nhân, không phân biệt hoa thường) và trả danh sách quán phân trang theo con trỏ, kèm quán đã lưu trữ khi người dùng yêu cầu.",
+   "description": "Hệ thống phải cho MANAGER, OPERATOR thêm quán (tên duy nhất trong pháp nhân, không phân biệt hoa thường, không có ký tự điều khiển hay ký tự đổi chiều chữ) và trả danh sách quán phân trang theo con trỏ: mặc định quán đang theo dõi, hoặc chỉ quán đã lưu trữ khi người dùng yêu cầu; tối đa 100 quán đang theo dõi và 500 quán kể cả đã lưu trữ.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/modules/rivals/src/routes.rs"
@@ -86,7 +86,7 @@
   {
    "code": "FR-RIVALS-003",
    "title": "Quán mình, hệ số, cách nhận đá",
-   "description": "Hệ thống phải lưu cho mỗi quán: có phải quán mình, hệ số túi (0–100, mặc định 1) và cách nhận đá (hằng ngày hoặc theo đợt, mặc định theo đợt); chỉ MANAGER đổi được quán mình và hệ số.",
+   "description": "Hệ thống phải lưu cho mỗi quán: có phải quán mình, hệ số túi (0,0001–100, mặc định 1) và cách nhận đá (hằng ngày hoặc theo đợt, mặc định theo đợt); chỉ MANAGER đổi được quán mình và hệ số, người nhập số liệu đổi được cách nhận đá.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/modules/rivals/src/routes.rs"
@@ -110,7 +110,7 @@
   {
    "code": "FR-RIVALS-006",
    "title": "Bảng theo ngày và theo tuần",
-   "description": "Hệ thống phải trả bảng tối đa 93 ngày: mỗi ngày số túi từng quán, thời tiết, nhãn thời tiết, yếu tố; mỗi tuần tổng túi, số ngày đã ghi, tuần trọn hay chưa, khách ước tính và thị phần.",
+   "description": "Hệ thống phải trả bảng tối đa 93 ngày: mỗi ngày số túi từng quán, thời tiết, nhãn thời tiết, yếu tố; mỗi tuần tổng túi, số ngày đã ghi, tuần trọn hay chưa, và với tuần trọn: khách ước tính và thị phần.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/modules/rivals/src/routes.rs"
@@ -118,7 +118,7 @@
   {
    "code": "FR-RIVALS-007",
    "title": "Ước tính số khách",
-   "description": "Hệ thống phải ước tính số khách bằng túi × hệ số quán × tỉ lệ đang dùng, kèm khoảng thấp–cao khi có; theo ngày chỉ cho quán nhận đá hằng ngày, theo tuần cho mọi quán.",
+   "description": "Hệ thống phải ước tính số khách bằng túi × hệ số quán × tỉ lệ đang dùng, kèm khoảng thấp–cao khi có; theo ngày chỉ cho quán nhận đá hằng ngày, theo tuần cho mọi quán nhưng chỉ tuần trọn.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/modules/rivals/src/calc.rs"
@@ -150,7 +150,7 @@
   {
    "code": "FR-RIVALS-011",
    "title": "Quản lý yếu tố",
-   "description": "Hệ thống phải cho thêm, thay, xoá yếu tố có khoảng ngày (lễ Nhật, kỳ nghỉ của người Nhật, lễ Việt Nam, khuyến mãi, sự kiện, khác), áp cho một quán hoặc mọi quán, tối đa 3000 yếu tố mỗi pháp nhân.",
+   "description": "Hệ thống phải cho thêm, thay, xoá yếu tố có khoảng ngày trong 2000-01-01..2100-12-31 (lễ Nhật, kỳ nghỉ của người Nhật, lễ Việt Nam, khuyến mãi, sự kiện, khác), áp cho một quán hoặc mọi quán, tối đa 3000 yếu tố mỗi pháp nhân và 30 yếu tố chồng lên một ngày.",
    "priority": "Must",
    "status": "Một phần",
    "source": "backend/modules/rivals/src/routes.rs"
@@ -166,7 +166,7 @@
   {
    "code": "FR-RIVALS-013",
    "title": "Thời tiết tự động",
-   "description": "Hệ thống phải lấy nhiệt độ, lượng mưa từng ngày đã qua từ Open-Meteo cho vị trí của pháp nhân khi người vận hành bật nguồn, chạy ngoài giao dịch, không ghi đè dòng nhập tay và mỗi pháp nhân tối đa một lần mỗi 30 giây.",
+   "description": "Hệ thống phải lấy nhiệt độ, lượng mưa từng ngày đã qua (tới hôm nay theo giờ của vị trí) từ Open-Meteo cho vị trí của pháp nhân khi người vận hành bật nguồn, chạy ngoài giao dịch, không ghi đè dòng nhập tay và mỗi pháp nhân tối đa một lần mỗi 30 giây.",
    "priority": "Should",
    "status": "Một phần",
    "source": "backend/modules/rivals/src/routes.rs"
@@ -182,7 +182,7 @@
   {
    "code": "FR-RIVALS-015",
    "title": "Đặt vị trí lấy thời tiết",
-   "description": "Hệ thống phải cho MANAGER tìm toạ độ theo tên thành phố và lưu vị trí; đổi vị trí thì xoá thời tiết đã lấy cho vị trí cũ, giữ dòng nhập tay.",
+   "description": "Hệ thống phải cho MANAGER tìm toạ độ theo tên thành phố (tối đa 20 lần mỗi 10 phút, mỗi lần có nhật ký) và lưu vị trí có múi giờ IANA thật; đổi vị trí thì xoá thời tiết đã lấy cho vị trí cũ, giữ dòng nhập tay.",
    "priority": "Should",
    "status": "Một phần",
    "source": "backend/modules/rivals/src/routes.rs"
@@ -238,7 +238,7 @@
   {
    "code": "FR-RIVALS-022",
    "title": "Nhật ký thao tác",
-   "description": "Hệ thống phải ghi một dòng nhật ký kiểm toán cho mỗi thao tác ghi và mỗi lượt xuất trong cùng giao dịch, không ghi tên quán, ghi chú hay số liệu.",
+   "description": "Hệ thống phải ghi một dòng nhật ký kiểm toán cho mỗi thao tác ghi, mỗi lượt xuất và mỗi lần gửi yêu cầu ra nguồn thời tiết, trong cùng giao dịch, không ghi tên quán, ghi chú, chữ đã tìm hay số liệu.",
    "priority": "Must",
    "status": "Đã có",
    "source": "backend/modules/rivals/src/routes.rs"
@@ -255,17 +255,17 @@
  "rules": [
   {
    "code": "RULE-RIVALS-01",
-   "rule": "Tỉ lệ hiệu chỉnh = tổng khách / tổng (túi × hệ số quán) của 12 tuần trọn gần nhất của các quán mình có số khách đủ 7 ngày; cần ít nhất 4 tuần; khoảng thấp–cao lấy từ các cửa sổ trượt 4 tuần.",
+   "rule": "Tỉ lệ hiệu chỉnh = tổng khách / tổng (túi × hệ số quán) của 12 mẫu gần nhất; một mẫu là một tuần trọn của một quán mình có số khách đủ 7 ngày (hai quán mình cùng tuần là hai mẫu), lấy trong 53 tuần tính tới ngày mới nhất; cần ít nhất 4 mẫu; khoảng thấp–cao lấy từ các cửa sổ trượt 4 mẫu.",
    "source": "backend/modules/rivals/src/calc.rs"
   },
   {
    "code": "RULE-RIVALS-02",
-   "rule": "Tỉ lệ đang dùng: hiệu chỉnh khi chọn và đủ tuần; thiếu tuần thì dùng tỉ lệ tự đặt kèm lý do `calibration_insufficient`; không có tỉ lệ nào thì không ước tính, lý do `no_ratio`.",
+   "rule": "Tỉ lệ đang dùng: hiệu chỉnh khi chọn và đủ mẫu; thiếu mẫu thì dùng tỉ lệ tự đặt kèm lý do `calibration_insufficient`; không có tỉ lệ nào thì không ước tính, lý do `no_ratio`.",
    "source": "backend/modules/rivals/src/calc.rs"
   },
   {
    "code": "RULE-RIVALS-03",
-   "rule": "Khách ước tính = túi × hệ số quán × tỉ lệ đang dùng, làm tròn; quán nhận đá theo đợt chỉ được ước tính theo tuần.",
+   "rule": "Khách ước tính = túi × hệ số quán × tỉ lệ đang dùng, làm tròn; quán nhận đá theo đợt chỉ được ước tính theo tuần; ước tính theo tuần chỉ cho tuần trọn (đủ 7 ngày có số túi).",
    "source": "backend/modules/rivals/src/calc.rs"
   },
   {
@@ -325,7 +325,7 @@
    ],
    "exceptions": [
     "EX-01: Trùng tên quán → 409 RIVALS.SHOP_NAME_TAKEN",
-    "EX-02: Đã đủ 100 quán → 409 RIVALS.SHOP_LIMIT",
+    "EX-02: Đã đủ 100 quán đang theo dõi, hay 500 quán kể cả đã lưu trữ → 409 RIVALS.SHOP_LIMIT",
     "EX-03: Chọn tỉ lệ tự đặt mà không nhập tỉ lệ → 422 VALIDATION.INVALID_FIELD"
    ],
    "requirements": [
@@ -440,7 +440,8 @@
    "exceptions": [
     "EX-01: Năm ngoài 2016–2099 → 422 RIVALS.YEAR_UNSUPPORTED",
     "EX-02: Ngày kết thúc trước ngày bắt đầu hay khoảng quá 366 ngày → 422 VALIDATION.INVALID_FIELD",
-    "EX-03: Đã đủ 3000 yếu tố → 409 RIVALS.FACTOR_LIMIT"
+    "EX-03: Đã đủ 3000 yếu tố → 409 RIVALS.FACTOR_LIMIT",
+    "EX-04: Một ngày đã có 30 yếu tố chồng nhau → 409 RIVALS.FACTOR_OVERLAP_LIMIT"
    ],
    "requirements": [
     "FR-RIVALS-011",
@@ -470,7 +471,9 @@
     "EX-02: Nguồn chưa bật → 409 RIVALS.WEATHER_DISABLED",
     "EX-03: Làm mới trong 30 giây → 429 RIVALS.REFRESH_TOO_SOON",
     "EX-04: Nguồn lỗi → 503 WEATHER.UNAVAILABLE, số liệu cũ giữ nguyên",
-    "EX-05: Vị trí bị đổi trong lúc lấy → 409 RIVALS.LOCATION_CHANGED, không ghi"
+    "EX-05: Vị trí bị đổi trong lúc lấy → 409 RIVALS.LOCATION_CHANGED, không ghi",
+    "EX-06: Lấy tới ngày sau hôm nay theo giờ của vị trí → 422 RIVALS.RANGE_INVALID",
+    "EX-07: Tìm địa điểm quá 20 lần trong 10 phút → 429 RIVALS.PLACES_TOO_MANY"
    ],
    "requirements": [
     "FR-RIVALS-013",

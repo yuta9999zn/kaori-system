@@ -46,6 +46,22 @@ pub struct Adapters {
     pub secrets: String,
 }
 
+/// Nguồn thời tiết tự động (cổng `WeatherSource`, module `rivals`, PLAN-RIVALS D29).
+/// Điều khoản của Open-Meteo theo mục đích dùng: API miễn phí chỉ cho mục đích phi
+/// thương mại, nên bật nguồn thì cần khoá (bí mật `weather/open_meteo_api_key`),
+/// trừ khi người vận hành khai rõ `KAORI_WEATHER_NONCOMMERCIAL=true`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WeatherConfig {
+    /// Dùng API miễn phí, không đọc khoá. Production không nhận.
+    pub noncommercial: bool,
+    /// Địa chỉ API dự báo (gói trả phí dùng địa chỉ `customer-…`).
+    pub forecast_url: String,
+    /// Địa chỉ API lưu trữ.
+    pub archive_url: String,
+    /// Địa chỉ API tìm toạ độ theo tên.
+    pub geocoding_url: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
     pub env: Env,
@@ -72,6 +88,8 @@ pub struct Config {
     /// Origin được gọi API từ trình duyệt (CORS). Rỗng: tắt CORS, giao diện
     /// phải cùng origin với API (qua proxy).
     pub cors_origins: Vec<String>,
+    /// Nguồn thời tiết; `None` khi tắt (`KAORI_WEATHER=off`, mặc định).
+    pub weather: Option<WeatherConfig>,
 }
 
 /// Cấu hình không hợp lệ. Thông báo nêu tên biến, giá trị nhận được và giá trị hợp lệ.
@@ -227,6 +245,51 @@ impl Config {
                 "KAORI_TRUSTED_PROXY_HOPS phải được khai tường minh khi KAORI_ENV=\"production\" (số proxy tin cậy trước tiến trình)".to_string(),
             ));
         }
+        let weather = match var("KAORI_WEATHER", "off").as_str() {
+            "off" => None,
+            "open-meteo" => {
+                let noncommercial = one_of(
+                    "KAORI_WEATHER_NONCOMMERCIAL",
+                    &var("KAORI_WEATHER_NONCOMMERCIAL", "false"),
+                    &[("false", false), ("true", true)],
+                )?;
+                if noncommercial && env == Env::Production {
+                    return Err(ConfigError(
+                        "KAORI_WEATHER_NONCOMMERCIAL=true không dùng được khi KAORI_ENV=\"production\":                          dùng gói trả phí (khoá `weather/open_meteo_api_key`)"
+                            .to_string(),
+                    ));
+                }
+                // Địa chỉ chỉ đến từ cấu hình (không bao giờ từ request); `http://` chỉ ở máy lập trình.
+                let url = |name: &str, default: &str| -> Result<String, ConfigError> {
+                    let v = var(name, default);
+                    if v.starts_with("https://") || (env == Env::Local && v.starts_with("http://")) {
+                        Ok(v)
+                    } else {
+                        Err(ConfigError(format!("{name}={v:?} không hợp lệ; cần địa chỉ https://")))
+                    }
+                };
+                Some(WeatherConfig {
+                    noncommercial,
+                    forecast_url: url(
+                        "KAORI_OPEN_METEO_FORECAST_URL",
+                        "https://api.open-meteo.com/v1/forecast",
+                    )?,
+                    archive_url: url(
+                        "KAORI_OPEN_METEO_ARCHIVE_URL",
+                        "https://archive-api.open-meteo.com/v1/archive",
+                    )?,
+                    geocoding_url: url(
+                        "KAORI_OPEN_METEO_GEOCODING_URL",
+                        "https://geocoding-api.open-meteo.com/v1/search",
+                    )?,
+                })
+            }
+            other => {
+                return Err(ConfigError(format!(
+                    "KAORI_WEATHER={other:?} không hợp lệ; nhận một trong: off, open-meteo"
+                )))
+            }
+        };
         // Hàng đợi trong bộ nhớ không nối được hai tiến trình: việc `api` xếp vào sẽ không bao giờ tới `worker`.
         if adapters.queue == "memory" && role != Role::All {
             return Err(ConfigError(
@@ -248,6 +311,7 @@ impl Config {
             trusted_proxy_hops,
             auth_rate_per_min,
             cors_origins,
+            weather,
         })
     }
 
@@ -322,6 +386,53 @@ mod tests {
             ("KAORI_TRUSTED_PROXY_HOPS", "2"),
         ]);
         assert!(ok.is_ok());
+    }
+
+    #[test]
+    fn weather_is_off_by_default_and_the_free_api_is_never_used_in_production() {
+        let prod = [
+            ("KAORI_ENV", "production"),
+            ("KAORI_SECRETS", "aws"),
+            ("KAORI_QUEUE", "sqs"),
+            ("KAORI_ROLE", "api"),
+            ("KAORI_TRUSTED_PROXY_HOPS", "2"),
+        ];
+        let off = cfg(&[]).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(off.weather, None, "mặc định tắt");
+        let on = cfg(&[("KAORI_WEATHER", "open-meteo")]).unwrap_or_else(|e| panic!("{e}"));
+        let w = on.weather.unwrap_or_else(|| panic!("đã bật"));
+        assert!(!w.noncommercial, "mặc định là gói trả phí (cần khoá)");
+        assert!(w.archive_url.starts_with("https://archive-api.open-meteo.com/"));
+
+        let free = [("KAORI_WEATHER", "open-meteo"), ("KAORI_WEATHER_NONCOMMERCIAL", "true")];
+        assert!(cfg(&free).is_ok_and(|c| c.weather.is_some_and(|w| w.noncommercial)));
+        let mut p = prod.to_vec();
+        p.extend(free);
+        assert!(err(&p).0.contains("KAORI_WEATHER_NONCOMMERCIAL"));
+
+        let mut p = prod.to_vec();
+        p.extend([
+            ("KAORI_WEATHER", "open-meteo"),
+            ("KAORI_OPEN_METEO_ARCHIVE_URL", "http://evil.example/x"),
+        ]);
+        assert!(
+            err(&p).0.contains("KAORI_OPEN_METEO_ARCHIVE_URL"),
+            "chỉ https ngoài máy lập trình"
+        );
+        assert!(
+            cfg(&[
+                ("KAORI_WEATHER", "open-meteo"),
+                ("KAORI_OPEN_METEO_ARCHIVE_URL", "http://127.0.0.1:9/x"),
+            ])
+            .is_ok(),
+            "máy lập trình trỏ được tới máy chủ giả"
+        );
+        assert!(err(&[("KAORI_WEATHER", "on")]).0.contains("KAORI_WEATHER"));
+        assert!(
+            err(&[("KAORI_WEATHER", "open-meteo"), ("KAORI_WEATHER_NONCOMMERCIAL", "yes")])
+                .0
+                .contains("KAORI_WEATHER_NONCOMMERCIAL")
+        );
     }
 
     #[test]

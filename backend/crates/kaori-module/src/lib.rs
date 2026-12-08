@@ -26,6 +26,7 @@
 //! và tiền tố lược đồ `<Tên>`; `operationId` bắt đầu bằng `<tên>_`; route nào
 //! cũng đòi `bearer`; migration một chiều, đánh số `YYYYMMDDhhmmss`.
 
+pub mod scan;
 #[cfg(feature = "testkit")]
 pub mod testkit;
 
@@ -89,10 +90,33 @@ impl ModuleState {
     }
 
     /// Dịch vụ kiểu `T` của module đang phục vụ; `None` khi tính năng dùng nó đang tắt.
-    pub fn service<T: Any + Clone + Send + Sync>(&self) -> Option<T> {
+    pub fn service<T: ModuleService>(&self) -> Option<T> {
         self.services.get::<T>(self.module?)
     }
 }
+
+mod sealed {
+    pub trait Sealed {}
+}
+
+/// Kiểu trao được cho module qua [`Services`]: bộ nối đã dựng của một cổng
+/// trong `kaori-infra`. Bí mật, kho kết nối đầy đủ, quyền quản trị không bao giờ
+/// là `ModuleService` (K-18, PLAN-RIVALS D35): module nhận thứ đã dựng, không
+/// nhận thứ để tự dựng. Trait niêm phong: chỉ crate này cài, mỗi cổng một dòng
+/// dưới đây, nên thêm cổng mới là một thay đổi được rà ở PR.
+///
+/// Trao kho bí mật cho module không biên dịch được:
+///
+/// ```compile_fail
+/// use std::sync::Arc;
+/// let store: Arc<dyn kaori_infra::SecretStore> = Arc::new(kaori_infra::MemorySecrets::default());
+/// let _ = kaori_module::Services::builder().insert("rivals", store);
+/// ```
+pub trait ModuleService: Any + Clone + Send + Sync + sealed::Sealed {}
+
+/// Nguồn thời tiết (`rivals`, PLAN-RIVALS D29).
+impl sealed::Sealed for kaori_infra::weather::Weather {}
+impl ModuleService for kaori_infra::weather::Weather {}
 
 /// Dịch vụ của module, theo (tên module, kiểu): thường là `Arc<dyn Cổng>` của
 /// một cổng trong `kaori-infra`, ví dụ nguồn thời tiết. Dựng một lần lúc khởi
@@ -109,7 +133,7 @@ impl Services {
         ServicesBuilder(HashMap::new())
     }
 
-    fn get<T: Any + Clone + Send + Sync>(&self, module: &str) -> Option<T> {
+    fn get<T: ModuleService>(&self, module: &str) -> Option<T> {
         self.0
             .iter()
             .find(|((m, t), _)| *m == module && *t == TypeId::of::<T>())
@@ -122,29 +146,12 @@ impl Services {
 pub struct ServicesBuilder(ServiceMap);
 
 impl ServicesBuilder {
-    /// Thêm dịch vụ cho `module`. Từ chối kiểu cầm quyền của nền (`Db` đầy đủ,
-    /// `AdminGrant`, `AuthService`) và đăng ký trùng (lỗi lắp ráp, không ghi đè
-    /// lặng lẽ). Kiểu phải nằm trong [`Module::service_types`] của module, kiểm ở
-    /// [`Registry::check_services`].
-    pub fn insert<T: Any + Clone + Send + Sync>(mut self, module: &'static str, value: T) -> Result<Self, Problem> {
+    /// Thêm dịch vụ cho `module`. Chỉ nhận [`ModuleService`] (bộ nối đã dựng,
+    /// không bao giờ bí mật hay quyền của nền); đăng ký trùng là lỗi lắp ráp,
+    /// không ghi đè lặng lẽ. Kiểu phải nằm trong [`Module::service_types`] của
+    /// module, kiểm ở [`Registry::check_services`].
+    pub fn insert<T: ModuleService>(mut self, module: &'static str, value: T) -> Result<Self, Problem> {
         let id = TypeId::of::<T>();
-        // Quyền của nền và bí mật: module nhận bộ nối đã dựng, không nhận thứ để
-        // tự dựng (K-18, PLAN-RIVALS D35).
-        let forbidden = [
-            TypeId::of::<Db>(),
-            TypeId::of::<kaori_db::AdminGrant>(),
-            TypeId::of::<kaori_auth::AuthService>(),
-            TypeId::of::<Arc<dyn kaori_infra::SecretStore>>(),
-            TypeId::of::<Arc<kaori_infra::EnvSecrets>>(),
-            TypeId::of::<Arc<kaori_infra::MemorySecrets>>(),
-            TypeId::of::<kaori_infra::Secret>(),
-        ];
-        if forbidden.contains(&id) {
-            return Err(Problem::internal_msg(format!(
-                "dịch vụ `{}` của module `{module}` cầm quyền hay bí mật của nền",
-                std::any::type_name::<T>()
-            )));
-        }
         if self.0.insert((module, id), Arc::new(value)).is_some() {
             return Err(Problem::internal_msg(format!(
                 "dịch vụ `{}` của module `{module}` đăng ký hai lần",
@@ -487,6 +494,9 @@ mod tests {
         r.unwrap_or_else(|p| panic!("{:?}", p.source_chain()))
     }
 
+    impl sealed::Sealed for Arc<dyn Greeter> {}
+    impl ModuleService for Arc<dyn Greeter> {}
+
     #[test]
     fn a_service_belongs_to_one_module_and_is_found_by_its_type() {
         let s = ok(Services::builder().insert::<Arc<dyn Greeter>>("rivals", Arc::new(Vi))).build();
@@ -495,24 +505,12 @@ mod tests {
             s.get::<Arc<dyn Greeter>>("sample").is_none(),
             "module khác không lấy được"
         );
-        assert!(s.get::<String>("rivals").is_none());
+        assert!(s.get::<kaori_infra::weather::Weather>("rivals").is_none());
     }
 
     #[test]
     fn registering_the_same_service_twice_is_an_assembly_error() {
-        let b = ok(Services::builder().insert("rivals", String::from("a")));
-        assert!(b.insert("rivals", String::from("b")).is_err());
-    }
-
-    #[test]
-    fn secrets_are_never_handed_to_a_module() {
-        let store: Arc<dyn kaori_infra::SecretStore> = Arc::new(kaori_infra::MemorySecrets::default());
-        assert!(Services::builder().insert("rivals", store).is_err());
-        assert!(Services::builder()
-            .insert("rivals", Arc::new(kaori_infra::MemorySecrets::default()))
-            .is_err());
-        assert!(Services::builder()
-            .insert("rivals", kaori_infra::Secret::new("khoá"))
-            .is_err());
+        let b = ok(Services::builder().insert::<Arc<dyn Greeter>>("rivals", Arc::new(Vi)));
+        assert!(b.insert::<Arc<dyn Greeter>>("rivals", Arc::new(Vi)).is_err());
     }
 }

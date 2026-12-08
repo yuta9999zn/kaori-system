@@ -109,13 +109,36 @@ fn day_weather(w: &WeatherRow) -> DayWeather {
     }
 }
 
-/// Loại các yếu tố giao `a..=b` và áp cho `shop`.
-fn factor_tags(factors: &[Factor], a: NaiveDate, b: NaiveDate, shop: Uuid) -> BTreeSet<&'static str> {
-    factors
-        .iter()
-        .filter(|f| f.start_day <= b && a <= f.end_day && f.shop_id.is_none_or(|s| s == shop))
-        .filter_map(|f| FactorKind::parse(&f.kind).map(FactorKind::as_str))
-        .collect()
+/// Yếu tố theo từng ngày của [`span`]. Số yếu tố chồng lên một ngày có trần
+/// (`MAX_FACTORS_PER_DAY`, kiểm lúc ghi) nên chỉ mục nhỏ và mỗi lần tra rẻ, dù
+/// pháp nhân có hàng nghìn yếu tố.
+struct FactorIndex<'a>(HashMap<NaiveDate, Vec<&'a Factor>>);
+
+impl<'a> FactorIndex<'a> {
+    fn new(factors: &'a [Factor], from: NaiveDate, to: NaiveDate) -> Self {
+        let mut by_day: HashMap<NaiveDate, Vec<&'a Factor>> = HashMap::new();
+        for f in factors {
+            let (a, b) = (f.start_day.max(from), f.end_day.min(to));
+            for d in a.iter_days().take_while(|d| *d <= b) {
+                by_day.entry(d).or_default().push(f);
+            }
+        }
+        FactorIndex(by_day)
+    }
+
+    fn on(&self, day: NaiveDate) -> &[&'a Factor] {
+        self.0.get(&day).map_or(&[], Vec::as_slice)
+    }
+
+    /// Loại các yếu tố chạm `a..=b` và áp cho `shop`.
+    fn tags(&self, a: NaiveDate, b: NaiveDate, shop: Uuid) -> BTreeSet<&'static str> {
+        a.iter_days()
+            .take_while(|d| *d <= b)
+            .flat_map(|d| self.on(d).iter())
+            .filter(|f| f.shop_id.is_none_or(|s| s == shop))
+            .filter_map(|f| FactorKind::parse(&f.kind).map(FactorKind::as_str))
+            .collect()
+    }
 }
 
 /// Yếu tố rút gọn gắn vào một ngày.
@@ -165,11 +188,13 @@ pub struct WeekCell {
     pub shop_id: Uuid,
     /// Số ngày có số liệu.
     pub days: usize,
-    /// Đủ 7 ngày: tổng là tổng thật; chưa đủ thì tổng và ước tính thấp hơn thực tế.
+    /// Đủ 7 ngày: tổng là tổng thật. Chưa đủ thì tổng thấp hơn thực tế, không
+    /// có ước tính, không có thị phần.
     pub complete: bool,
     pub bags: i64,
     /// Tổng khách thật khi cả 7 ngày có số khách (chỉ quán mình).
     pub customers: Option<i64>,
+    /// Khách ước tính của tuần; chỉ tuần trọn (RULE-RIVALS-03).
     pub estimate: Option<Estimate>,
     /// Thị phần ước tính trong tuần (RULE-RIVALS-08), 0..1; chỉ tuần trọn.
     pub share: Option<f64>,
@@ -202,6 +227,7 @@ pub struct Board {
 
 /// Bảng theo ngày và theo tuần cho `from..=to`.
 pub fn board(l: &Loaded, attribution: Option<&str>) -> Board {
+    let index = FactorIndex::new(&l.factors, l.from, l.to);
     let mult = l.multipliers();
     let delivery = l.delivery();
     let weather = l.weather_by_day();
@@ -242,10 +268,9 @@ pub fn board(l: &Loaded, attribution: Option<&str>) -> Board {
                             .collect()
                     })
                     .unwrap_or_default(),
-                factors: l
-                    .factors
+                factors: index
+                    .on(day)
                     .iter()
-                    .filter(|f| f.start_day <= day && day <= f.end_day)
                     .map(|f| FactorRef {
                         id: f.id,
                         kind: f.kind.clone(),
@@ -278,7 +303,12 @@ pub fn board(l: &Loaded, attribution: Option<&str>) -> Board {
                     complete: t.complete(),
                     bags: t.bags,
                     customers: t.customers_complete().then_some(t.customers),
-                    estimate: calc::estimate(t.bags, mult.get(shop).copied().unwrap_or(1.0), &l.ratio),
+                    // Chỉ tuần trọn (RULE-RIVALS-03): tuần thiếu ngày cho ước tính thấp giả.
+                    estimate: if t.complete() {
+                        calc::estimate(t.bags, mult.get(shop).copied().unwrap_or(1.0), &l.ratio)
+                    } else {
+                        None
+                    },
                     share: shares.get(&week_start).and_then(|s| s.get(shop)).copied(),
                 })
                 .collect(),
@@ -355,6 +385,8 @@ pub struct Analysis {
 
 /// Quan sát của mọi quán trong `from..=to` (RULE-RIVALS-04, 05).
 fn observations(l: &Loaded) -> Vec<Observation> {
+    let (a, b) = span(l.from, l.to);
+    let index = FactorIndex::new(&l.factors, a, b);
     let delivery = l.delivery();
     let weather = l.weather_by_day();
     let entries = l.entries();
@@ -375,7 +407,7 @@ fn observations(l: &Loaded) -> Vec<Observation> {
         let Some(dev) = calc::deviation(f64::from(e.bags), base) else {
             continue;
         };
-        let mut tags = factor_tags(&l.factors, e.day, e.day, e.shop);
+        let mut tags = index.tags(e.day, e.day, e.shop);
         if let Some(w) = weather.get(&e.day) {
             tags.extend(calc::weather_tags(&day_weather(w)));
         }
@@ -409,7 +441,7 @@ fn observations(l: &Loaded) -> Vec<Observation> {
         let Some(dev) = calc::deviation(t.bags as f64, base) else {
             continue;
         };
-        let mut tags = factor_tags(&l.factors, *week, *week + Duration::days(6), *shop);
+        let mut tags = index.tags(*week, *week + Duration::days(6), *shop);
         let days: Vec<DayWeather> = week
             .iter_days()
             .take(7)
@@ -586,9 +618,9 @@ mod tests {
         assert_eq!(cell(0, a.id).and_then(|c| c.share), Some(0.75));
         let a2 = cell(1, a.id);
         assert_eq!(
-            a2.map(|c| (c.days, c.complete, c.share)),
-            Some((1, false, None)),
-            "tuần chưa trọn"
+            a2.map(|c| (c.days, c.complete, c.share, c.estimate.is_some())),
+            Some((1, false, None, false)),
+            "tuần chưa trọn: không tỉ phần, không ước tính tuần"
         );
         assert_eq!(
             bd.weather_source, None,

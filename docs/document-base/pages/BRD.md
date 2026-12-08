@@ -2,11 +2,11 @@
 code: BRD
 title: "Yêu cầu nghiệp vụ (BRD)"
 doc_type: brd
-version: 0.9.0
+version: 0.10.0
 status: in_review
 updated: 2026-12-08
 source: docs/source/pages/business/BRD.md
-hash: sha256:8147096e0ac5bf2170ffdb1678e066e26cebd6634c9b2a47ae096f778f00800a
+hash: sha256:d7693c3b8c96b8658c2f96635b6915271e5308c45bd9fe1c5d37576eb0ef696d
 ---
 
 # Yêu cầu nghiệp vụ (BRD)
@@ -225,9 +225,9 @@ Hai mươi sáu bất biến hệ thống ở [INV](INV.md) áp dụng cho mọi
 | RULE-PLATFORM-15 | Các văn bản bắt buộc phải phát hành trong MỘT request: phát hành lần lượt thì sau văn bản đầu, chính người phát hành thành "chưa đồng ý" và bị chặn. | `backend/crates/kaori-admin/src/platform.rs` | PLATFORM |
 | RULE-PLATFORM-16 | Trang hàng đợi chỉ cho SUPER_ADMIN vì chứa việc của mọi tenant; không trả nội dung việc, lý do lỗi chỉ gồm mã lỗi và `error_id`. Giao lại hay bỏ một việc ghi kiểm toán (tenant, loại việc, số lần thử) trong cùng giao dịch với thao tác. | `backend/crates/kaori-admin/src/queue.rs` | PLATFORM |
 | RULE-PLATFORM-17 | Thao tác của nhân viên lên một người dùng (đặt lại mật khẩu, phát lại lời mời) ghi một dòng nhật ký cho mỗi pháp nhân người đó có quyền, để quản lý doanh nghiệp đọc được; đọc danh sách pháp nhân của khách cũng để lại dấu vết. | `backend/crates/kaori-admin/src/platform.rs` | PLATFORM |
-| RULE-RIVALS-01 | Tỉ lệ hiệu chỉnh = tổng khách / tổng (túi × hệ số quán) của 12 tuần trọn gần nhất của các quán mình có số khách đủ 7 ngày; cần ít nhất 4 tuần; khoảng thấp–cao lấy từ các cửa sổ trượt 4 tuần. | `backend/modules/rivals/src/calc.rs` | RIVALS |
-| RULE-RIVALS-02 | Tỉ lệ đang dùng: hiệu chỉnh khi chọn và đủ tuần; thiếu tuần thì dùng tỉ lệ tự đặt kèm lý do `calibration_insufficient`; không có tỉ lệ nào thì không ước tính, lý do `no_ratio`. | `backend/modules/rivals/src/calc.rs` | RIVALS |
-| RULE-RIVALS-03 | Khách ước tính = túi × hệ số quán × tỉ lệ đang dùng, làm tròn; quán nhận đá theo đợt chỉ được ước tính theo tuần. | `backend/modules/rivals/src/calc.rs` | RIVALS |
+| RULE-RIVALS-01 | Tỉ lệ hiệu chỉnh = tổng khách / tổng (túi × hệ số quán) của 12 mẫu gần nhất; một mẫu là một tuần trọn của một quán mình có số khách đủ 7 ngày (hai quán mình cùng tuần là hai mẫu), lấy trong 53 tuần tính tới ngày mới nhất; cần ít nhất 4 mẫu; khoảng thấp–cao lấy từ các cửa sổ trượt 4 mẫu. | `backend/modules/rivals/src/calc.rs` | RIVALS |
+| RULE-RIVALS-02 | Tỉ lệ đang dùng: hiệu chỉnh khi chọn và đủ mẫu; thiếu mẫu thì dùng tỉ lệ tự đặt kèm lý do `calibration_insufficient`; không có tỉ lệ nào thì không ước tính, lý do `no_ratio`. | `backend/modules/rivals/src/calc.rs` | RIVALS |
+| RULE-RIVALS-03 | Khách ước tính = túi × hệ số quán × tỉ lệ đang dùng, làm tròn; quán nhận đá theo đợt chỉ được ước tính theo tuần; ước tính theo tuần chỉ cho tuần trọn (đủ 7 ngày có số túi). | `backend/modules/rivals/src/calc.rs` | RIVALS |
 | RULE-RIVALS-04 | Mức thường theo ngày = trung vị số túi cùng thứ trong 8 tuần trước (cần 3 ngày); theo tuần = trung vị tổng túi các tuần trọn trong 8 tuần trước (cần 3 tuần). | `backend/modules/rivals/src/calc.rs` | RIVALS |
 | RULE-RIVALS-05 | Nhãn thời tiết: mưa ≥ 1 mm, mưa to ≥ 20 mm, nóng khi cao nhất ≥ 35 °C, lạnh khi cao nhất ≤ 15 °C; một tuần mang nhãn khi ít nhất 3 ngày mang nhãn đó. | `backend/modules/rivals/src/calc.rs` | RIVALS |
 | RULE-RIVALS-06 | Ảnh hưởng của một nhãn = trung vị độ lệch các kỳ có nhãn trừ trung vị độ lệch các kỳ không có nhãn nào, cùng đơn vị kỳ; cần ít nhất 3 kỳ mỗi nhóm. | `backend/modules/rivals/src/calc.rs` | RIVALS |

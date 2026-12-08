@@ -77,7 +77,7 @@ impl Module for Rivals {
     /// Khoá `details` module ghi vào nhật ký kiểm toán: tên trường đã sửa, ngày,
     /// số dòng, năm, số ngày của khoảng (không có giá trị nhập hay tên quán).
     fn audit_detail_keys(&self) -> &'static [&'static str] {
-        &["fields", "day", "count", "year", "range_days"]
+        &["fields", "day", "count", "year", "range_days", "shops"]
     }
 
     fn service_types(&self) -> Vec<TypeId> {

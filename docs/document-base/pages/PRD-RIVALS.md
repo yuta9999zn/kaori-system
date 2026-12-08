@@ -2,11 +2,11 @@
 code: PRD-RIVALS
 title: "Yêu cầu sản phẩm: Phân tích đối thủ"
 doc_type: prd
-version: 0.1.0
+version: 0.2.0
 status: in_review
 updated: 2026-12-08
 source: docs/source/templates/prd.md + docs/source/data/modules/RIVALS.json
-hash: sha256:c4e2fa63f3dc8f8ba379d77c8dc025d67a0d4f396a8ea54757b07bc7f640adef
+hash: sha256:3405f43f5493cbd2eb8d5d44509271f7b6eeedc7f521551c73cf1545a6f482c9
 ---
 
 # Yêu cầu sản phẩm: Phân tích đối thủ
@@ -24,28 +24,28 @@ Theo dõi các quán đối thủ qua số túi đá mỗi ngày: ước tính s
 
 | Mã | Tính năng | Yêu cầu | Ưu tiên | Hiện trạng | Nguồn |
 |---|---|---|---|---|---|
-| FR-RIVALS-001 | **Danh sách và thêm quán theo dõi** | Hệ thống phải cho MANAGER, OPERATOR thêm quán (tên duy nhất trong pháp nhân, không phân biệt hoa thường) và trả danh sách quán phân trang theo con trỏ, kèm quán đã lưu trữ khi người dùng yêu cầu. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
+| FR-RIVALS-001 | **Danh sách và thêm quán theo dõi** | Hệ thống phải cho MANAGER, OPERATOR thêm quán (tên duy nhất trong pháp nhân, không phân biệt hoa thường, không có ký tự điều khiển hay ký tự đổi chiều chữ) và trả danh sách quán phân trang theo con trỏ: mặc định quán đang theo dõi, hoặc chỉ quán đã lưu trữ khi người dùng yêu cầu; tối đa 100 quán đang theo dõi và 500 quán kể cả đã lưu trữ. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
 | FR-RIVALS-002 | **Lưu trữ và khôi phục quán** | Hệ thống phải cho lưu trữ một quán thay vì xoá, giữ nguyên số liệu cũ trong phân tích, và cho khôi phục khi chưa vượt 100 quán đang theo dõi. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
-| FR-RIVALS-003 | **Quán mình, hệ số, cách nhận đá** | Hệ thống phải lưu cho mỗi quán: có phải quán mình, hệ số túi (0–100, mặc định 1) và cách nhận đá (hằng ngày hoặc theo đợt, mặc định theo đợt); chỉ MANAGER đổi được quán mình và hệ số. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
+| FR-RIVALS-003 | **Quán mình, hệ số, cách nhận đá** | Hệ thống phải lưu cho mỗi quán: có phải quán mình, hệ số túi (0,0001–100, mặc định 1) và cách nhận đá (hằng ngày hoặc theo đợt, mặc định theo đợt); chỉ MANAGER đổi được quán mình và hệ số, người nhập số liệu đổi được cách nhận đá. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
 | FR-RIVALS-004 | **Ghi số liệu một ngày** | Hệ thống phải cho ghi trong một request số túi (0–100 000) của 1–100 quán cho một ngày từ 2000-01-01 tới hôm nay, kèm số khách thật cho quán mình và ghi chú; ghi lại cùng ngày thì thay dòng cũ. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
 | FR-RIVALS-005 | **Xoá số liệu một ngày** | Hệ thống phải cho xoá số liệu của một quán trong một ngày và trả 404 khi ngày đó chưa ghi. | Should | Một phần | `backend/modules/rivals/src/routes.rs` |
-| FR-RIVALS-006 | **Bảng theo ngày và theo tuần** | Hệ thống phải trả bảng tối đa 93 ngày: mỗi ngày số túi từng quán, thời tiết, nhãn thời tiết, yếu tố; mỗi tuần tổng túi, số ngày đã ghi, tuần trọn hay chưa, khách ước tính và thị phần. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
-| FR-RIVALS-007 | **Ước tính số khách** | Hệ thống phải ước tính số khách bằng túi × hệ số quán × tỉ lệ đang dùng, kèm khoảng thấp–cao khi có; theo ngày chỉ cho quán nhận đá hằng ngày, theo tuần cho mọi quán. | Must | Một phần | `backend/modules/rivals/src/calc.rs` |
+| FR-RIVALS-006 | **Bảng theo ngày và theo tuần** | Hệ thống phải trả bảng tối đa 93 ngày: mỗi ngày số túi từng quán, thời tiết, nhãn thời tiết, yếu tố; mỗi tuần tổng túi, số ngày đã ghi, tuần trọn hay chưa, và với tuần trọn: khách ước tính và thị phần. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
+| FR-RIVALS-007 | **Ước tính số khách** | Hệ thống phải ước tính số khách bằng túi × hệ số quán × tỉ lệ đang dùng, kèm khoảng thấp–cao khi có; theo ngày chỉ cho quán nhận đá hằng ngày, theo tuần cho mọi quán nhưng chỉ tuần trọn. | Must | Một phần | `backend/modules/rivals/src/calc.rs` |
 | FR-RIVALS-008 | **Hai cách tính tỉ lệ** | Hệ thống phải cho MANAGER chọn tỉ lệ hiệu chỉnh từ số khách thật của quán mình hoặc tỉ lệ tự đặt, và khi dùng cách khác cách đã chọn phải trả lý do (`calibration_insufficient`, `no_ratio`). | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
 | FR-RIVALS-009 | **Xuất Excel** | Hệ thống phải xuất tệp .xlsx tối đa 93 ngày gồm bốn trang (Theo ngày, Theo tuần, Phân tích, Ghi chú), mọi ô chữ là chuỗi chứ không phải công thức, và ghi nhật ký lượt xuất. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
 | FR-RIVALS-010 | **In PDF** | Hệ thống phải có trang in của bảng và phân tích để người dùng lưu thành PDF bằng trình duyệt. | Should | Chưa có | `docs/source/pages/architecture/PLAN-RIVALS.md` |
-| FR-RIVALS-011 | **Quản lý yếu tố** | Hệ thống phải cho thêm, thay, xoá yếu tố có khoảng ngày (lễ Nhật, kỳ nghỉ của người Nhật, lễ Việt Nam, khuyến mãi, sự kiện, khác), áp cho một quán hoặc mọi quán, tối đa 3000 yếu tố mỗi pháp nhân. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
+| FR-RIVALS-011 | **Quản lý yếu tố** | Hệ thống phải cho thêm, thay, xoá yếu tố có khoảng ngày trong 2000-01-01..2100-12-31 (lễ Nhật, kỳ nghỉ của người Nhật, lễ Việt Nam, khuyến mãi, sự kiện, khác), áp cho một quán hoặc mọi quán, tối đa 3000 yếu tố mỗi pháp nhân và 30 yếu tố chồng lên một ngày. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
 | FR-RIVALS-012 | **Sinh ngày lễ Nhật** | Hệ thống phải sinh ngày lễ Nhật và hai kỳ nghỉ Obon, năm mới cho một năm 2016–2099; sinh lại không tạo trùng và không làm hiện lại dòng người dùng đã xoá. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
-| FR-RIVALS-013 | **Thời tiết tự động** | Hệ thống phải lấy nhiệt độ, lượng mưa từng ngày đã qua từ Open-Meteo cho vị trí của pháp nhân khi người vận hành bật nguồn, chạy ngoài giao dịch, không ghi đè dòng nhập tay và mỗi pháp nhân tối đa một lần mỗi 30 giây. | Should | Một phần | `backend/modules/rivals/src/routes.rs` |
+| FR-RIVALS-013 | **Thời tiết tự động** | Hệ thống phải lấy nhiệt độ, lượng mưa từng ngày đã qua (tới hôm nay theo giờ của vị trí) từ Open-Meteo cho vị trí của pháp nhân khi người vận hành bật nguồn, chạy ngoài giao dịch, không ghi đè dòng nhập tay và mỗi pháp nhân tối đa một lần mỗi 30 giây. | Should | Một phần | `backend/modules/rivals/src/routes.rs` |
 | FR-RIVALS-014 | **Thời tiết nhập tay** | Hệ thống phải cho nhập tay hoặc xoá thời tiết một ngày, kể cả khi nguồn tự động tắt. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
-| FR-RIVALS-015 | **Đặt vị trí lấy thời tiết** | Hệ thống phải cho MANAGER tìm toạ độ theo tên thành phố và lưu vị trí; đổi vị trí thì xoá thời tiết đã lấy cho vị trí cũ, giữ dòng nhập tay. | Should | Một phần | `backend/modules/rivals/src/routes.rs` |
+| FR-RIVALS-015 | **Đặt vị trí lấy thời tiết** | Hệ thống phải cho MANAGER tìm toạ độ theo tên thành phố (tối đa 20 lần mỗi 10 phút, mỗi lần có nhật ký) và lưu vị trí có múi giờ IANA thật; đổi vị trí thì xoá thời tiết đã lấy cho vị trí cũ, giữ dòng nhập tay. | Should | Một phần | `backend/modules/rivals/src/routes.rs` |
 | FR-RIVALS-016 | **Ảnh hưởng của từng yếu tố** | Hệ thống phải tính ảnh hưởng của mỗi nhãn thời tiết và mỗi loại yếu tố lên số túi so với mức thường, tách kỳ theo ngày và theo tuần, và chỉ báo con số khi mỗi nhóm có ít nhất 3 kỳ. | Must | Một phần | `backend/modules/rivals/src/routes.rs` |
 | FR-RIVALS-017 | **Giải thích từng kỳ** | Hệ thống phải đặt cạnh nhau độ lệch của quán, độ lệch chung của các quán khác và các nhãn của kỳ, không gắn nhãn nguyên nhân. | Must | Một phần | `backend/modules/rivals/src/report.rs` |
 | FR-RIVALS-018 | **Thị phần ước tính** | Hệ thống phải tính thị phần theo tuần trên các quán có tuần trọn, kể cả khi chưa có tỉ lệ khách trên túi. | Should | Một phần | `backend/modules/rivals/src/calc.rs` |
 | FR-RIVALS-019 | **Ghi nguồn thời tiết** | Hệ thống phải trả dòng ghi nguồn của dữ liệu thời tiết (CC BY 4.0) cùng bảng, phân tích, cài đặt và trong tệp xuất. | Must | Một phần | `backend/crates/kaori-infra/src/weather.rs` |
 | FR-RIVALS-020 | **Cách ly pháp nhân** | Hệ thống phải chỉ cho thấy và sửa dữ liệu của pháp nhân đang làm việc; mã quán, yếu tố của pháp nhân khác trả 404 như không tồn tại. | Must | Đã có | `backend/modules/rivals/tests/rivals.rs` |
 | FR-RIVALS-021 | **Ba mức quyền** | Hệ thống phải phân quyền `rivals.read` (mọi vai), `rivals.write` (MANAGER, OPERATOR), `rivals.manage` (MANAGER). | Must | Đã có | `backend/modules/rivals/src/lib.rs` |
-| FR-RIVALS-022 | **Nhật ký thao tác** | Hệ thống phải ghi một dòng nhật ký kiểm toán cho mỗi thao tác ghi và mỗi lượt xuất trong cùng giao dịch, không ghi tên quán, ghi chú hay số liệu. | Must | Đã có | `backend/modules/rivals/src/routes.rs` |
+| FR-RIVALS-022 | **Nhật ký thao tác** | Hệ thống phải ghi một dòng nhật ký kiểm toán cho mỗi thao tác ghi, mỗi lượt xuất và mỗi lần gửi yêu cầu ra nguồn thời tiết, trong cùng giao dịch, không ghi tên quán, ghi chú, chữ đã tìm hay số liệu. | Must | Đã có | `backend/modules/rivals/src/routes.rs` |
 | FR-RIVALS-023 | **Sinh lễ Việt Nam** | Hệ thống nên sinh tự động lễ Việt Nam theo lịch âm (Tết, Giỗ Tổ…). | Could | Chưa có | `docs/source/pages/architecture/PLAN-RIVALS.md` |
 ## 3. User story
 
@@ -90,7 +90,7 @@ Mỗi use case có luồng chính, luồng phụ và luồng ngoại lệ. Ca ki
 **Luồng ngoại lệ**
 
 - EX-01: Trùng tên quán → 409 RIVALS.SHOP_NAME_TAKEN
-- EX-02: Đã đủ 100 quán → 409 RIVALS.SHOP_LIMIT
+- EX-02: Đã đủ 100 quán đang theo dõi, hay 500 quán kể cả đã lưu trữ → 409 RIVALS.SHOP_LIMIT
 - EX-03: Chọn tỉ lệ tự đặt mà không nhập tỉ lệ → 422 VALIDATION.INVALID_FIELD
 
 ### UC-RIVALS-02 · Ghi số đá hằng ngày
@@ -206,6 +206,7 @@ Mỗi use case có luồng chính, luồng phụ và luồng ngoại lệ. Ca ki
 - EX-01: Năm ngoài 2016–2099 → 422 RIVALS.YEAR_UNSUPPORTED
 - EX-02: Ngày kết thúc trước ngày bắt đầu hay khoảng quá 366 ngày → 422 VALIDATION.INVALID_FIELD
 - EX-03: Đã đủ 3000 yếu tố → 409 RIVALS.FACTOR_LIMIT
+- EX-04: Một ngày đã có 30 yếu tố chồng nhau → 409 RIVALS.FACTOR_OVERLAP_LIMIT
 
 ### UC-RIVALS-06 · Lấy và sửa thời tiết
 
@@ -237,6 +238,8 @@ Mỗi use case có luồng chính, luồng phụ và luồng ngoại lệ. Ca ki
 - EX-03: Làm mới trong 30 giây → 429 RIVALS.REFRESH_TOO_SOON
 - EX-04: Nguồn lỗi → 503 WEATHER.UNAVAILABLE, số liệu cũ giữ nguyên
 - EX-05: Vị trí bị đổi trong lúc lấy → 409 RIVALS.LOCATION_CHANGED, không ghi
+- EX-06: Lấy tới ngày sau hôm nay theo giờ của vị trí → 422 RIVALS.RANGE_INVALID
+- EX-07: Tìm địa điểm quá 20 lần trong 10 phút → 429 RIVALS.PLACES_TOO_MANY
 
 ### UC-RIVALS-07 · Phân tích vì sao số đá lên xuống
 
@@ -311,15 +314,15 @@ _Chưa có dữ liệu._
 | FR-RIVALS-008 | Hai cách tính tỉ lệ | Một phần | UC-RIVALS-01 | — | 6 |
 | FR-RIVALS-009 | Xuất Excel | Một phần | UC-RIVALS-04 | — | 3 |
 | FR-RIVALS-010 | In PDF | Chưa có | UC-RIVALS-04 | — | 3 |
-| FR-RIVALS-011 | Quản lý yếu tố | Một phần | UC-RIVALS-05 | — | 7 |
-| FR-RIVALS-012 | Sinh ngày lễ Nhật | Một phần | UC-RIVALS-05 | — | 7 |
-| FR-RIVALS-013 | Thời tiết tự động | Một phần | UC-RIVALS-06 | — | 8 |
-| FR-RIVALS-014 | Thời tiết nhập tay | Một phần | UC-RIVALS-06 | — | 8 |
+| FR-RIVALS-011 | Quản lý yếu tố | Một phần | UC-RIVALS-05 | — | 8 |
+| FR-RIVALS-012 | Sinh ngày lễ Nhật | Một phần | UC-RIVALS-05 | — | 8 |
+| FR-RIVALS-013 | Thời tiết tự động | Một phần | UC-RIVALS-06 | — | 10 |
+| FR-RIVALS-014 | Thời tiết nhập tay | Một phần | UC-RIVALS-06 | — | 10 |
 | FR-RIVALS-015 | Đặt vị trí lấy thời tiết | Một phần | UC-RIVALS-01 | — | 6 |
 | FR-RIVALS-016 | Ảnh hưởng của từng yếu tố | Một phần | UC-RIVALS-07 | — | 5 |
 | FR-RIVALS-017 | Giải thích từng kỳ | Một phần | UC-RIVALS-07 | — | 5 |
 | FR-RIVALS-018 | Thị phần ước tính | Một phần | UC-RIVALS-03, UC-RIVALS-07 | — | 10 |
-| FR-RIVALS-019 | Ghi nguồn thời tiết | Một phần | UC-RIVALS-03, UC-RIVALS-06 | — | 13 |
+| FR-RIVALS-019 | Ghi nguồn thời tiết | Một phần | UC-RIVALS-03, UC-RIVALS-06 | — | 15 |
 | FR-RIVALS-020 | Cách ly pháp nhân | Đã có | **chưa có use case** | — | — |
 | FR-RIVALS-021 | Ba mức quyền | Đã có | **chưa có use case** | — | — |
 | FR-RIVALS-022 | Nhật ký thao tác | Đã có | **chưa có use case** | — | — |

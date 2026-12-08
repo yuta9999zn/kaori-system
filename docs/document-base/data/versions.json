@@ -76,6 +76,18 @@
   "ecosystem": "rust",
   "file": "backend/Cargo.toml",
   "component": "backend",
+  "name": "chrono-tz",
+  "spec": "0.10",
+  "version": "0.10.4",
+  "pin": "lock",
+  "dev": false,
+  "note": ""
+ },
+ {
+  "kind": "library",
+  "ecosystem": "rust",
+  "file": "backend/Cargo.toml",
+  "component": "backend",
   "name": "http-body-util",
   "spec": "0.1",
   "version": "0.1.5",
@@ -294,7 +306,7 @@
   "component": "backend",
   "name": "Cargo.lock",
   "spec": "",
-  "version": "327",
+  "version": "331",
   "pin": "lock",
   "dev": false,
   "note": ""

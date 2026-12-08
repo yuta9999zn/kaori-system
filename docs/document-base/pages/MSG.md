@@ -2,11 +2,11 @@
 code: MSG
 title: "Thông báo dùng chung"
 doc_type: spec
-version: 0.4.0
+version: 0.5.0
 status: in_review
 updated: 2026-12-08
 source: docs/source/pages/spec/MSG.md
-hash: sha256:fbd683249b7bd376be62193d07f549257d54b1d84c8da4d0ed9820e04259bf60
+hash: sha256:a15277d838da47bb34342dcc56281258212e4d66267939ea678ad62e1b51747d
 ---
 
 # Thông báo dùng chung
@@ -148,17 +148,19 @@ Mỗi thông báo hiển thị cho người dùng được định nghĩa một 
 | USR-ERR64 | Không tìm thấy yếu tố này. | Module rivals: yếu tố không có, đã ẩn, hoặc thuộc khách khác. | Toast: tải lại danh sách yếu tố. | `RIVALS.FACTOR_NOT_FOUND` | 404 |
 | USR-ERR65 | Chưa có thời tiết ngày này. | Module rivals: xoá thời tiết của một ngày chưa có. | Toast: tải lại bảng. | `RIVALS.WEATHER_NOT_FOUND` | 404 |
 | USR-ERR66 | Đã có quán trùng tên. | Module rivals: tên quán trùng (không phân biệt hoa thường, bỏ khoảng trắng hai đầu) với quán khác của pháp nhân, kể cả quán đã lưu trữ. | Inline ở ô tên quán; nếu quán cũ đã lưu trữ, gợi ý khôi phục. | `RIVALS.SHOP_NAME_TAKEN` | 409 |
-| USR-ERR67 | Chỉ ghi số liệu từ năm 2000 tới hôm nay. | Module rivals: ngày ghi số liệu hay thời tiết trước 2000-01-01 hoặc sau hôm nay. | Inline ở ô ngày. | `RIVALS.DAY_OUT_OF_RANGE` | 422 |
-| USR-ERR68 | Khoảng ngày không hợp lệ. | Module rivals: `to` trước `from`, khoảng dài quá giới hạn của màn (bảng và tệp xuất 93 ngày; phân tích, yếu tố, thời tiết 366 ngày), hoặc ngoài khoảng nguồn thời tiết có (1940-01-01 tới hôm nay). `detail` nêu giới hạn. | Inline ở bộ chọn khoảng ngày. | `RIVALS.RANGE_INVALID` | 422 |
+| USR-ERR67 | Ngày ngoài khoảng nhận ghi: số liệu từ năm 2000, thời tiết từ năm 1940, tới hôm nay. | Module rivals: ngày ghi hay xoá số liệu trước 2000-01-01, ngày thời tiết trước 1940-01-01, hoặc sau hôm nay. | Inline ở ô ngày. | `RIVALS.DAY_OUT_OF_RANGE` | 422 |
+| USR-ERR68 | Khoảng ngày không hợp lệ. | Module rivals: `to` trước `from`, khoảng dài quá giới hạn của màn (bảng và tệp xuất 93 ngày; phân tích, yếu tố, thời tiết 366 ngày), ngoài 1940-01-01..2100-12-31, hoặc (lấy thời tiết) sau hôm nay theo giờ của vị trí. `detail` nêu giới hạn. | Inline ở bộ chọn khoảng ngày. | `RIVALS.RANGE_INVALID` | 422 |
 | USR-ERR69 | Chỉ sinh được ngày lễ cho các năm 2016–2099. | Module rivals: năm sinh ngày lễ Nhật ngoài khoảng thuật toán được kiểm. | Inline ở ô năm. | `RIVALS.YEAR_UNSUPPORTED` | 422 |
 | USR-ERR70 | Vừa làm mới thời tiết. Vui lòng thử lại sau ít giây. | Module rivals: làm mới thời tiết lần nữa trong 30 giây; có `Retry-After`. | Toast: tắt nút làm mới tới hết `Retry-After`. | `RIVALS.REFRESH_TOO_SOON` | 429 |
+| USR-ERR71 | Đã tìm địa điểm nhiều lần. Vui lòng thử lại sau ít phút. | Module rivals: tìm địa điểm quá 20 lần trong 10 phút ở một pháp nhân; có `Retry-After`. | Inline ở ô tìm: tắt nút tìm tới hết `Retry-After`. | `RIVALS.PLACES_TOO_MANY` | 429 |
 | BIZ-ERR33 | Chỉ ghi số khách thật cho quán của mình. | Module rivals: dòng số liệu có `customers` cho quán không đánh dấu quán mình. Số khách thật dùng để hiệu chỉnh tỉ lệ (RULE-RIVALS-01). | Inline ở ô số khách; ẩn ô số khách với quán đối thủ. | `RIVALS.CUSTOMERS_OWN_ONLY` | 422 |
-| BIZ-ERR34 | Đã đủ 100 quán đang theo dõi. Hãy lưu trữ quán không còn theo dõi. | Module rivals: thêm hoặc khôi phục quán khi pháp nhân đã có 100 quán chưa lưu trữ. | Dialog: mở danh sách quán để lưu trữ. | `RIVALS.SHOP_LIMIT` | 409 |
+| BIZ-ERR34 | Đã đến giới hạn số quán: 100 quán đang theo dõi, 500 quán kể cả quán đã lưu trữ. | Module rivals: thêm hoặc khôi phục quán khi pháp nhân đã có 100 quán chưa lưu trữ, hoặc thêm quán khi đã có 500 quán kể cả đã lưu trữ (quán không xoá được). `detail` nêu giới hạn nào. | Dialog: mở danh sách quán để lưu trữ, hoặc khôi phục một quán cũ thay vì thêm mới. | `RIVALS.SHOP_LIMIT` | 409 |
 | BIZ-ERR35 | Quán đã lưu trữ không nhận số liệu mới. | Module rivals: ghi số liệu cho quán đã lưu trữ; `errors[]` nêu dòng. | Inline ở dòng của quán; gợi ý khôi phục quán. | `RIVALS.SHOP_ARCHIVED` | 409 |
 | BIZ-ERR36 | Quán còn số khách thật đã ghi. Xoá các số khách đó trước khi bỏ đánh dấu quán mình. | Module rivals: bỏ `is_own` khi quán còn dòng có `customers`; nếu cho bỏ, số khách thật sẽ nằm ở quán đối thủ. | Dialog: giải thích và mở bảng của quán. | `RIVALS.SHOP_HAS_CUSTOMERS` | 409 |
 | BIZ-ERR37 | Đã đủ 3000 yếu tố. Hãy xoá yếu tố cũ không còn dùng. | Module rivals: thêm hoặc sinh yếu tố khi pháp nhân đã có 3000 dòng (kể cả dòng đã ẩn). | Dialog. | `RIVALS.FACTOR_LIMIT` | 409 |
+| BIZ-ERR41 | Một ngày trong khoảng này đã có 30 yếu tố. Hãy ẩn hoặc gộp bớt trước khi thêm. | Module rivals: thêm, thay hay sinh yếu tố làm một ngày có quá 30 yếu tố chưa ẩn chồng nhau. `detail` nêu ngày. | Dialog: mở danh sách yếu tố của ngày đó. | `RIVALS.FACTOR_OVERLAP_LIMIT` | 409 |
 | BIZ-ERR38 | Nguồn thời tiết tự động chưa bật. Bạn vẫn nhập tay được thời tiết từng ngày. | Module rivals: tìm toạ độ hay lấy thời tiết khi máy chủ không cấu hình nguồn (`KAORI_WEATHER=off`, mặc định; PLAN-RIVALS D29). | Toast; giao diện ẩn nút lấy thời tiết khi `weather_enabled` là false. | `RIVALS.WEATHER_DISABLED` | 409 |
-| BIZ-ERR39 | Chưa đặt vị trí lấy thời tiết. Hãy chọn thành phố trong cài đặt. | Module rivals: lấy thời tiết khi cài đặt chưa có vị trí. | Dialog: mở cài đặt vị trí. | `RIVALS.PLACE_REQUIRED` | 409 |
+| BIZ-ERR39 | Chưa đặt vị trí lấy thời tiết. Hãy chọn thành phố trong cài đặt. | Module rivals: lấy thời tiết khi cài đặt chưa có vị trí, hoặc múi giờ của vị trí đã lưu không còn hợp lệ. | Dialog: mở cài đặt vị trí. | `RIVALS.PLACE_REQUIRED` | 409 |
 | BIZ-ERR40 | Vị trí vừa được đổi trong lúc lấy thời tiết. Vui lòng làm mới lại. | Module rivals: người khác đổi vị trí giữa lúc gọi nguồn và lúc ghi; số liệu của vị trí cũ không được ghi. | Toast: tải lại cài đặt rồi làm mới. | `RIVALS.LOCATION_CHANGED` | 409 |
 ## Xác nhận
 

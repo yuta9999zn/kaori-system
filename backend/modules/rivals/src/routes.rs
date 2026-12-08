@@ -37,8 +37,15 @@ use crate::{MANAGE, READ, WRITE};
 
 /// Số quán chưa lưu trữ tối đa của một pháp nhân.
 pub const MAX_SHOPS: i64 = 100;
+/// Số quán tối đa kể cả đã lưu trữ (quán chỉ lưu trữ, không xoá: D36).
+pub const MAX_SHOPS_TOTAL: i64 = 500;
 /// Số yếu tố tối đa của một pháp nhân (kể cả dòng đã ẩn).
 pub const MAX_FACTORS: i64 = 3000;
+/// Số yếu tố (chưa ẩn) tối đa chồng lên cùng một ngày.
+pub const MAX_FACTORS_PER_DAY: i64 = 30;
+/// Số lần tìm địa điểm tối đa của một pháp nhân trong [`PLACES_WINDOW_S`] giây.
+pub const PLACES_MAX: i32 = 20;
+pub const PLACES_WINDOW_S: i64 = 600;
 /// Khoảng ngày tối đa của bảng và tệp xuất.
 pub const BOARD_MAX_DAYS: i64 = 93;
 /// Khoảng ngày tối đa của phân tích, danh sách yếu tố, lần làm mới thời tiết.
@@ -47,8 +54,10 @@ pub const LONG_MAX_DAYS: i64 = 366;
 pub const REFRESH_COOLDOWN_S: i64 = 30;
 /// Số liệu sớm nhất (theo ngày) nhận ghi.
 const FIRST_DAY: (i32, u32, u32) = (2000, 1, 1);
-/// Thời tiết lưu trữ sớm nhất của nguồn.
+/// Thời tiết lưu trữ sớm nhất của nguồn; cũng là ngày sớm nhất của mọi khoảng ngày.
 const WEATHER_FIRST_DAY: (i32, u32, u32) = (1940, 1, 1);
+/// Ngày muộn nhất của mọi khoảng ngày và yếu tố (yếu tố được đặt trước cho tương lai).
+const LAST_DAY: (i32, u32, u32) = (2100, 12, 31);
 const XLSX: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 pub fn api() -> ModuleRoutes {
@@ -95,14 +104,25 @@ fn latest_day() -> NaiveDate {
     today() + Duration::days(1)
 }
 
-/// Tên: chuẩn hoá NFC, bỏ khoảng trắng hai đầu, 1–200 ký tự, không ký tự điều khiển.
+/// Ký tự đổi chiều chữ (Unicode bidi): làm chữ hiện khác thứ tự lưu, dùng để
+/// giả tên (ví dụ tên quán trong tệp Excel). Không nhận ở tên và ghi chú.
+fn bidi_control(c: char) -> bool {
+    matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{200E}' | '\u{200F}' | '\u{061C}')
+}
+
+/// Tên: chuẩn hoá NFC, bỏ khoảng trắng hai đầu, 1–200 ký tự, không ký tự điều
+/// khiển hay ký tự đổi chiều chữ.
 fn check_name(field: &str, name: &str) -> Result<String, Problem> {
     let name: String = name.nfc().collect::<String>().trim().to_string();
     if name.is_empty() || name.chars().count() > 200 {
         return Err(field_error(field, "LENGTH", "Tên dài 1–200 ký tự."));
     }
-    if name.chars().any(char::is_control) {
-        return Err(field_error(field, "CHARACTERS", "Tên không được có ký tự điều khiển."));
+    if name.chars().any(|c| c.is_control() || bidi_control(c)) {
+        return Err(field_error(
+            field,
+            "CHARACTERS",
+            "Tên không được có ký tự điều khiển hay ký tự đổi chiều chữ.",
+        ));
     }
     Ok(name)
 }
@@ -111,11 +131,16 @@ fn check_name(field: &str, name: &str) -> Result<String, Problem> {
 fn check_note<'a>(field: &str, note: Option<&'a str>) -> Result<Option<&'a str>, Problem> {
     match note {
         Some(n) if n.chars().count() > 2000 => Err(field_error(field, "LENGTH", "Ghi chú tối đa 2000 ký tự.")),
-        Some(n) if n.chars().any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t')) => Err(field_error(
-            field,
-            "CHARACTERS",
-            "Ghi chú không được có ký tự điều khiển.",
-        )),
+        Some(n)
+            if n.chars()
+                .any(|c| (c.is_control() && !matches!(c, '\n' | '\r' | '\t')) || bidi_control(c)) =>
+        {
+            Err(field_error(
+                field,
+                "CHARACTERS",
+                "Ghi chú không được có ký tự điều khiển hay ký tự đổi chiều chữ.",
+            ))
+        }
         Some(n) if n.trim().is_empty() => Ok(None),
         other => Ok(other),
     }
@@ -136,18 +161,24 @@ fn check_number(field: &str, v: f64, lo: f64, hi: f64, inclusive_low: bool) -> R
     }
 }
 
-/// `from..=to` đúng chiều và không dài quá `max` ngày.
+/// `from..=to` trong 1940-01-01..2100-12-31, đúng chiều, không dài quá `max`
+/// ngày. Ngày ngoài khoảng bị từ chối trước mọi phép tính ngày (không tràn số).
 fn check_range(from: NaiveDate, to: NaiveDate, max: i64) -> Result<i64, Problem> {
-    let days = (to - from).num_days() + 1;
+    let bounded = from >= ymd(WEATHER_FIRST_DAY) && to <= ymd(LAST_DAY);
+    let days = if bounded { (to - from).num_days() + 1 } else { 0 };
     if days < 1 || days > max {
         return Err(Problem::validation(
             "RIVALS.RANGE_INVALID",
-            format!("Khoảng ngày phải từ `from` tới `to` (không trước `from`), tối đa {max} ngày."),
+            format!("Khoảng ngày phải nằm trong 1940-01-01..2100-12-31, `to` không trước `from`, tối đa {max} ngày."),
         )
         .with_field("to", "RANGE", format!("Tối đa {max} ngày.")));
     }
     Ok(days)
 }
+
+/// Hệ số và tỉ lệ nhỏ nhất nhận ghi: cột `NUMERIC(8,4)` (K-9) làm tròn tới 4 chữ
+/// số thập phân, nhỏ hơn thì thành 0 và vi phạm ràng buộc `> 0`.
+const MIN_FACTOR: f64 = 0.0001;
 
 /// Trường có mặt thành `Some(..)`; vắng mặt thành `None` nhờ `default`. Với
 /// `T` không nhận `null`, gửi `null` là lỗi thân request.
@@ -201,7 +232,7 @@ struct NewShop {
     /// Mặc định `false`.
     #[serde(default)]
     is_own: Option<bool>,
-    /// Lớn hơn 0, tối đa 100; mặc định 1.
+    /// 0,0001–100; mặc định 1.
     #[serde(default)]
     multiplier: Option<f64>,
     /// Mặc định `batch` (an toàn khi chưa biết).
@@ -280,16 +311,27 @@ async fn create_shop(State(state): State<ModuleState>, auth: Auth, ApiJson(b): A
     let name = check_name("name", &b.name)?;
     let note = check_note("note", b.note.as_deref())?;
     let multiplier = match b.multiplier {
-        Some(m) => check_number("multiplier", m, 0.0, 100.0, false)?,
+        Some(m) => check_number("multiplier", m, MIN_FACTOR, 100.0, true)?,
         None => 1.0,
     };
     let delivery = b.delivery.unwrap_or(Delivery::Batch);
     let ent = auth.enterprise_id();
     let mut tx = state.db().tenant(auth.tenant()).await?;
-    if repo::lock_shop_count(tx.conn(), ent).await? >= MAX_SHOPS {
+    let count = repo::lock_shop_count(tx.conn(), ent).await?;
+    if count.active >= MAX_SHOPS {
         return Err(Problem::conflict(
             "RIVALS.SHOP_LIMIT",
             format!("Mỗi doanh nghiệp theo dõi tối đa {MAX_SHOPS} quán. Hãy lưu trữ quán không còn theo dõi."),
+        )
+        .into());
+    }
+    if count.total >= MAX_SHOPS_TOTAL {
+        return Err(Problem::conflict(
+            "RIVALS.SHOP_LIMIT",
+            format!(
+                "Mỗi doanh nghiệp có tối đa {MAX_SHOPS_TOTAL} quán kể cả quán đã lưu trữ. Hãy khôi phục một quán cũ \
+                 thay vì thêm quán mới."
+            ),
         )
         .into());
     }
@@ -375,7 +417,7 @@ async fn update_shop(
     };
     let multiplier = b
         .multiplier
-        .map(|m| check_number("multiplier", m, 0.0, 100.0, false))
+        .map(|m| check_number("multiplier", m, MIN_FACTOR, 100.0, true))
         .transpose()?;
     let ent = auth.enterprise_id();
     let mut tx = state.db().tenant(auth.tenant()).await?;
@@ -392,7 +434,8 @@ async fn update_shop(
         )
         .into());
     }
-    if b.archived == Some(false) && current.archived && repo::lock_shop_count(tx.conn(), ent).await? >= MAX_SHOPS {
+    if b.archived == Some(false) && current.archived && repo::lock_shop_count(tx.conn(), ent).await?.active >= MAX_SHOPS
+    {
         return Err(Problem::conflict(
             "RIVALS.SHOP_LIMIT",
             format!("Mỗi doanh nghiệp theo dõi tối đa {MAX_SHOPS} quán."),
@@ -476,6 +519,16 @@ fn check_day(day: NaiveDate) -> Result<NaiveDate, Problem> {
     Ok(day)
 }
 
+fn check_weather_day(day: NaiveDate) -> Result<NaiveDate, Problem> {
+    if day < ymd(WEATHER_FIRST_DAY) || day > latest_day() {
+        return Err(Problem::validation(
+            "RIVALS.DAY_OUT_OF_RANGE",
+            "Thời tiết nhận từ 1940-01-01 tới hôm nay.",
+        ));
+    }
+    Ok(day)
+}
+
 /// Ghi số liệu một ngày (`rivals.write`).
 #[utoipa::path(
     post,
@@ -554,7 +607,7 @@ async fn save_day(
         tx.conn(),
         &auth
             .audit("rivals.day_save", Outcome::Success)
-            .details(json!({ "day": day, "count": out.len() })),
+            .details(json!({ "day": day, "count": out.len(), "shops": ids })),
     )
     .await?;
     tx.commit().await?;
@@ -580,6 +633,7 @@ async fn delete_entry(
     ApiPath((day, shop_id)): ApiPath<(NaiveDate, Uuid)>,
 ) -> ApiResult<StatusCode> {
     auth.require(&WRITE)?;
+    let day = check_day(day)?;
     let mut tx = state.db().tenant(auth.tenant()).await?;
     if !repo::delete_daily(tx.conn(), auth.enterprise_id(), shop_id, day).await? {
         return Err(Problem::not_found("RIVALS.ENTRY_NOT_FOUND", "Quán chưa có số liệu ngày này.").into());
@@ -667,7 +721,11 @@ async fn board(State(state): State<ModuleState>, auth: Auth, ApiQuery(q): ApiQue
     let mut tx = state.db().tenant(auth.tenant()).await?;
     let l = load(tx.conn(), auth.enterprise_id(), q.from, q.to).await?;
     tx.rollback().await?;
-    Ok(data(report::board(&l, attribution(&state))))
+    let src = attribution(&state);
+    let board = tokio::task::spawn_blocking(move || report::board(&l, src))
+        .await
+        .map_err(Problem::internal)?;
+    Ok(data(board))
 }
 
 /// Phân tích yếu tố ảnh hưởng (`rivals.read`; tối đa 366 ngày).
@@ -697,7 +755,11 @@ async fn analysis(
                 .into());
         }
     }
-    Ok(data(report::analysis(&l, q.shop_id, attribution(&state))))
+    let src = attribution(&state);
+    let a = tokio::task::spawn_blocking(move || report::analysis(&l, q.shop_id, src))
+        .await
+        .map_err(Problem::internal)?;
+    Ok(data(a))
 }
 
 /// Tệp Excel (OpenAPI: chuỗi nhị phân).
@@ -726,13 +788,18 @@ async fn export(
     let days = check_range(q.from, q.to, BOARD_MAX_DAYS)?;
     let mut tx = state.db().tenant(auth.tenant()).await?;
     let l = load(tx.conn(), auth.enterprise_id(), q.from, q.to).await?;
+    tx.rollback().await?;
+    // Dựng tệp ngoài giao dịch (không giữ kết nối trong lúc tính), rồi ghi lượt xuất.
     let src = attribution(&state);
-    let board = report::board(&l, src);
-    let analysis = report::analysis(&l, None, src);
     let at = Utc::now();
-    let bytes = tokio::task::spawn_blocking(move || crate::xlsx::build(&board, &analysis, at))
-        .await
-        .map_err(Problem::internal)??;
+    let bytes = tokio::task::spawn_blocking(move || {
+        let board = report::board(&l, src);
+        let analysis = report::analysis(&l, None, src);
+        crate::xlsx::build(&board, &analysis, at)
+    })
+    .await
+    .map_err(Problem::internal)??;
+    let mut tx = state.db().tenant(auth.tenant()).await?;
     audit::record(
         tx.conn(),
         &auth
@@ -765,8 +832,9 @@ struct FactorBody {
     kind: FactorKind,
     /// 1–200 ký tự.
     name: String,
+    /// Từ 2000-01-01.
     start_day: NaiveDate,
-    /// Không trước `start_day`; khoảng tối đa 366 ngày.
+    /// Không trước `start_day`, tới 2100-12-31; khoảng tối đa 366 ngày.
     end_day: NaiveDate,
     /// Chỉ áp cho quán này; bỏ trống là mọi quán.
     #[serde(default)]
@@ -778,6 +846,13 @@ struct FactorBody {
 fn check_factor(b: &FactorBody) -> Result<String, Problem> {
     let name = check_name("name", &b.name)?;
     check_note("note", b.note.as_deref())?;
+    if b.start_day < ymd(FIRST_DAY) || b.end_day > ymd(LAST_DAY) {
+        return Err(field_error(
+            "start_day",
+            "RANGE",
+            "Yếu tố nằm trong 2000-01-01..2100-12-31.",
+        ));
+    }
     let days = (b.end_day - b.start_day).num_days();
     if !(0..=365).contains(&days) {
         return Err(field_error(
@@ -807,6 +882,18 @@ fn factor_limit() -> Problem {
         "RIVALS.FACTOR_LIMIT",
         format!("Mỗi doanh nghiệp có tối đa {MAX_FACTORS} yếu tố."),
     )
+}
+
+/// Sau khi ghi (cùng giao dịch): không ngày nào trong `from..=to` có quá
+/// [`MAX_FACTORS_PER_DAY`] yếu tố chồng lên nhau; có thì người gọi huỷ giao dịch.
+async fn check_factor_overlap(c: &mut PgConnection, ent: Uuid, from: NaiveDate, to: NaiveDate) -> Result<(), Problem> {
+    if let Some(day) = repo::crowded_factor_day(c, ent, from, to, MAX_FACTORS_PER_DAY).await? {
+        return Err(Problem::conflict(
+            "RIVALS.FACTOR_OVERLAP_LIMIT",
+            format!("Ngày {day} đã có {MAX_FACTORS_PER_DAY} yếu tố; ẩn hay gộp bớt trước khi thêm."),
+        ));
+    }
+    Ok(())
 }
 
 /// Yếu tố giao khoảng ngày (`rivals.read`; tối đa 366 ngày).
@@ -864,6 +951,7 @@ async fn create_factor(
         note: check_note("note", b.note.as_deref())?,
     };
     let f = repo::insert_factor(tx.conn(), ent, auth.user_id(), &input).await?;
+    check_factor_overlap(tx.conn(), ent, f.start_day, f.end_day).await?;
     audit::record(
         tx.conn(),
         &auth
@@ -912,6 +1000,7 @@ async fn replace_factor(
     let f = repo::replace_factor(tx.conn(), ent, id, &input)
         .await?
         .ok_or_else(factor_not_found)?;
+    check_factor_overlap(tx.conn(), ent, f.start_day, f.end_day).await?;
     audit::record(
         tx.conn(),
         &auth
@@ -1007,7 +1096,10 @@ async fn generate_factors(
         .map(|h| (FactorKind::JpHoliday, h))
         .chain(breaks.into_iter().map(|h| (FactorKind::JpBreak, h)))
         .collect();
-    if repo::lock_factor_count(tx.conn(), ent).await? + all.len() as i64 > MAX_FACTORS {
+    let count = repo::lock_factor_count(tx.conn(), ent).await?;
+    let keys: Vec<String> = all.iter().map(|(_, h)| h.key.clone()).collect();
+    let new = all.len() as i64 - repo::existing_rule_keys(tx.conn(), ent, &keys).await?;
+    if count + new > MAX_FACTORS {
         return Err(factor_limit().into());
     }
     let mut added = 0;
@@ -1015,6 +1107,12 @@ async fn generate_factors(
         if repo::insert_generated(tx.conn(), ent, auth.user_id(), *kind, h).await? {
             added += 1;
         }
+    }
+    if let (Some(a), Some(z)) = (
+        all.iter().map(|(_, h)| h.start).min(),
+        all.iter().map(|(_, h)| h.end).max(),
+    ) {
+        check_factor_overlap(tx.conn(), ent, a, z).await?;
     }
     audit::record(
         tx.conn(),
@@ -1117,7 +1215,7 @@ struct SettingsChange {
     #[serde(default, deserialize_with = "present")]
     #[schema(value_type = RatioMode, required = false)]
     ratio_mode: Option<RatioMode>,
-    /// Lớn hơn 0, tối đa 1000.
+    /// 0,0001–1000.
     #[serde(default, deserialize_with = "present")]
     #[schema(value_type = Option<f64>, required = false)]
     manual_ratio: Option<Option<f64>>,
@@ -1154,7 +1252,7 @@ async fn update_settings(
         return Err(Problem::validation("VALIDATION.EMPTY_CHANGE", "Không có trường nào cần đổi.").into());
     }
     if let Some(Some(r)) = b.manual_ratio {
-        check_number("manual_ratio", r, 0.0, 1000.0, false)?;
+        check_number("manual_ratio", r, MIN_FACTOR, 1000.0, true)?;
     }
     let place = match &b.place {
         Some(Some(p)) => {
@@ -1162,7 +1260,12 @@ async fn update_settings(
             check_number("place.latitude", p.latitude, -90.0, 90.0, true)?;
             check_number("place.longitude", p.longitude, -180.0, 180.0, true)?;
             if !weather::valid_timezone(&p.timezone) {
-                return Err(field_error("place.timezone", "FORMAT", "Múi giờ IANA, ví dụ Asia/Ho_Chi_Minh.").into());
+                return Err(field_error(
+                    "place.timezone",
+                    "FORMAT",
+                    "Múi giờ có trong cơ sở dữ liệu IANA, ví dụ Asia/Ho_Chi_Minh.",
+                )
+                .into());
             }
             Some(Some((name, p.latitude, p.longitude, p.timezone.clone())))
         }
@@ -1171,6 +1274,8 @@ async fn update_settings(
     };
     let ent = auth.enterprise_id();
     let mut tx = state.db().tenant(auth.tenant()).await?;
+    // Có dòng rồi mới khoá được: hai lần sửa đầu tiên cùng lúc không chạy đua.
+    repo::ensure_settings(tx.conn(), ent).await?;
     let old = repo::settings(tx.conn(), ent, true).await?;
     let mut new = old.clone();
     if let Some(m) = b.ratio_mode {
@@ -1214,7 +1319,8 @@ async fn update_settings(
 #[derive(Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
 struct PlaceQuery {
-    /// Tên thành phố, 2–100 ký tự (chỉ tên thành phố được gửi tới nguồn thời tiết).
+    /// Chữ tự do 2–100 ký tự, gửi nguyên văn tới nguồn thời tiết: chỉ nhập tên
+    /// thành phố, không nhập thông tin khác.
     q: String,
 }
 
@@ -1245,6 +1351,8 @@ impl From<PlaceHit> for PlaceHitOutput {
 }
 
 /// Tìm toạ độ theo tên thành phố (`rivals.manage`; cần nguồn thời tiết đang bật).
+/// Mỗi pháp nhân tối đa 20 lần mỗi 10 phút; mỗi lần gửi đi được ghi nhật ký
+/// kiểm toán (không ghi chữ đã tìm).
 #[utoipa::path(
     get,
     path = "/rivals/places",
@@ -1263,9 +1371,21 @@ async fn search_places(
     let source = weather_service(&state)?;
     let query: String = q.q.nfc().collect::<String>().trim().to_string();
     let n = query.chars().count();
-    if !(2..=100).contains(&n) || query.chars().any(char::is_control) {
+    if !(2..=100).contains(&n) || query.chars().any(|c| c.is_control() || bidi_control(c)) {
         return Err(field_error("q", "LENGTH", "Tên thành phố 2–100 ký tự.").into());
     }
+    let ent = auth.enterprise_id();
+    let mut tx = state.db().tenant(auth.tenant()).await?;
+    if let Some(wait) = repo::claim_place_search(tx.conn(), ent, PLACES_WINDOW_S, PLACES_MAX).await? {
+        return Err(Problem::rate_limited(
+            "RIVALS.PLACES_TOO_MANY",
+            "Đã tìm địa điểm nhiều lần; thử lại sau ít phút.",
+            u32::try_from(wait).unwrap_or(1),
+        )
+        .into());
+    }
+    audit::record(tx.conn(), &auth.audit("rivals.places_search", Outcome::Success)).await?;
+    tx.commit().await?;
     let hits = source.places(&query).await?;
     Ok(data(hits.into_iter().map(PlaceHitOutput::from).collect::<Vec<_>>()))
 }
@@ -1278,7 +1398,7 @@ async fn search_places(
 struct RefreshBody {
     /// Từ 1940-01-01.
     from: NaiveDate,
-    /// Tới hôm nay (chỉ số liệu đã xảy ra); khoảng tối đa 366 ngày.
+    /// Tới hôm nay theo giờ của vị trí (chỉ số liệu đã xảy ra); khoảng tối đa 366 ngày.
     to: NaiveDate,
 }
 
@@ -1305,7 +1425,8 @@ fn place_of(s: &SettingsRow) -> Option<Place> {
 
 /// Lấy thời tiết từ nguồn cho một khoảng ngày (`rivals.manage`). Gọi nguồn khi
 /// không giữ giao dịch nào; ghi lại chỉ khi vị trí chưa đổi trong lúc chờ.
-/// Mỗi pháp nhân tối đa một lần mỗi 30 giây.
+/// Mỗi pháp nhân tối đa một lần mỗi 30 giây. Nhật ký kiểm toán ghi cả lần gửi đi
+/// (`rivals.weather_fetch`) và lần ghi số liệu (`rivals.weather_refresh`).
 #[utoipa::path(
     post,
     path = "/rivals/weather/refresh",
@@ -1324,38 +1445,54 @@ async fn refresh_weather(
     let source = weather_service(&state)?;
     let days = check_range(b.from, b.to, LONG_MAX_DAYS)?;
     // Chỉ lấy số liệu đã xảy ra (không lấy dự báo): phân tích so số túi đã ghi.
-    let now = latest_day();
-    if b.from < ymd(WEATHER_FIRST_DAY) || b.to > now {
-        return Err(
-            Problem::validation("RIVALS.RANGE_INVALID", "Thời tiết lấy được từ 1940-01-01 tới hôm nay.")
-                .with_field("to", "RANGE", "Ngoài khoảng nguồn có số liệu.")
-                .into(),
-        );
+    // Kiểm thô theo ngày muộn nhất mọi múi giờ; kiểm đúng theo ngày địa phương ở bước 1.
+    let to_late = || {
+        Problem::validation(
+            "RIVALS.RANGE_INVALID",
+            "Thời tiết lấy được từ 1940-01-01 tới hôm nay (theo giờ của vị trí).",
+        )
+        .with_field("to", "RANGE", "Sau hôm nay.")
+    };
+    if b.to > latest_day() {
+        return Err(to_late().into());
     }
     let ent = auth.enterprise_id();
 
-    // 1. Đọc vị trí, giữ chỗ lần làm mới (khoảng nghỉ), đóng giao dịch.
+    // 1. Đọc vị trí, giữ chỗ lần làm mới (khoảng nghỉ), ghi nhật ký lần gửi đi, đóng giao dịch.
     let mut tx = state.db().tenant(auth.tenant()).await?;
     let s = repo::settings(tx.conn(), ent, true).await?;
     let Some(place) = place_of(&s) else {
         return Err(Problem::conflict("RIVALS.PLACE_REQUIRED", "Chưa đặt vị trí lấy thời tiết trong cài đặt.").into());
     };
-    if let Some(last) = s.weather_refreshed_at {
-        let wait = REFRESH_COOLDOWN_S - (Utc::now() - last).num_seconds();
-        if wait > 0 {
-            return Err(Problem::rate_limited(
-                "RIVALS.REFRESH_TOO_SOON",
-                "Vừa làm mới thời tiết; thử lại sau ít giây.",
-                u32::try_from(wait).unwrap_or(1),
-            )
-            .into());
-        }
+    let Some(today) = weather::today_in(&place.timezone, Utc::now()) else {
+        return Err(Problem::conflict(
+            "RIVALS.PLACE_REQUIRED",
+            "Múi giờ của vị trí đã lưu không còn hợp lệ; đặt lại vị trí trong cài đặt.",
+        )
+        .into());
+    };
+    if b.to > today {
+        return Err(to_late().into());
     }
-    repo::mark_weather_refresh(tx.conn(), ent).await?;
+    if let Some(wait) = repo::claim_weather_refresh(tx.conn(), ent, REFRESH_COOLDOWN_S).await? {
+        return Err(Problem::rate_limited(
+            "RIVALS.REFRESH_TOO_SOON",
+            "Vừa làm mới thời tiết; thử lại sau ít giây.",
+            u32::try_from(wait).unwrap_or(1),
+        )
+        .into());
+    }
+    audit::record(
+        tx.conn(),
+        &auth
+            .audit("rivals.weather_fetch", Outcome::Success)
+            .details(json!({ "range_days": days })),
+    )
+    .await?;
     tx.commit().await?;
 
     // 2. Gọi nguồn, không giữ giao dịch (bộ nối có hạn tổng ngắn hơn hạn request).
-    let fetched = source.daily(&place, b.from, b.to, now).await?;
+    let fetched = source.daily(&place, b.from, b.to, today).await?;
 
     // 3. Ghi, nếu vị trí chưa đổi trong lúc chờ.
     let mut tx = state.db().tenant(auth.tenant()).await?;
@@ -1426,7 +1563,7 @@ async fn set_weather(
     ApiJson(b): ApiJson<WeatherBody>,
 ) -> ApiResult<Data> {
     auth.require(&WRITE)?;
-    let day = check_day(day)?;
+    let day = check_weather_day(day)?;
     if b.temp_max.is_none() && b.temp_min.is_none() && b.precip_mm.is_none() {
         return Err(Problem::validation("VALIDATION.EMPTY_CHANGE", "Nhập ít nhất một trường.").into());
     }
@@ -1472,6 +1609,7 @@ async fn delete_weather(
     ApiPath(day): ApiPath<NaiveDate>,
 ) -> ApiResult<StatusCode> {
     auth.require(&WRITE)?;
+    let day = check_weather_day(day)?;
     let mut tx = state.db().tenant(auth.tenant()).await?;
     if !repo::delete_weather(tx.conn(), auth.enterprise_id(), day).await? {
         return Err(Problem::not_found("RIVALS.WEATHER_NOT_FOUND", "Chưa có thời tiết ngày này.").into());

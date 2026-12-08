@@ -124,6 +124,9 @@ CREATE TABLE rivals_settings (
     timezone      text CHECK (timezone IS NULL OR timezone ~ '^[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}$'),
     -- Lần làm mới thời tiết gần nhất: chặn gọi nguồn dồn dập (RIVALS.REFRESH_TOO_SOON).
     weather_refreshed_at timestamptz,
+    -- Cửa sổ đếm lần tìm địa điểm (RIVALS.PLACES_TOO_MANY): mốc mở cửa sổ và số lần trong cửa sổ.
+    places_window_start timestamptz,
+    places_count  integer NOT NULL DEFAULT 0 CHECK (places_count >= 0),
     updated_by    uuid REFERENCES users (id),
     created_at    timestamptz NOT NULL DEFAULT now(),
     updated_at    timestamptz NOT NULL DEFAULT now(),

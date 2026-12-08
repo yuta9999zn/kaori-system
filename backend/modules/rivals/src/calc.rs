@@ -17,12 +17,13 @@ use chrono::{Datelike, Duration, NaiveDate};
 use serde::Serialize;
 use uuid::Uuid;
 
-/// RULE-RIVALS-01: số tuần trọn gần nhất (của các quán mình) được dùng.
-pub const CALIBRATION_WEEKS: usize = 12;
-/// RULE-RIVALS-01: cần ít nhất chừng này tuần trọn.
-pub const CALIBRATION_MIN_WEEKS: usize = 4;
-/// RULE-RIVALS-01: khoảng thấp–cao lấy từ tỉ lệ của các cửa sổ trượt chừng này tuần.
-pub const CALIBRATION_WINDOW_WEEKS: usize = 4;
+/// RULE-RIVALS-01: số mẫu gần nhất được dùng. Một mẫu là một tuần trọn của một
+/// quán mình (cả 7 ngày có số túi và số khách).
+pub const CALIBRATION_SAMPLES: usize = 12;
+/// RULE-RIVALS-01: cần ít nhất chừng này mẫu.
+pub const CALIBRATION_MIN_SAMPLES: usize = 4;
+/// RULE-RIVALS-01: khoảng thấp–cao lấy từ tỉ lệ của các cửa sổ trượt chừng này mẫu.
+pub const CALIBRATION_WINDOW_SAMPLES: usize = 4;
 /// RULE-RIVALS-04: số kỳ (ngày cùng thứ, hoặc tuần) trước đó dùng cho mức thường.
 pub const BASELINE_WEEKS: i64 = 8;
 /// RULE-RIVALS-04: số kỳ tối thiểu để có mức thường.
@@ -151,11 +152,12 @@ pub fn weekly<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> BTreeMap<(Uui
 #[derive(Debug, Clone, PartialEq, Serialize, utoipa::ToSchema)]
 #[schema(as = RivalsCalibrated)]
 pub struct Calibrated {
-    /// Số tuần trọn đã dùng (tối đa `CALIBRATION_WEEKS`), tính theo từng quán mình.
-    pub weeks: usize,
-    /// Tổng khách / tổng (túi × hệ số); rỗng khi chưa đủ tuần.
+    /// Số mẫu đã dùng: mỗi mẫu là một tuần trọn của một quán mình (hai quán mình
+    /// cùng tuần là hai mẫu); tối đa 12, mới nhất trước.
+    pub samples: usize,
+    /// Tổng khách / tổng (túi × hệ số); rỗng khi chưa đủ 4 mẫu.
     pub ratio: Option<f64>,
-    /// Khoảng thấp–cao: tỉ lệ nhỏ nhất và lớn nhất của các cửa sổ 4 tuần; cần từ 5 tuần.
+    /// Khoảng thấp–cao: tỉ lệ nhỏ nhất và lớn nhất của các cửa sổ 4 mẫu liên tiếp; cần từ 5 mẫu.
     pub low: Option<f64>,
     pub high: Option<f64>,
     /// Tuần đầu và tuần cuối đã dùng.
@@ -176,19 +178,19 @@ pub fn calibrate(own: &[Entry], multiplier: &HashMap<Uuid, f64>) -> Calibrated {
         .collect();
     // Mới nhất trước; cùng tuần thì theo mã quán cho kết quả ổn định.
     samples.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-    samples.truncate(CALIBRATION_WEEKS);
+    samples.truncate(CALIBRATION_SAMPLES);
     let pooled = |s: &[(NaiveDate, Uuid, i64, f64)]| {
         let bags: f64 = s.iter().map(|x| x.3).sum();
         let customers: i64 = s.iter().map(|x| x.2).sum();
         (bags > 0.0).then(|| customers as f64 / bags)
     };
     let n = samples.len();
-    let ratio = if n >= CALIBRATION_MIN_WEEKS {
+    let ratio = if n >= CALIBRATION_MIN_SAMPLES {
         pooled(&samples)
     } else {
         None
     };
-    let windows: Vec<f64> = samples.windows(CALIBRATION_WINDOW_WEEKS).filter_map(pooled).collect();
+    let windows: Vec<f64> = samples.windows(CALIBRATION_WINDOW_SAMPLES).filter_map(pooled).collect();
     let (low, high) = match ratio {
         Some(r) if windows.len() >= 2 => (
             quantile(&windows, 0.0).map(|x| x.min(r)),
@@ -197,7 +199,7 @@ pub fn calibrate(own: &[Entry], multiplier: &HashMap<Uuid, f64>) -> Calibrated {
         _ => (None, None),
     };
     Calibrated {
-        weeks: n,
+        samples: n,
         ratio,
         low,
         high,
@@ -514,6 +516,45 @@ mod tests {
     }
 
     #[test]
+    fn two_own_shops_in_the_same_week_are_two_samples_pooled_with_their_multipliers() {
+        let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
+        let monday = day("2026-06-01");
+        let mut own = Vec::new();
+        for k in 0..2 {
+            // A: 70 khách / 7 túi; B: 70 khách / 14 túi nhưng hệ số 0,5 (túi nhỏ) → cùng tỉ lệ 10.
+            own.extend(week(a, monday + Duration::weeks(k), [10; 7], [1; 7]));
+            own.extend(week(b, monday + Duration::weeks(k), [10; 7], [2; 7]));
+        }
+        let mult = HashMap::from([(b, 0.5)]);
+        let c = calibrate(&own, &mult);
+        assert_eq!((c.samples, c.ratio), (4, Some(10.0)), "hai quán × hai tuần là bốn mẫu");
+        assert_eq!(
+            (c.from_week, c.to_week),
+            (Some(monday), Some(monday + Duration::weeks(1)))
+        );
+    }
+
+    #[test]
+    fn a_week_that_crosses_the_new_year_is_one_iso_week() {
+        let shop = Uuid::now_v7();
+        // 2026-12-28 là Thứ Hai; tuần ISO kéo tới Chủ Nhật 2027-01-03.
+        let days: Vec<Entry> = (0..7)
+            .map(|i| Entry {
+                shop,
+                day: day("2026-12-28") + Duration::days(i),
+                bags: 1,
+                customers: None,
+            })
+            .collect();
+        assert_eq!(week_start(day("2027-01-03")), day("2026-12-28"));
+        let w = weekly(&days);
+        assert_eq!(w.len(), 1);
+        assert!(w
+            .get(&(shop, day("2026-12-28")))
+            .is_some_and(|t| t.complete() && t.bags == 7));
+    }
+
+    #[test]
     fn calibration_pools_whole_weeks_so_batch_buying_does_not_bias_it() {
         let rj = Uuid::now_v7();
         let monday = day("2026-03-02");
@@ -525,7 +566,7 @@ mod tests {
         own.extend(week(rj, monday + Duration::weeks(2), [20; 7], [7, 0, 0, 7, 0, 0, 0]));
         own.extend(week(rj, monday + Duration::weeks(3), [20; 7], [7, 0, 0, 7, 0, 0, 0]));
         let c = calibrate(&own, &no_mult());
-        assert_eq!(c.weeks, 4);
+        assert_eq!(c.samples, 4);
         assert_eq!(c.ratio, Some(10.0), "560 khách / 56 túi");
         assert_eq!((c.low, c.high), (None, None), "một cửa sổ 4 tuần: chưa có khoảng");
         assert_eq!(
@@ -545,7 +586,7 @@ mod tests {
         own[2].customers = None; // tuần đầu thiếu một ngày số khách
         own.pop(); // tuần cuối thiếu một dòng
         let c = calibrate(&own, &no_mult());
-        assert_eq!((c.weeks, c.ratio), (2, None));
+        assert_eq!((c.samples, c.ratio), (2, None));
     }
 
     #[test]
@@ -581,7 +622,7 @@ mod tests {
             ));
         }
         let c = calibrate(&own, &no_mult());
-        assert_eq!(c.weeks, 6);
+        assert_eq!(c.samples, 6);
         let (lo, hi, r) = (
             c.low.unwrap_or_default(),
             c.high.unwrap_or_default(),
@@ -606,7 +647,7 @@ mod tests {
             own.extend(week(rj, monday + Duration::weeks(k), [20; 7], [bags, 0, 0, 0, 0, 0, 0]));
         }
         let c = calibrate(&own, &no_mult());
-        assert_eq!((c.weeks, c.ratio), (12, Some(10.0)));
+        assert_eq!((c.samples, c.ratio), (12, Some(10.0)));
         assert_eq!(c.from_week, Some(monday + Duration::weeks(2)));
     }
 

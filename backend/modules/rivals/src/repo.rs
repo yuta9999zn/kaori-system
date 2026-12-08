@@ -111,14 +111,25 @@ async fn lock_counter(c: &mut PgConnection, what: &str, ent: Uuid) -> Result<(),
     Ok(())
 }
 
-/// Tuần tự hoá việc thêm hay khôi phục quán của một pháp nhân, rồi đếm quán chưa lưu trữ.
-pub async fn lock_shop_count(c: &mut PgConnection, ent: Uuid) -> Result<i64, Problem> {
+/// Số quán của một pháp nhân.
+pub struct ShopCount {
+    /// Chưa lưu trữ.
+    pub active: i64,
+    /// Kể cả đã lưu trữ.
+    pub total: i64,
+}
+
+/// Tuần tự hoá việc thêm hay khôi phục quán của một pháp nhân, rồi đếm quán.
+pub async fn lock_shop_count(c: &mut PgConnection, ent: Uuid) -> Result<ShopCount, Problem> {
     lock_counter(&mut *c, "rivals_shops", ent).await?;
-    sqlx::query_scalar("SELECT count(*) FROM rivals_shops WHERE enterprise_id = $1 AND archived_at IS NULL")
-        .bind(ent)
-        .fetch_one(c)
-        .await
-        .map_err(map_error)
+    let (active, total): (i64, i64) = sqlx::query_as(
+        "SELECT count(*) FILTER (WHERE archived_at IS NULL), count(*) FROM rivals_shops WHERE enterprise_id = $1",
+    )
+    .bind(ent)
+    .fetch_one(c)
+    .await
+    .map_err(map_error)?;
+    Ok(ShopCount { active, total })
 }
 
 /// Quán còn dòng có số khách thật (không cho bỏ cờ quán mình khi còn số khách).
@@ -281,16 +292,24 @@ pub async fn daily_between(
     .map_err(map_error)
 }
 
+/// Cửa sổ số liệu cho hiệu chỉnh, tính lùi từ ngày mới nhất của quán mình:
+/// đủ chỗ cho 12 mẫu tuần trọn (RULE-RIVALS-01) dù xen kẽ nhiều tuần thiếu ngày.
+pub const CALIBRATION_WINDOW_DAYS: i32 = 53 * 7;
+
 /// Số liệu dùng để hiệu chỉnh: của quán mình (chưa lưu trữ hay đã lưu trữ),
-/// mới nhất trước. Giới hạn dòng dư cho 12 tuần trọn của nhiều quán mình, kể cả
-/// khi xen kẽ nhiều tuần thiếu ngày.
+/// trong [`CALIBRATION_WINDOW_DAYS`] ngày tính tới ngày mới nhất, mới nhất trước.
+/// Cắt theo ngày (không theo số dòng) nên mọi quán mình cùng một cửa sổ.
 pub async fn own_entries(c: &mut PgConnection, ent: Uuid) -> Result<Vec<Entry>, Problem> {
     let rows: Vec<(Uuid, NaiveDate, i32, Option<i32>)> = sqlx::query_as(
-        "SELECT d.shop_id, d.day, d.bags, d.customers \
-           FROM rivals_daily d JOIN rivals_shops s ON s.enterprise_id = d.enterprise_id AND s.id = d.shop_id \
-          WHERE d.enterprise_id = $1 AND s.is_own ORDER BY d.day DESC LIMIT 5000",
+        "WITH own AS ( \
+             SELECT d.shop_id, d.day, d.bags, d.customers \
+               FROM rivals_daily d JOIN rivals_shops s ON s.enterprise_id = d.enterprise_id AND s.id = d.shop_id \
+              WHERE d.enterprise_id = $1 AND s.is_own) \
+         SELECT shop_id, day, bags, customers FROM own \
+          WHERE day > (SELECT max(day) FROM own) - $2 ORDER BY day DESC",
     )
     .bind(ent)
+    .bind(CALIBRATION_WINDOW_DAYS)
     .fetch_all(c)
     .await
     .map_err(map_error)?;
@@ -402,6 +421,40 @@ pub async fn factors_between(
     .fetch_all(c)
     .await
     .map_err(map_error)
+}
+
+/// Ngày có nhiều yếu tố (chưa ẩn) chồng lên nhau nhất trong `from..=to`, khi
+/// vượt `max`. Gọi sau khi ghi, trong cùng giao dịch: vượt thì huỷ giao dịch.
+pub async fn crowded_factor_day(
+    c: &mut PgConnection,
+    ent: Uuid,
+    from: NaiveDate,
+    to: NaiveDate,
+    max: i64,
+) -> Result<Option<NaiveDate>, Problem> {
+    sqlx::query_scalar(
+        "SELECT d::date FROM rivals_factors f \
+           CROSS JOIN LATERAL generate_series(GREATEST(f.start_day, $2), LEAST(f.end_day, $3), interval '1 day') d \
+          WHERE f.enterprise_id = $1 AND NOT f.dismissed AND f.start_day <= $3 AND f.end_day >= $2 \
+          GROUP BY 1 HAVING count(*) > $4 ORDER BY 1 LIMIT 1",
+    )
+    .bind(ent)
+    .bind(from)
+    .bind(to)
+    .bind(max)
+    .fetch_optional(c)
+    .await
+    .map_err(map_error)
+}
+
+/// Số khoá sinh trong `keys` mà pháp nhân đã có dòng (kể cả đã sửa hay đã ẩn).
+pub async fn existing_rule_keys(c: &mut PgConnection, ent: Uuid, keys: &[String]) -> Result<i64, Problem> {
+    sqlx::query_scalar("SELECT count(*) FROM rivals_factors WHERE enterprise_id = $1 AND rule_key = ANY($2)")
+        .bind(ent)
+        .bind(keys)
+        .fetch_one(c)
+        .await
+        .map_err(map_error)
 }
 
 /// Một yếu tố mới hay thay thế.
@@ -674,7 +727,21 @@ impl Default for SettingsRow {
 const SETTINGS_COLUMNS: &str = "ratio_mode, manual_ratio::float8 AS manual_ratio, place_name, \
      latitude::float8 AS latitude, longitude::float8 AS longitude, timezone, weather_refreshed_at, updated_at";
 
-/// `lock`: khoá dòng (đọc để sửa).
+/// Tạo dòng cài đặt mặc định nếu chưa có, để `settings(.., lock = true)` luôn
+/// khoá được một dòng (hai lần sửa đầu tiên không chạy đua).
+pub async fn ensure_settings(c: &mut PgConnection, ent: Uuid) -> Result<(), Problem> {
+    sqlx::query(
+        "INSERT INTO rivals_settings (id, enterprise_id) VALUES ($1, $2) ON CONFLICT (enterprise_id) DO NOTHING",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ent)
+    .execute(c)
+    .await
+    .map_err(map_error)?;
+    Ok(())
+}
+
+/// `lock`: khoá dòng (đọc để sửa); gọi [`ensure_settings`] trước để chắc có dòng.
 pub async fn settings(c: &mut PgConnection, ent: Uuid, lock: bool) -> Result<SettingsRow, Problem> {
     let row: Option<SettingsRow> = sqlx::query_as(&format!(
         "SELECT {SETTINGS_COLUMNS} FROM rivals_settings WHERE enterprise_id = $1{}",
@@ -711,12 +778,56 @@ pub async fn save_settings(c: &mut PgConnection, ent: Uuid, by: Uuid, s: &Settin
     .map_err(map_error)
 }
 
-/// Ghi lần làm mới thời tiết (sau khi đã kiểm khoảng nghỉ trên dòng đã khoá).
-pub async fn mark_weather_refresh(c: &mut PgConnection, ent: Uuid) -> Result<(), Problem> {
+/// Giữ chỗ một lần làm mới thời tiết: còn trong khoảng nghỉ `cooldown_s` giây
+/// thì trả số giây phải chờ (đồng hồ của cơ sở dữ liệu, không của tiến trình),
+/// không thì ghi mốc mới và trả `None`. Gọi trên dòng đã khoá.
+pub async fn claim_weather_refresh(c: &mut PgConnection, ent: Uuid, cooldown_s: i64) -> Result<Option<i64>, Problem> {
+    let wait: Option<i64> = sqlx::query_scalar(
+        "SELECT ceil(extract(epoch FROM weather_refreshed_at + make_interval(secs => $2) - now()))::int8 \
+           FROM rivals_settings WHERE enterprise_id = $1 AND weather_refreshed_at > now() - make_interval(secs => $2)",
+    )
+    .bind(ent)
+    .bind(cooldown_s as f64)
+    .fetch_optional(&mut *c)
+    .await
+    .map_err(map_error)?;
+    if let Some(w) = wait {
+        return Ok(Some(w.max(1)));
+    }
     sqlx::query("UPDATE rivals_settings SET weather_refreshed_at = now() WHERE enterprise_id = $1")
         .bind(ent)
         .execute(c)
         .await
         .map_err(map_error)?;
-    Ok(())
+    Ok(None)
+}
+
+/// Đếm một lần tìm địa điểm trong cửa sổ `window_s` giây của pháp nhân. Vượt
+/// `max` lần thì trả số giây tới khi cửa sổ mới mở (người gọi huỷ giao dịch,
+/// lần vượt không được đếm). Tạo dòng cài đặt nếu chưa có.
+pub async fn claim_place_search(
+    c: &mut PgConnection,
+    ent: Uuid,
+    window_s: i64,
+    max: i32,
+) -> Result<Option<i64>, Problem> {
+    ensure_settings(&mut *c, ent).await?;
+    let (count, wait): (i32, i64) = sqlx::query_as(
+        "UPDATE rivals_settings SET \
+            places_count = CASE WHEN places_window_start IS NULL \
+                                  OR places_window_start <= now() - make_interval(secs => $2) \
+                                THEN 1 ELSE places_count + 1 END, \
+            places_window_start = CASE WHEN places_window_start IS NULL \
+                                         OR places_window_start <= now() - make_interval(secs => $2) \
+                                       THEN now() ELSE places_window_start END \
+          WHERE enterprise_id = $1 \
+          RETURNING places_count, \
+                    ceil(extract(epoch FROM places_window_start + make_interval(secs => $2) - now()))::int8",
+    )
+    .bind(ent)
+    .bind(window_s as f64)
+    .fetch_one(c)
+    .await
+    .map_err(map_error)?;
+    Ok((count > max).then_some(wait.max(1)))
 }

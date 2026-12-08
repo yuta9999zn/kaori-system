@@ -1817,9 +1817,9 @@
   {
     "code": "USR-ERR67",
     "type": "User",
-    "message": "Chỉ ghi số liệu từ năm 2000 tới hôm nay.",
-    "message_en": "Entries can only be recorded from 2000 up to today.",
-    "description": "Module rivals: ngày ghi số liệu hay thời tiết trước 2000-01-01 hoặc sau hôm nay.",
+    "message": "Ngày ngoài khoảng nhận ghi: số liệu từ năm 2000, thời tiết từ năm 1940, tới hôm nay.",
+    "message_en": "The date is outside the accepted range: entries from 2000, weather from 1940, up to today.",
+    "description": "Module rivals: ngày ghi hay xoá số liệu trước 2000-01-01, ngày thời tiết trước 1940-01-01, hoặc sau hôm nay.",
     "action": "Inline ở ô ngày.",
     "backend_code": "RIVALS.DAY_OUT_OF_RANGE",
     "http_status": "422",
@@ -1830,7 +1830,7 @@
     "type": "User",
     "message": "Khoảng ngày không hợp lệ.",
     "message_en": "The date range is not valid.",
-    "description": "Module rivals: `to` trước `from`, khoảng dài quá giới hạn của màn (bảng và tệp xuất 93 ngày; phân tích, yếu tố, thời tiết 366 ngày), hoặc ngoài khoảng nguồn thời tiết có (1940-01-01 tới hôm nay). `detail` nêu giới hạn.",
+    "description": "Module rivals: `to` trước `from`, khoảng dài quá giới hạn của màn (bảng và tệp xuất 93 ngày; phân tích, yếu tố, thời tiết 366 ngày), ngoài 1940-01-01..2100-12-31, hoặc (lấy thời tiết) sau hôm nay theo giờ của vị trí. `detail` nêu giới hạn.",
     "action": "Inline ở bộ chọn khoảng ngày.",
     "backend_code": "RIVALS.RANGE_INVALID",
     "http_status": "422",
@@ -1859,6 +1859,17 @@
     "source": "backend/modules/rivals/src/routes.rs"
   },
   {
+    "code": "USR-ERR71",
+    "type": "User",
+    "message": "Đã tìm địa điểm nhiều lần. Vui lòng thử lại sau ít phút.",
+    "message_en": "Too many place searches. Please try again in a few minutes.",
+    "description": "Module rivals: tìm địa điểm quá 20 lần trong 10 phút ở một pháp nhân; có `Retry-After`.",
+    "action": "Inline ở ô tìm: tắt nút tìm tới hết `Retry-After`.",
+    "backend_code": "RIVALS.PLACES_TOO_MANY",
+    "http_status": "429",
+    "source": "backend/modules/rivals/src/routes.rs"
+  },
+  {
     "code": "BIZ-ERR33",
     "type": "User",
     "message": "Chỉ ghi số khách thật cho quán của mình.",
@@ -1872,10 +1883,10 @@
   {
     "code": "BIZ-ERR34",
     "type": "User",
-    "message": "Đã đủ 100 quán đang theo dõi. Hãy lưu trữ quán không còn theo dõi.",
-    "message_en": "You are already tracking 100 shops. Archive shops you no longer track.",
-    "description": "Module rivals: thêm hoặc khôi phục quán khi pháp nhân đã có 100 quán chưa lưu trữ.",
-    "action": "Dialog: mở danh sách quán để lưu trữ.",
+    "message": "Đã đến giới hạn số quán: 100 quán đang theo dõi, 500 quán kể cả quán đã lưu trữ.",
+    "message_en": "You have reached the shop limit: 100 tracked shops, 500 including archived shops.",
+    "description": "Module rivals: thêm hoặc khôi phục quán khi pháp nhân đã có 100 quán chưa lưu trữ, hoặc thêm quán khi đã có 500 quán kể cả đã lưu trữ (quán không xoá được). `detail` nêu giới hạn nào.",
+    "action": "Dialog: mở danh sách quán để lưu trữ, hoặc khôi phục một quán cũ thay vì thêm mới.",
     "backend_code": "RIVALS.SHOP_LIMIT",
     "http_status": "409",
     "source": "backend/modules/rivals/src/routes.rs"
@@ -1914,6 +1925,17 @@
     "source": "backend/modules/rivals/src/routes.rs"
   },
   {
+    "code": "BIZ-ERR41",
+    "type": "User",
+    "message": "Một ngày trong khoảng này đã có 30 yếu tố. Hãy ẩn hoặc gộp bớt trước khi thêm.",
+    "message_en": "A day in this range already has 30 factors. Hide or merge some before adding more.",
+    "description": "Module rivals: thêm, thay hay sinh yếu tố làm một ngày có quá 30 yếu tố chưa ẩn chồng nhau. `detail` nêu ngày.",
+    "action": "Dialog: mở danh sách yếu tố của ngày đó.",
+    "backend_code": "RIVALS.FACTOR_OVERLAP_LIMIT",
+    "http_status": "409",
+    "source": "backend/modules/rivals/src/routes.rs"
+  },
+  {
     "code": "BIZ-ERR38",
     "type": "User",
     "message": "Nguồn thời tiết tự động chưa bật. Bạn vẫn nhập tay được thời tiết từng ngày.",
@@ -1929,7 +1951,7 @@
     "type": "User",
     "message": "Chưa đặt vị trí lấy thời tiết. Hãy chọn thành phố trong cài đặt.",
     "message_en": "No weather location is set. Choose a city in the settings.",
-    "description": "Module rivals: lấy thời tiết khi cài đặt chưa có vị trí.",
+    "description": "Module rivals: lấy thời tiết khi cài đặt chưa có vị trí, hoặc múi giờ của vị trí đã lưu không còn hợp lệ.",
     "action": "Dialog: mở cài đặt vị trí.",
     "backend_code": "RIVALS.PLACE_REQUIRED",
     "http_status": "409",

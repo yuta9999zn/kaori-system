@@ -79,11 +79,11 @@
    "doc_type": "brd",
    "section": "2",
    "parent": "",
-   "version": "0.8.0",
+   "version": "0.10.0",
    "status": "in_review",
    "path": "pages/BRD.md",
    "source": "docs/source/pages/business/BRD.md",
-   "hash": "6c21750583e639dfc39960887b75138eb2ef3d49c39a674ad465ecae5b8d9b11"
+   "hash": "d7693c3b8c96b8658c2f96635b6915271e5308c45bd9fe1c5d37576eb0ef696d"
   },
   {
    "code": "STAKEHOLDERS",
@@ -115,11 +115,11 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/UC.md",
    "source": "docs/source/pages/business/UC.md",
-   "hash": "1939cd59af2baa34ce29b4d1f32f6da7701c537971afccd6726ac89b21f4a0d6"
+   "hash": "29419d31cfe594e54c39d7dba955497b08c5d8ba218899ca2006feeebbf921ed"
   },
   {
    "code": "RAID",
@@ -139,11 +139,11 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.7.0",
+   "version": "0.8.0",
    "status": "in_review",
    "path": "pages/CR.md",
    "source": "docs/source/pages/business/CR.md",
-   "hash": "25895407781a64f8c376a1cff21f0571a21bd7f9f207cfeaa6dc39822cfd3dea"
+   "hash": "2b6ea27f7dde3d0690fe6f837121e96967c6b1fa728f1e0dd6621d3dc3b5e8b1"
   },
   {
    "code": "GAPS",
@@ -163,11 +163,11 @@
    "doc_type": "business",
    "section": "2",
    "parent": "",
-   "version": "0.6.0",
+   "version": "0.7.0",
    "status": "in_review",
    "path": "pages/BA-REVIEW.md",
    "source": "docs/source/pages/business/BA-REVIEW.md",
-   "hash": "b73a140aa3787f28579849021d3acdbb825a583578aba70665ec823867001aa6"
+   "hash": "b15f72574b7f7d5323518596856ce8589f77e1141375d15c781ec64ba779f85b"
   },
   {
    "code": "POLICY-TERMS",
@@ -326,16 +326,28 @@
    "hash": "241c4be49aab13c1cb014f761dc616c14a8e23d7fad772c39871a7c729132d82"
   },
   {
+   "code": "FDD-RIVALS",
+   "title": "Thiết kế chức năng: Phân tích đối thủ",
+   "doc_type": "fdd",
+   "section": "2",
+   "parent": "FDD",
+   "version": "0.2.0",
+   "status": "in_review",
+   "path": "pages/FDD-RIVALS.md",
+   "source": "docs/source/templates/fdd.md + docs/source/data/modules/RIVALS.json",
+   "hash": "0d1af07adf213da11ac4f17cf59c77c761eb3268be6f75dfd147391e2c681ee7"
+  },
+  {
    "code": "ARCH",
    "title": "Kiến trúc hệ thống: sẵn sàng cho cloud khi chưa có cloud",
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.8.0",
+   "version": "0.10.0",
    "status": "in_review",
    "path": "pages/ARCH.md",
    "source": "docs/source/pages/architecture/ARCH.md",
-   "hash": "3a56e41dbae8383fe6eb03f4f1446b8c963eab6e00879545c82594467937d83b"
+   "hash": "4ce6c1ae19865a496c1cf4789d9503a164b1ebaed6e05740345c7bb6a4f6d4f8"
   },
   {
    "code": "REBUILD-RUST",
@@ -355,11 +367,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.23.0",
+   "version": "0.26.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "7ddccd0bc94a177f7d93f8f72764f8b9d82dd35ee6c7fc2f33cab0ba09d71dbd"
+   "hash": "b913fbf8427589dd2c8490a63e16613eebd24732092dd0bb531f09e5d4eac94e"
   },
   {
    "code": "DEPLOY-AWS",
@@ -379,11 +391,11 @@
    "doc_type": "architecture",
    "section": "3",
    "parent": "",
-   "version": "0.16.0",
+   "version": "0.18.0",
    "status": "in_review",
    "path": "pages/ERR-LOG.md",
    "source": "docs/source/pages/architecture/ERR-LOG.md",
-   "hash": "ff2e2c1edc18648efa2d2e101d9fde0f7fb0ce33a56559c18c6af4b0d4fcf1b6"
+   "hash": "a5fb1adb9e990ca7aa14f288796310c83fc9dba9726a9954f20e3f029c99e15b"
   },
   {
    "code": "PLAN-B63",
@@ -396,6 +408,18 @@
    "path": "pages/PLAN-B63.md",
    "source": "docs/source/pages/architecture/PLAN-B63.md",
    "hash": "989d3dc20e40e4d67b4da3086a060a799136f39e5e05cbb704de5ddcb9556f9d"
+  },
+  {
+   "code": "PLAN-RIVALS",
+   "title": "Kế hoạch module rivals: phân tích đối thủ qua số túi đá",
+   "doc_type": "plan",
+   "section": "3",
+   "parent": "",
+   "version": "0.4.0",
+   "status": "in_review",
+   "path": "pages/PLAN-RIVALS.md",
+   "source": "docs/source/pages/architecture/PLAN-RIVALS.md",
+   "hash": "40aa76cd48222704b33e391681f0a0dda1d8ec0f83578a367c5e008146f4cdea"
   },
   {
    "code": "INV",
@@ -1250,6 +1274,30 @@
    "hash": "e7f5019c37441ac588d24b73574443977fffeed310fb028e9e65185c8dd80aa2"
   },
   {
+   "code": "API-RIVALS",
+   "title": "API: Phân tích đối thủ",
+   "doc_type": "registry",
+   "section": "4",
+   "parent": "API",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/API-RIVALS.md",
+   "source": "docs/source/templates/api.md + docs/source/data/modules/RIVALS.json",
+   "hash": "8fdbd62779d6aa7ac8af8e1347bc10388a2d511c13741a56a1571ab093f44543"
+  },
+  {
+   "code": "ENT-RIVALS",
+   "title": "Thực thể dữ liệu: Phân tích đối thủ",
+   "doc_type": "entity",
+   "section": "4",
+   "parent": "DOMAIN",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/ENT-RIVALS.md",
+   "source": "docs/source/templates/ent.md + docs/source/data/modules/RIVALS.json",
+   "hash": "f25288501240a6f918b5454cd977143b003ffd00d501189102863370310ecbe7"
+  },
+  {
    "code": "SRS",
    "title": "Đặc tả phần mềm tổng hợp (SRS)",
    "doc_type": "srs",
@@ -1303,11 +1351,11 @@
    "doc_type": "spec",
    "section": "5",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.5.0",
    "status": "in_review",
    "path": "pages/MSG.md",
    "source": "docs/source/pages/spec/MSG.md",
-   "hash": "7cd52a910bcd841062fe1a35f76824fa346d770659665e8261b0c2e245995d85"
+   "hash": "a15277d838da47bb34342dcc56281258212e4d66267939ea678ad62e1b51747d"
   },
   {
    "code": "VR",
@@ -1586,6 +1634,30 @@
    "hash": "9967bee7751b295b648606884c7bc73872bc5a1c10e3793cd6cfb1f1b98408f4"
   },
   {
+   "code": "PRD-RIVALS",
+   "title": "Yêu cầu sản phẩm: Phân tích đối thủ",
+   "doc_type": "prd",
+   "section": "5",
+   "parent": "PRD",
+   "version": "0.2.0",
+   "status": "in_review",
+   "path": "pages/PRD-RIVALS.md",
+   "source": "docs/source/templates/prd.md + docs/source/data/modules/RIVALS.json",
+   "hash": "3405f43f5493cbd2eb8d5d44509271f7b6eeedc7f521551c73cf1545a6f482c9"
+  },
+  {
+   "code": "SRD-RIVALS",
+   "title": "Đặc tả màn hình: Phân tích đối thủ",
+   "doc_type": "srd",
+   "section": "5",
+   "parent": "PRD-RIVALS",
+   "version": "0.1.0",
+   "status": "in_review",
+   "path": "pages/SRD-RIVALS.md",
+   "source": "docs/source/templates/srd.md + docs/source/data/modules/RIVALS.json",
+   "hash": "5c1a83c5c9cc6946a57e296202d284fc019f3fbbf986acdb5c24bf43afe72430"
+  },
+  {
    "code": "TEST",
    "title": "Chiến lược kiểm thử",
    "doc_type": "test",
@@ -1723,11 +1795,11 @@
    "doc_type": "test",
    "section": "6",
    "parent": "",
-   "version": "0.6.0",
+   "version": "0.8.0",
    "status": "in_review",
    "path": "pages/RTM.md",
    "source": "docs/source/pages/test/RTM.md",
-   "hash": "3e3d074ad2896b54f22881699bc4ec19c7dbf58fa834b486d9e3093135d03aec"
+   "hash": "dd565b29c4c33196d2c3314daaccb2aa1aecf32484f3c3e498230b4e0ef02171"
   },
   {
    "code": "TC",
@@ -1874,6 +1946,18 @@
    "hash": "d417f4c64e0a31005b3539f38f67636dd251a1bb92d2cf56a179bbfdc448c7c5"
   },
   {
+   "code": "TC-RIVALS",
+   "title": "Ca kiểm thử: Phân tích đối thủ",
+   "doc_type": "test",
+   "section": "6",
+   "parent": "TC",
+   "version": "0.2.0",
+   "status": "in_review",
+   "path": "pages/TC-RIVALS.md",
+   "source": "docs/source/templates/tc.md + docs/source/data/modules/RIVALS.json",
+   "hash": "5027c94ed0441e4a74d77e741a39afeca232c9b5c4431b12765f8601aeb4e144"
+  },
+  {
    "code": "SEC",
    "title": "An ninh",
    "doc_type": "security",
@@ -1891,11 +1975,11 @@
    "doc_type": "security",
    "section": "7",
    "parent": "",
-   "version": "0.11.0",
+   "version": "0.13.0",
    "status": "in_review",
    "path": "pages/VERSIONS.md",
    "source": "docs/source/pages/ops/VERSIONS.md",
-   "hash": "c0f3f6dbae781d234555507e3049ed1b6d7354d0353bae1000813dd727738b0d"
+   "hash": "41b0d04bfe25659c5d6ac6f1e7eb8b2b1d2a9b305d40813ddfac8d9722027711"
   },
   {
    "code": "VULN",

@@ -102,6 +102,7 @@ async fn fixture() -> Fixture {
             grant: grant.clone(),
             auth,
         }),
+        module_services: Default::default(),
     };
     let app = kaori_server::app(
         HttpConfig {

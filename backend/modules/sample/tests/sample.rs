@@ -320,6 +320,9 @@ async fn bad_input_is_a_field_error_and_lists_are_paged() {
     for body in [
         json!({ "name": "a\u{0000}b" }),
         json!({ "name": "Mục", "note": "x\u{0007}y" }),
+        json!({ "name": "abc\u{202E}gpj.exe" }),
+        json!({ "name": "M\u{200B}ục" }),
+        json!({ "name": "Mục", "note": "ghi\u{2066}chú" }),
     ] {
         let (s, v) = env.call(Method::POST, ITEMS, Some(&op), Some(body)).await;
         assert_eq!(

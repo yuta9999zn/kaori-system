@@ -21,7 +21,6 @@
 //! `KAORI_TEST_ADMIN_DATABASE_URL`. Hàm dùng `panic!` khi hỏng: chỉ gọi từ kiểm thử.
 
 use std::collections::{BTreeSet, HashSet};
-use std::path::Path;
 use std::time::Duration;
 
 use axum::body::Body;
@@ -147,6 +146,12 @@ pub struct TestEnv {
 
 impl TestEnv {
     pub async fn start(registry: &Registry) -> Self {
+        Self::start_with(registry, crate::Services::default()).await
+    }
+
+    /// Như [`TestEnv::start`], kèm dịch vụ cho module (ví dụ bộ nối trong bộ nhớ của một cổng).
+    pub async fn start_with(registry: &Registry, services: crate::Services) -> Self {
+        ok(registry.check_services(&services));
         let owner_url = env("KAORI_TEST_DATABASE_URL");
         let schema = format!("kaori_mod_test_{}", Uuid::now_v7().simple());
         let mut owner = ok(PgConnection::connect(&owner_url).await);
@@ -173,7 +178,7 @@ impl TestEnv {
         let mfa_box = ok(SecretBox::from_base64(&ok(SecretBox::generate_key_base64())));
         let auth = AuthService::new(db.clone(), grant.clone(), keys, mfa_box, AuthConfig::default());
 
-        let state = ModuleState::new(&db, auth.verifier());
+        let state = ModuleState::new(&db, auth.verifier()).with_services(services);
         let idem = Idempotency::new(db.clone(), grant.clone(), auth.verifier());
         let api = Router::new()
             .merge(kaori_auth::router(auth.clone()))
@@ -338,6 +343,25 @@ impl TestEnv {
             }
         }
         (status, v, headers)
+    }
+
+    /// Tải một tệp (phản hồi không phải JSON): trả mã trạng thái, header và
+    /// nguyên các byte. Mã trạng thái và Content-Type phải đúng đặc tả.
+    pub async fn download(&self, path: &str, token: Option<&str>) -> (StatusCode, HeaderMap, Vec<u8>) {
+        let mut req = Request::builder().method(Method::GET).uri(path);
+        if let Some(t) = token {
+            req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
+        }
+        let resp = ok(self.app.clone().oneshot(ok(req.body(Body::empty()))).await);
+        let status = resp.status();
+        let headers = resp.headers().clone();
+        let bytes = ok(resp.into_body().collect().await).to_bytes().to_vec();
+        let ct = headers.get(header::CONTENT_TYPE).and_then(|h| h.to_str().ok());
+        let body = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        if let Err(e) = self.contract.check_response("GET", path, status.as_u16(), ct, &body) {
+            panic!("phản hồi lệch đặc tả: {e}");
+        }
+        (status, headers, bytes)
     }
 
     /// Gọi API, không kiểm đặc tả (cho đường dẫn cố ý không có trong đặc tả).
@@ -561,85 +585,5 @@ impl TestEnv {
     }
 }
 
-/// Mẫu cấm trong mã Rust của module (bỏ phần chú thích `//`).
-const FORBIDDEN_RUST: [(&str, &str); 9] = [
-    ("set_config", "tự đặt biến của phiên"),
-    ("app.enterprise_scope", "tự đặt phạm vi pháp nhân"),
-    ("app.workspace_id", "tự đặt workspace"),
-    ("app.is_admin", "tự bật cờ quản trị"),
-    (
-        "TenantContext::",
-        "tự dựng ngữ cảnh tenant (chỉ lấy từ `auth.tenant()`)",
-    ),
-    ("AdminGrant", "quyền quản trị"),
-    ("PgQueue", "hàng đợi xuyên tenant"),
-    ("SET LOCAL", "tự đặt biến của phiên"),
-    ("search_path", "đổi search_path"),
-];
-
-/// Mẫu cấm trong migration SQL của module (so không phân biệt hoa thường, bỏ chú thích `--`).
-const FORBIDDEN_SQL: [(&str, &str); 12] = [
-    ("security definer", "hàm chạy bằng quyền chủ, vượt RLS"),
-    ("bypassrls", "vượt RLS"),
-    ("disable row level security", "tắt RLS"),
-    ("no force row level security", "nới RLS"),
-    ("search_path", "đổi search_path"),
-    ("create schema", "tạo schema riêng (ngoài tầm kiểm của testkit)"),
-    ("create role", "tạo vai"),
-    ("alter role", "đổi vai"),
-    ("grant kaori_admin", "trao vai quản trị"),
-    ("set role", "đổi vai"),
-    ("session authorization", "đổi người dùng của phiên"),
-    ("set_config", "tự đặt biến của phiên"),
-];
-
-/// Quét mã nguồn của một crate module (`env!("CARGO_MANIFEST_DIR")`): `src/**/*.rs`
-/// và `migrations/*.sql`. Trả danh sách vi phạm `tệp:dòng: lý do`.
-pub fn check_source(crate_dir: &str) -> Vec<String> {
-    let mut bad = Vec::new();
-    let mut files = Vec::new();
-    collect(&Path::new(crate_dir).join("src"), "rs", &mut files);
-    collect(&Path::new(crate_dir).join("migrations"), "sql", &mut files);
-    let qualified = ok(regex::Regex::new(
-        r"(?i)\b(create|alter|drop)\s+(or\s+replace\s+)?(table|view|function|policy|index|trigger|materialized\s+view)\s+(if\s+(not\s+)?exists\s+)?\w+\s*\.",
-    ));
-    for f in files {
-        let text = ok(std::fs::read_to_string(&f));
-        let sql = f.extension().is_some_and(|e| e == "sql");
-        for (n, line) in text.lines().enumerate() {
-            let code = if sql {
-                line.split("--").next().unwrap_or("").to_lowercase()
-            } else {
-                line.split("//").next().unwrap_or("").to_string()
-            };
-            let rules: &[(&str, &str)] = if sql { &FORBIDDEN_SQL } else { &FORBIDDEN_RUST };
-            for (pat, why) in rules {
-                if code.contains(pat) {
-                    bad.push(format!("{}:{}: `{pat}`: {why}", f.display(), n + 1));
-                }
-            }
-            if sql && qualified.is_match(&code) {
-                bad.push(format!(
-                    "{}:{}: tên đối tượng có schema đứng trước: chỉ tạo trong schema hiện hành",
-                    f.display(),
-                    n + 1
-                ));
-            }
-        }
-    }
-    bad
-}
-
-fn collect(dir: &Path, ext: &str, out: &mut Vec<std::path::PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for e in entries.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            collect(&p, ext, out);
-        } else if p.extension().is_some_and(|x| x == ext) {
-            out.push(p);
-        }
-    }
-}
+/// Quét mã nguồn của crate module (N3): xem [`crate::scan`].
+pub use crate::scan::check_source;

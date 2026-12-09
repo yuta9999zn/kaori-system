@@ -35,6 +35,7 @@ Quy ước chung: đường dẫn gốc `/api/v1`; xác thực bằng JWT trong 
 | [API-CUSTOMER](API-CUSTOMER.md) | API: Khách hàng và đối tác | 0.1.0 | Đang duyệt |
 | [API-COMPLIANCE](API-COMPLIANCE.md) | API: Tuân thủ và kiểm toán | 0.1.0 | Đang duyệt |
 | [API-PLATFORM](API-PLATFORM.md) | API: Quản trị nền tảng | 0.2.0 | Đang duyệt |
+| [API-RIVALS](API-RIVALS.md) | API: Phân tích đối thủ | 0.1.0 | Đang duyệt |
 ## Nhóm API chưa gán phân hệ
 
 | Nhóm API chưa gán phân hệ | Số endpoint |

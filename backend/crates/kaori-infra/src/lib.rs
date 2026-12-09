@@ -16,6 +16,7 @@ pub mod events;
 pub mod object_store;
 pub mod queue;
 pub mod secrets;
+pub mod weather;
 pub mod worker;
 
 pub use events::{Envelope, Event, Subscriptions};

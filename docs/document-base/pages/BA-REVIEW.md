@@ -2,11 +2,11 @@
 code: BA-REVIEW
 title: "Rà soát nghiệp vụ và câu hỏi mở"
 doc_type: business
-version: 0.6.0
+version: 0.7.0
 status: in_review
-updated: 2026-11-24
+updated: 2026-12-08
 source: docs/source/pages/business/BA-REVIEW.md
-hash: sha256:b73a140aa3787f28579849021d3acdbb825a583578aba70665ec823867001aa6
+hash: sha256:b15f72574b7f7d5323518596856ce8589f77e1141375d15c781ec64ba779f85b
 ---
 
 # Rà soát nghiệp vụ và câu hỏi mở
@@ -110,6 +110,15 @@ Nơi gom những chỗ nghiệp vụ còn chưa rõ, mâu thuẫn giữa tài li
 - Nhân viên Kaori quên mật khẩu (còn điện thoại): route đặt lại mật khẩu chỉ nhận người dùng doanh nghiệp, còn phát lại lời mời không dùng được vì tài khoản đã active. Làm theo cách nào?
 - Đóng workspace thì email người dùng bị giữ mãi và chưa có đường xoá dữ liệu theo Nghị định 13 (BASE 12.6 E). Cần quyết định riêng trước khách production: giữ bao lâu, ai yêu cầu xoá?
 - T-17: thêm route xuất bằng chứng đồng ý cho nhân viên Kaori (`/api/v1/platform/users/{user}/policy-consents`) vào BASE 12.2, hay nhân viên dùng chung route phía doanh nghiệp?
+
+**RIVALS · Phân tích đối thủ**
+
+- Các quán đối thủ dùng túi đá cùng cỡ với RJ không? Nếu khác, hệ số của từng quán đo thế nào?
+- Ai biết quán đối thủ nào nhận đá hằng ngày, quán nào theo đợt, và có cần ghi giờ giao đá không?
+- Lễ Việt Nam nào làm khách Nhật ở Hà Nội đổi thói quen (Tết âm lịch, 30/4–1/5, 2/9), để ưu tiên sinh tự động?
+- Ngưỡng nóng 35 °C và lạnh 15 °C có hợp với Hà Nội không, hay cần ngưỡng khác cho mùa đông?
+- Khi lên production, ai đứng tên và trả gói Open-Meteo trả phí?
+- Nhân viên của từng chi nhánh có chỉ được ghi các quán quanh chi nhánh mình không?
 
 ## 2. Câu hỏi mở cấp dự án
 

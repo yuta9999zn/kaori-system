@@ -26,6 +26,7 @@ Mỗi phân hệ có một tài liệu yêu cầu sản phẩm (tính năng, use
 | [PRD-CUSTOMER](PRD-CUSTOMER.md) | Yêu cầu sản phẩm: Khách hàng và đối tác | 0.1.0 | Đang duyệt |
 | [PRD-COMPLIANCE](PRD-COMPLIANCE.md) | Yêu cầu sản phẩm: Tuân thủ và kiểm toán | 0.1.0 | Đang duyệt |
 | [PRD-PLATFORM](PRD-PLATFORM.md) | Yêu cầu sản phẩm: Quản trị nền tảng | 0.5.0 | Đang duyệt |
+| [PRD-RIVALS](PRD-RIVALS.md) | Yêu cầu sản phẩm: Phân tích đối thủ | 0.2.0 | Đang duyệt |
 ## Toàn bộ màn hình
 
 | Mã | Địa chỉ | Màn hình | Tác nhân | Hiện trạng | Số API |

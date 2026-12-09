@@ -17,6 +17,7 @@ kaori-http = { path = "../kaori-http" }
 kaori-infra = { path = "../kaori-infra" }
 kaori-module = { path = "../kaori-module" }
 # Module nghiệp vụ đã đăng ký (src/modules.rs).
+kaori-mod-rivals = { path = "../../modules/rivals" }
 kaori-mod-sample = { path = "../../modules/sample" }
 serde.workspace = true
 serde_json.workspace = true

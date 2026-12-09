@@ -28,6 +28,7 @@ Bản xây lại bằng Rust giữ nguyên schema này và gộp các migration 
 | [ENT-CUSTOMER](ENT-CUSTOMER.md) | Thực thể dữ liệu: Khách hàng và đối tác | 0.1.0 | Đang duyệt |
 | [ENT-COMPLIANCE](ENT-COMPLIANCE.md) | Thực thể dữ liệu: Tuân thủ và kiểm toán | 0.1.0 | Đang duyệt |
 | [ENT-PLATFORM](ENT-PLATFORM.md) | Thực thể dữ liệu: Quản trị nền tảng | 0.2.0 | Đang duyệt |
+| [ENT-RIVALS](ENT-RIVALS.md) | Thực thể dữ liệu: Phân tích đối thủ | 0.1.0 | Đang duyệt |
 ## Bảng chưa gán phân hệ
 
 Còn **72** bảng chưa gán phân hệ:

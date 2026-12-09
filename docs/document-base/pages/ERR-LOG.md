@@ -2,11 +2,11 @@
 code: ERR-LOG
 title: "Xử lý exception và ghi log"
 doc_type: architecture
-version: 0.16.0
+version: 0.18.0
 status: in_review
-updated: 2026-11-25
+updated: 2026-12-08
 source: docs/source/pages/architecture/ERR-LOG.md
-hash: sha256:ff2e2c1edc18648efa2d2e101d9fde0f7fb0ce33a56559c18c6af4b0d4fcf1b6
+hash: sha256:a5fb1adb9e990ca7aa14f288796310c83fc9dba9726a9954f20e3f029c99e15b
 ---
 
 # Xử lý exception và ghi log
@@ -246,6 +246,12 @@ Giao diện dịch thông báo theo các mã dưới đây ([BASE](BASE.md) mụ
 | `DB.INVALID_TEXT` | `validation` (422) | Dữ liệu có ký tự Postgres không lưu được (byte NUL, mã hoá sai): lỗi của người gọi, không phải 500 |
 | `VALIDATION.EMPTY_CHANGE` | `validation` (422) | Yêu cầu sửa (PATCH) không có trường nào |
 | `SAMPLE.ITEM_NOT_FOUND` | `not_found` | Module mẫu: không có mục này ở pháp nhân đang làm việc (mục của khách khác cũng trả mã này) |
+| `RIVALS.SHOP_NOT_FOUND`, `RIVALS.ENTRY_NOT_FOUND`, `RIVALS.FACTOR_NOT_FOUND`, `RIVALS.WEATHER_NOT_FOUND` | `not_found` | Module `rivals`: không có quán, số liệu của ngày, yếu tố (hoặc yếu tố đã ẩn), thời tiết của ngày ở pháp nhân đang làm việc ([PLAN-RIVALS](PLAN-RIVALS.md) mục 7) |
+| `RIVALS.SHOP_NAME_TAKEN`, `RIVALS.SHOP_LIMIT`, `RIVALS.SHOP_ARCHIVED`, `RIVALS.SHOP_HAS_CUSTOMERS`, `RIVALS.FACTOR_LIMIT`, `RIVALS.FACTOR_OVERLAP_LIMIT` | `conflict` | Module `rivals`: trùng tên quán; quá 100 quán đang theo dõi, 500 quán kể cả đã lưu trữ, hay 3000 yếu tố; một ngày quá 30 yếu tố chồng nhau; ghi số liệu cho quán đã lưu trữ; bỏ đánh dấu quán mình khi quán còn số khách thật |
+| `RIVALS.WEATHER_DISABLED`, `RIVALS.PLACE_REQUIRED`, `RIVALS.LOCATION_CHANGED` | `conflict` | Module `rivals`: nguồn thời tiết chưa bật; chưa đặt vị trí hay múi giờ đã lưu không còn hợp lệ; vị trí đổi trong lúc đang lấy thời tiết |
+| `RIVALS.CUSTOMERS_OWN_ONLY`, `RIVALS.DAY_OUT_OF_RANGE`, `RIVALS.RANGE_INVALID`, `RIVALS.YEAR_UNSUPPORTED` | `validation` (422) | Module `rivals`: số khách cho quán không phải quán mình; ngày số liệu ngoài 2000-01-01 tới hôm nay (thời tiết: từ 1940-01-01); khoảng ngày ngược, quá dài, ngoài 1940-01-01..2100-12-31 hay (lấy thời tiết) sau hôm nay theo giờ của vị trí; năm sinh ngày lễ ngoài 2016–2099 |
+| `RIVALS.REFRESH_TOO_SOON`, `RIVALS.PLACES_TOO_MANY` | `rate_limited` (429) | Module `rivals`: làm mới thời tiết lần nữa trong 30 giây; tìm địa điểm quá 20 lần trong 10 phút. Có `Retry-After`; khoảng tính bằng đồng hồ của cơ sở dữ liệu |
+| `WEATHER.UNAVAILABLE` | `unavailable` (503, `Retry-After: 30`) | Cổng `WeatherSource`: nguồn lỗi mạng, trả 5xx, 408 hay 429, quá hạn hoặc trả thân quá 2 MiB (chỉ 5xx và lỗi mạng được thử lại một lần). Nguồn từ chối yêu cầu (4xx khác) là lỗi của Kaori: `internal` |
 | `QUEUE.DEAD_JOB_NOT_FOUND` | `not_found` | Giao lại hoặc bỏ một việc không có trong hàng đợi lỗi |
 | `EVENT.INVALID_ID` | `internal` | Mã sự kiện rỗng hoặc dài quá 200 ký tự |
 | `EVENT.INVALID_PAYLOAD`, `EVENT.KIND_MISMATCH` | `validation` | Worker đọc nội dung việc không đúng hình dạng sự kiện người nhận đã đăng ký; việc đi theo đường thử lại rồi hàng đợi lỗi |

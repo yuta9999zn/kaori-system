@@ -24,6 +24,8 @@ pub struct AppState {
     pub auth: Option<AuthService>,
     /// Route quản trị nền tảng và tổ chức; có khi có xác thực.
     pub admin: Option<kaori_admin::AdminState>,
+    /// Dịch vụ của module (BASE mục 10), đã kiểm với sổ đăng ký.
+    pub module_services: kaori_module::Services,
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
@@ -142,6 +144,7 @@ pub fn org_api() -> OpenApiRouter<kaori_module::ModuleState> {
 pub fn router(state: AppState) -> Router {
     let auth = state.auth.clone();
     let admin = state.admin.clone();
+    let module_services = state.module_services.clone();
     let (system, _) = api().split_for_parts();
     let mut business = Router::new().route("/openapi.json", get(public_openapi));
     if let Some(svc) = auth {
@@ -165,7 +168,7 @@ pub fn router(state: AppState) -> Router {
         );
         if let Ok(reg) = crate::modules::registry() {
             let idem = kaori_auth::Idempotency::new(a.db.clone(), a.grant.clone(), a.auth.verifier());
-            business = business.merge(reg.router(state, idem));
+            business = business.merge(reg.router(state.with_services(module_services), idem));
         }
     }
     system.with_state(state).nest(crate::API_PREFIX, business)

@@ -2,11 +2,11 @@
 code: RTM
 title: "Ma trận truy vết yêu cầu"
 doc_type: test
-version: 0.6.0
+version: 0.8.0
 status: in_review
-updated: 2026-11-25
+updated: 2026-12-08
 source: docs/source/pages/test/RTM.md
-hash: sha256:3e3d074ad2896b54f22881699bc4ec19c7dbf58fa834b486d9e3093135d03aec
+hash: sha256:dd565b29c4c33196d2c3314daaccb2aa1aecf32484f3c3e498230b4e0ef02171
 ---
 
 # Ma trận truy vết yêu cầu
@@ -423,3 +423,31 @@ Mỗi yêu cầu nghiệp vụ, phi chức năng và ràng buộc được nối
 | FR-PLATFORM-040 | Đình chỉ pháp nhân | Chưa có | **chưa có use case** | — | — |
 | FR-PLATFORM-041 | Đặc tả API đầy đủ cho nhân viên | Đã có | **chưa có use case** | — | — |
 | FR-PLATFORM-042 | Khôi phục khi mất cả hai yếu tố | Chưa có | UC-PLATFORM-12 | — | 6 |
+
+### RIVALS · Phân tích đối thủ
+
+| Yêu cầu | Tính năng | Hiện trạng | Use case | Màn hình | Số ca kiểm thử |
+|---|---|---|---|---|---|
+| FR-RIVALS-001 | Danh sách và thêm quán theo dõi | Một phần | UC-RIVALS-01 | — | 6 |
+| FR-RIVALS-002 | Lưu trữ và khôi phục quán | Một phần | UC-RIVALS-08 | — | 4 |
+| FR-RIVALS-003 | Quán mình, hệ số, cách nhận đá | Một phần | UC-RIVALS-01 | — | 6 |
+| FR-RIVALS-004 | Ghi số liệu một ngày | Một phần | UC-RIVALS-02 | — | 7 |
+| FR-RIVALS-005 | Xoá số liệu một ngày | Một phần | UC-RIVALS-02 | — | 7 |
+| FR-RIVALS-006 | Bảng theo ngày và theo tuần | Một phần | UC-RIVALS-03 | — | 5 |
+| FR-RIVALS-007 | Ước tính số khách | Một phần | UC-RIVALS-03 | — | 5 |
+| FR-RIVALS-008 | Hai cách tính tỉ lệ | Một phần | UC-RIVALS-01 | — | 6 |
+| FR-RIVALS-009 | Xuất Excel | Một phần | UC-RIVALS-04 | — | 3 |
+| FR-RIVALS-010 | In PDF | Chưa có | UC-RIVALS-04 | — | 3 |
+| FR-RIVALS-011 | Quản lý yếu tố | Một phần | UC-RIVALS-05 | — | 8 |
+| FR-RIVALS-012 | Sinh ngày lễ Nhật | Một phần | UC-RIVALS-05 | — | 8 |
+| FR-RIVALS-013 | Thời tiết tự động | Một phần | UC-RIVALS-06 | — | 10 |
+| FR-RIVALS-014 | Thời tiết nhập tay | Một phần | UC-RIVALS-06 | — | 10 |
+| FR-RIVALS-015 | Đặt vị trí lấy thời tiết | Một phần | UC-RIVALS-01 | — | 6 |
+| FR-RIVALS-016 | Ảnh hưởng của từng yếu tố | Một phần | UC-RIVALS-07 | — | 5 |
+| FR-RIVALS-017 | Giải thích từng kỳ | Một phần | UC-RIVALS-07 | — | 5 |
+| FR-RIVALS-018 | Thị phần ước tính | Một phần | UC-RIVALS-03, UC-RIVALS-07 | — | 10 |
+| FR-RIVALS-019 | Ghi nguồn thời tiết | Một phần | UC-RIVALS-03, UC-RIVALS-06 | — | 15 |
+| FR-RIVALS-020 | Cách ly pháp nhân | Đã có | **chưa có use case** | — | — |
+| FR-RIVALS-021 | Ba mức quyền | Đã có | **chưa có use case** | — | — |
+| FR-RIVALS-022 | Nhật ký thao tác | Đã có | **chưa có use case** | — | — |
+| FR-RIVALS-023 | Sinh lễ Việt Nam | Chưa có | **chưa có use case** | — | — |

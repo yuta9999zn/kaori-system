@@ -2,11 +2,11 @@
 code: UC
 title: "Danh mục use case"
 doc_type: business
-version: 0.3.0
+version: 0.4.0
 status: in_review
-updated: 2026-11-24
+updated: 2026-12-08
 source: docs/source/pages/business/UC.md
-hash: sha256:1939cd59af2baa34ce29b4d1f32f6da7701c537971afccd6726ac89b21f4a0d6
+hash: sha256:29419d31cfe594e54c39d7dba955497b08c5d8ba218899ca2006feeebbf921ed
 ---
 
 # Danh mục use case
@@ -102,3 +102,11 @@ Toàn bộ use case của hệ thống. Luồng chi tiết của mỗi use case 
 | UC-PLATFORM-11 | Phát hành phiên bản chính sách | SUPER_ADMIN | Văn bản bắt buộc mới có hiệu lực và mọi tài khoản đồng ý lại khi cần | FR-PLATFORM-026, FR-PLATFORM-037 |
 | UC-PLATFORM-12 | Đặt lại mật khẩu cho người dùng | SUPER_ADMIN, ADMIN, SUPPORT | Người dùng quên mật khẩu lấy lại được tài khoản khi chưa có kênh thư | FR-PLATFORM-034, FR-PLATFORM-033, FR-PLATFORM-042 |
 | UC-PLATFORM-13 | Xử lý hàng đợi việc lỗi | SUPER_ADMIN | Không việc nền nào bị bỏ quên trong hàng đợi lỗi | FR-PLATFORM-038 |
+| UC-RIVALS-01 | Thiết lập theo dõi đối thủ | MANAGER | Có danh sách quán mình và quán đối thủ, vị trí và cách tính tỉ lệ để bắt đầu ghi số liệu | FR-RIVALS-001, FR-RIVALS-003, FR-RIVALS-008, FR-RIVALS-015 |
+| UC-RIVALS-02 | Ghi số đá hằng ngày | MANAGER, OPERATOR | Ghi số túi đá của mọi quán trong ngày, và số khách thật của quán mình | FR-RIVALS-004, FR-RIVALS-005 |
+| UC-RIVALS-03 | Xem bảng số đá và khách ước tính | MANAGER, OPERATOR, ANALYST, VIEWER | Biết mỗi quán có khoảng bao nhiêu khách một ngày, một tuần | FR-RIVALS-006, FR-RIVALS-007, FR-RIVALS-018, FR-RIVALS-019 |
+| UC-RIVALS-04 | Xuất Excel hoặc in PDF | MANAGER, OPERATOR, ANALYST, VIEWER | Có tệp gửi cho người khác hoặc lưu trữ | FR-RIVALS-009, FR-RIVALS-010 |
+| UC-RIVALS-05 | Quản lý yếu tố và ngày lễ Nhật | MANAGER, OPERATOR | Có lịch các yếu tố có thể làm số đá lên xuống | FR-RIVALS-011, FR-RIVALS-012 |
+| UC-RIVALS-06 | Lấy và sửa thời tiết | MANAGER, OPERATOR | Có thời tiết từng ngày để phân tích | FR-RIVALS-013, FR-RIVALS-014, FR-RIVALS-019 |
+| UC-RIVALS-07 | Phân tích vì sao số đá lên xuống | MANAGER, ANALYST | Biết mưa, nóng, ngày lễ Nhật hay khuyến mãi làm số đá của đối thủ đổi bao nhiêu | FR-RIVALS-016, FR-RIVALS-017, FR-RIVALS-018 |
+| UC-RIVALS-08 | Thôi theo dõi một quán | MANAGER, OPERATOR | Bỏ quán đã đóng cửa khỏi bảng mà không mất số liệu cũ | FR-RIVALS-002 |

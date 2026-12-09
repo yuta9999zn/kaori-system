@@ -588,6 +588,277 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rivals/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Phân tích yếu tố ảnh hưởng (`rivals.read`; tối đa 366 ngày). */
+        get: operations["rivals_analysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rivals/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng số đá và khách ước tính theo ngày, theo tuần (`rivals.read`; tối đa 93 ngày). */
+        get: operations["rivals_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rivals/days/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi số liệu một ngày (`rivals.write`). */
+        post: operations["rivals_save_day"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rivals/days/{day}/shops/{shop_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xoá số liệu của một quán một ngày (`rivals.write`): ngày đó thành "không biết". */
+        delete: operations["rivals_delete_entry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rivals/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xuất bảng và phân tích ra tệp Excel (`rivals.read`; tối đa 93 ngày). Lượt
+         *     xuất được ghi nhật ký kiểm toán (dữ liệu rời khỏi hệ thống).
+         */
+        get: operations["rivals_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rivals/factors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Yếu tố giao khoảng ngày (`rivals.read`; tối đa 366 ngày). */
+        get: operations["rivals_list_factors"];
+        put?: never;
+        /** Thêm yếu tố: khuyến mãi, sự kiện, ngày lễ Việt Nam… (`rivals.write`). */
+        post: operations["rivals_create_factor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rivals/factors/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sinh ngày lễ Nhật của năm và hai kỳ nghỉ bắt đầu trong năm (Obon, năm mới)
+         *     thành yếu tố (`rivals.write`, RULE-RIVALS-09). Chạy lại không tạo trùng.
+         */
+        post: operations["rivals_generate_factors"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rivals/factors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Thay nội dung một yếu tố (`rivals.write`). Dòng hệ thống sinh vẫn giữ khoá
+         *     sinh: lần sinh lại không tạo dòng trùng.
+         */
+        put: operations["rivals_replace_factor"];
+        post?: never;
+        /**
+         * Xoá một yếu tố (`rivals.write`). Ngày lễ hệ thống sinh chỉ bị ẩn: lần sinh
+         *     lại không tạo lại.
+         */
+        delete: operations["rivals_delete_factor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rivals/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tìm toạ độ theo tên thành phố (`rivals.manage`; cần nguồn thời tiết đang bật).
+         *     Mỗi pháp nhân tối đa 20 lần mỗi 10 phút; mỗi lần gửi đi được ghi nhật ký
+         *     kiểm toán (không ghi chữ đã tìm).
+         */
+        get: operations["rivals_search_places"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rivals/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cài đặt của pháp nhân và tỉ lệ đang dùng (`rivals.read`). */
+        get: operations["rivals_get_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa cài đặt (`rivals.manage`). */
+        patch: operations["rivals_update_settings"];
+        trace?: never;
+    };
+    "/api/v1/rivals/shops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách quán, mới tạo trước (`rivals.read`). */
+        get: operations["rivals_list_shops"];
+        put?: never;
+        /** Thêm quán (`rivals.write`; quán mình hoặc hệ số cần `rivals.manage`). */
+        post: operations["rivals_create_shop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rivals/shops/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một quán (`rivals.read`). */
+        get: operations["rivals_get_shop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa, lưu trữ hay khôi phục một quán (`rivals.write`; `is_own`, `multiplier`
+         *     cần `rivals.manage`). Không bỏ được cờ quán mình khi quán còn số khách thật.
+         */
+        patch: operations["rivals_update_shop"];
+        trace?: never;
+    };
+    "/api/v1/rivals/weather/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lấy thời tiết từ nguồn cho một khoảng ngày (`rivals.manage`). Gọi nguồn khi
+         *     không giữ giao dịch nào; ghi lại chỉ khi vị trí chưa đổi trong lúc chờ.
+         *     Mỗi pháp nhân tối đa một lần mỗi 30 giây. Nhật ký kiểm toán ghi cả lần gửi đi
+         *     (`rivals.weather_fetch`) và lần ghi số liệu (`rivals.weather_refresh`).
+         */
+        post: operations["rivals_refresh_weather"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rivals/weather/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Nhập tay thời tiết một ngày (`rivals.write`). Lần lấy từ nguồn sau không ghi đè. */
+        put: operations["rivals_set_weather"];
+        post?: never;
+        /**
+         * Xoá thời tiết một ngày (`rivals.write`), kể cả dòng nhập tay: lần làm mới
+         *     sau lấy lại từ nguồn.
+         */
+        delete: operations["rivals_delete_weather"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sample/items": {
         parameters: {
             query?: never;
@@ -890,6 +1161,201 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_RivalsAnalysis: {
+            /** @description Kết quả phân tích. */
+            data: {
+                /** @description Ảnh hưởng của từng nhãn (RULE-RIVALS-06), tách theo ngày và theo tuần. */
+                effects: components["schemas"]["RivalsEffect"][];
+                /** Format: date */
+                from: string;
+                /** @description Số quan sát mang từ hai nhãn trở lên: ảnh hưởng của chúng tính cho từng nhãn. */
+                multi_tag_observations: number;
+                /** @description Mọi kỳ của quán đang phân tích; khi phân tích mọi quán thì 50 kỳ lệch nhiều nhất. */
+                notes: components["schemas"]["RivalsNote"][];
+                /** @description Số quan sát có mức thường (đủ dữ liệu để phân tích). */
+                observations: number;
+                ratio: components["schemas"]["RivalsEffectiveRatio"];
+                shares: components["schemas"]["RivalsWeekShare"][];
+                /**
+                 * Format: uuid
+                 * @description Quán đang phân tích; rỗng là mọi quán.
+                 */
+                shop_id?: string | null;
+                shops: components["schemas"]["RivalsShop"][];
+                /** Format: date */
+                to: string;
+                weather_source?: string | null;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_RivalsBoard: {
+            /** @description Bảng số đá và khách ước tính. */
+            data: {
+                /** @description Mọi ngày trong khoảng, kể cả ngày chưa có số liệu. */
+                days: components["schemas"]["RivalsBoardDay"][];
+                /** Format: date */
+                from: string;
+                ratio: components["schemas"]["RivalsEffectiveRatio"];
+                /** @description Quán hiện trên bảng: quán chưa lưu trữ, và quán đã lưu trữ có số liệu trong các tuần đang xem. */
+                shops: components["schemas"]["RivalsShop"][];
+                /** Format: date */
+                to: string;
+                /** @description Dòng ghi nguồn thời tiết khi có số liệu thời tiết từ nguồn. */
+                weather_source?: string | null;
+                /** @description Mọi tuần chạm khoảng. */
+                weeks: components["schemas"]["RivalsBoardWeek"][];
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_RivalsDay: {
+            /** @description Các dòng đã ghi của một ngày. */
+            data: {
+                /** Format: date */
+                day: string;
+                entries: components["schemas"]["RivalsEntry"][];
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_RivalsFactor: {
+            /** @description Một yếu tố có khoảng ngày. */
+            data: {
+                /** Format: date */
+                end_day: string;
+                /** Format: uuid */
+                id: string;
+                kind: components["schemas"]["RivalsFactorKind"];
+                name: string;
+                note?: string | null;
+                /** @description `generated` (hệ thống sinh) hoặc `manual`. */
+                origin: string;
+                /**
+                 * @description Khoá của dòng hệ thống sinh (ví dụ `jp:2026-05-06`): xoá dòng này chỉ ẩn nó,
+                 *     lần sinh lại không tạo lại.
+                 */
+                rule_key?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Quán áp dụng; rỗng là mọi quán.
+                 */
+                shop_id?: string | null;
+                /** Format: date */
+                start_day: string;
+                /** Format: date-time */
+                updated_at: string;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_RivalsGenerated: {
+            data: {
+                /** @description Số dòng mới thêm. */
+                added: number;
+                /** @description Số dòng đã có (kể cả đã sửa hay đã ẩn), không thêm lại. */
+                existing: number;
+                /** Format: int32 */
+                year: number;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_RivalsRefreshed: {
+            data: {
+                /** Format: date */
+                from: string;
+                /** @description Số ngày nguồn có nhưng giữ nguyên vì đã sửa tay. */
+                kept_manual: number;
+                /** @description Số ngày còn tạm (vài ngày gần đây, nguồn còn hiệu chỉnh): làm mới lại sau để lấy số chính thức. */
+                provisional: number;
+                /** @description Số ngày đã ghi từ nguồn. */
+                stored: number;
+                /** Format: date */
+                to: string;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_RivalsSettings: {
+            /** @description Cài đặt và tỉ lệ đang dùng. */
+            data: {
+                /** @description Kết quả hiệu chỉnh từ số khách thật của quán mình. */
+                calibration: components["schemas"]["RivalsCalibrated"];
+                /** @description Tỉ lệ đang dùng, và lý do khi khác cách đã chọn. */
+                effective: components["schemas"]["RivalsEffectiveRatio"];
+                /**
+                 * Format: double
+                 * @description Số khách trên một túi do người quản lý đặt.
+                 */
+                manual_ratio?: number | null;
+                place?: null | components["schemas"]["RivalsPlace"];
+                ratio_mode: components["schemas"]["RivalsRatioMode"];
+                /** @description Nguồn thời tiết tự động đang bật trên máy chủ. */
+                weather_enabled: boolean;
+                /** Format: date-time */
+                weather_refreshed_at?: string | null;
+                weather_source?: string | null;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_RivalsShop: {
+            /** @description Một quán được theo dõi. */
+            data: {
+                /** @description Đã lưu trữ: không nhận số liệu mới, vẫn hiện ở các ngày đã có số liệu. */
+                archived: boolean;
+                /** Format: date-time */
+                created_at: string;
+                /** @description Cách quán nhận đá: quyết định ước tính theo ngày hay theo tuần. */
+                delivery: components["schemas"]["RivalsDelivery"];
+                /** Format: uuid */
+                id: string;
+                /** @description Quán của chính doanh nghiệp: ghi được số khách thật, dùng để hiệu chỉnh tỉ lệ. */
+                is_own: boolean;
+                /**
+                 * Format: double
+                 * @description Hệ số riêng so với tỉ lệ chung.
+                 */
+                multiplier: number;
+                name: string;
+                note?: string | null;
+                /** Format: date-time */
+                updated_at: string;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_RivalsWeatherDay: {
+            /** @description Thời tiết một ngày như đã lưu. */
+            data: {
+                /** Format: date */
+                day: string;
+                /** @description `manual` (đã sửa tay) hoặc mã của nguồn đã cho số liệu. */
+                origin: string;
+                /**
+                 * Format: double
+                 * @description mm.
+                 */
+                precip_mm?: number | null;
+                /** @description Số liệu gần đây, sẽ được lấy lại. */
+                provisional: boolean;
+                /**
+                 * Format: double
+                 * @description °C.
+                 */
+                temp_max?: number | null;
+                /** Format: double */
+                temp_min?: number | null;
+                /**
+                 * Format: int32
+                 * @description Mã thời tiết WMO.
+                 */
+                weather_code?: number | null;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
         Envelope_SampleItem: {
             /** @description Một mục. */
             data: {
@@ -958,6 +1424,50 @@ export interface components {
                 requires_reconsent: boolean;
                 title: string;
                 version: string;
+            }[];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_Vec_RivalsFactor: {
+            data: {
+                /** Format: date */
+                end_day: string;
+                /** Format: uuid */
+                id: string;
+                kind: components["schemas"]["RivalsFactorKind"];
+                name: string;
+                note?: string | null;
+                /** @description `generated` (hệ thống sinh) hoặc `manual`. */
+                origin: string;
+                /**
+                 * @description Khoá của dòng hệ thống sinh (ví dụ `jp:2026-05-06`): xoá dòng này chỉ ẩn nó,
+                 *     lần sinh lại không tạo lại.
+                 */
+                rule_key?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Quán áp dụng; rỗng là mọi quán.
+                 */
+                shop_id?: string | null;
+                /** Format: date */
+                start_day: string;
+                /** Format: date-time */
+                updated_at: string;
+            }[];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Phản hồi thành công: dữ liệu ở `data`, thông tin request ở `meta`. */
+        Envelope_Vec_RivalsPlaceHit: {
+            data: {
+                /** @description Tỉnh, vùng. */
+                admin?: string | null;
+                country?: string | null;
+                /** Format: double */
+                latitude: number;
+                /** Format: double */
+                longitude: number;
+                name: string;
+                timezone: string;
             }[];
             meta: components["schemas"]["Meta"];
         };
@@ -1215,6 +1725,31 @@ export interface components {
             meta: components["schemas"]["PageMeta"];
         };
         /** @description Một trang danh sách: các dòng ở `data`, con trỏ trang sau ở `meta.next_cursor`. */
+        Paged_RivalsShop: {
+            data: {
+                /** @description Đã lưu trữ: không nhận số liệu mới, vẫn hiện ở các ngày đã có số liệu. */
+                archived: boolean;
+                /** Format: date-time */
+                created_at: string;
+                /** @description Cách quán nhận đá: quyết định ước tính theo ngày hay theo tuần. */
+                delivery: components["schemas"]["RivalsDelivery"];
+                /** Format: uuid */
+                id: string;
+                /** @description Quán của chính doanh nghiệp: ghi được số khách thật, dùng để hiệu chỉnh tỉ lệ. */
+                is_own: boolean;
+                /**
+                 * Format: double
+                 * @description Hệ số riêng so với tỉ lệ chung.
+                 */
+                multiplier: number;
+                name: string;
+                note?: string | null;
+                /** Format: date-time */
+                updated_at: string;
+            }[];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** @description Một trang danh sách: các dòng ở `data`, con trỏ trang sau ở `meta.next_cursor`. */
         Paged_SampleItem: {
             data: {
                 /** Format: date-time */
@@ -1342,6 +1877,557 @@ export interface components {
         RefreshBody: {
             refresh_token: string;
         };
+        /** @description Kết quả phân tích. */
+        RivalsAnalysis: {
+            /** @description Ảnh hưởng của từng nhãn (RULE-RIVALS-06), tách theo ngày và theo tuần. */
+            effects: components["schemas"]["RivalsEffect"][];
+            /** Format: date */
+            from: string;
+            /** @description Số quan sát mang từ hai nhãn trở lên: ảnh hưởng của chúng tính cho từng nhãn. */
+            multi_tag_observations: number;
+            /** @description Mọi kỳ của quán đang phân tích; khi phân tích mọi quán thì 50 kỳ lệch nhiều nhất. */
+            notes: components["schemas"]["RivalsNote"][];
+            /** @description Số quan sát có mức thường (đủ dữ liệu để phân tích). */
+            observations: number;
+            ratio: components["schemas"]["RivalsEffectiveRatio"];
+            shares: components["schemas"]["RivalsWeekShare"][];
+            /**
+             * Format: uuid
+             * @description Quán đang phân tích; rỗng là mọi quán.
+             */
+            shop_id?: string | null;
+            shops: components["schemas"]["RivalsShop"][];
+            /** Format: date */
+            to: string;
+            weather_source?: string | null;
+        };
+        /** @description Bảng số đá và khách ước tính. */
+        RivalsBoard: {
+            /** @description Mọi ngày trong khoảng, kể cả ngày chưa có số liệu. */
+            days: components["schemas"]["RivalsBoardDay"][];
+            /** Format: date */
+            from: string;
+            ratio: components["schemas"]["RivalsEffectiveRatio"];
+            /** @description Quán hiện trên bảng: quán chưa lưu trữ, và quán đã lưu trữ có số liệu trong các tuần đang xem. */
+            shops: components["schemas"]["RivalsShop"][];
+            /** Format: date */
+            to: string;
+            /** @description Dòng ghi nguồn thời tiết khi có số liệu thời tiết từ nguồn. */
+            weather_source?: string | null;
+            /** @description Mọi tuần chạm khoảng. */
+            weeks: components["schemas"]["RivalsBoardWeek"][];
+        };
+        /** @description Một dòng của bảng: một ngày. */
+        RivalsBoardDay: {
+            /** @description Chỉ các quán có số liệu ngày này. */
+            cells: components["schemas"]["RivalsCell"][];
+            /** Format: date */
+            day: string;
+            factors: components["schemas"]["RivalsFactorRef"][];
+            weather?: null | components["schemas"]["RivalsWeatherDay"];
+            /** @description Nhãn thời tiết theo RULE-RIVALS-05. */
+            weather_tags: string[];
+            /**
+             * Format: int32
+             * @description 1 = Thứ Hai … 7 = Chủ nhật.
+             */
+            weekday: number;
+        };
+        RivalsBoardWeek: {
+            cells: components["schemas"]["RivalsWeekCell"][];
+            /**
+             * Format: date
+             * @description Thứ Hai đầu tuần ISO.
+             */
+            week_start: string;
+        };
+        /** @description Kết quả hiệu chỉnh tỉ lệ khách trên túi (RULE-RIVALS-01). */
+        RivalsCalibrated: {
+            /**
+             * Format: date
+             * @description Tuần đầu và tuần cuối đã dùng.
+             */
+            from_week?: string | null;
+            /** Format: double */
+            high?: number | null;
+            /**
+             * Format: double
+             * @description Khoảng thấp–cao: tỉ lệ nhỏ nhất và lớn nhất của các cửa sổ 4 mẫu liên tiếp; cần từ 5 mẫu.
+             */
+            low?: number | null;
+            /**
+             * Format: double
+             * @description Tổng khách / tổng (túi × hệ số); rỗng khi chưa đủ 4 mẫu.
+             */
+            ratio?: number | null;
+            /**
+             * @description Số mẫu đã dùng: mỗi mẫu là một tuần trọn của một quán mình (hai quán mình
+             *     cùng tuần là hai mẫu); tối đa 12, mới nhất trước.
+             */
+            samples: number;
+            /** Format: date */
+            to_week?: string | null;
+        };
+        /** @description Một ô của bảng: một quán một ngày. */
+        RivalsCell: {
+            /** Format: int32 */
+            bags: number;
+            /**
+             * Format: int32
+             * @description Số khách thật (chỉ quán mình).
+             */
+            customers?: number | null;
+            estimate?: null | components["schemas"]["RivalsEstimate"];
+            note?: string | null;
+            /** Format: uuid */
+            shop_id: string;
+        };
+        /** @description Các dòng đã ghi của một ngày. */
+        RivalsDay: {
+            /** Format: date */
+            day: string;
+            entries: components["schemas"]["RivalsEntry"][];
+        };
+        /** @description Số liệu của một ngày, mỗi quán tối đa một dòng. Ghi đè số liệu đã có của quán đó ngày đó. */
+        RivalsDayInput: {
+            /** @description 1–100 dòng. */
+            entries: components["schemas"]["RivalsEntryInput"][];
+        };
+        /**
+         * @description Cách quán nhận đá.
+         * @enum {string}
+         */
+        RivalsDelivery: "daily" | "batch";
+        /** @description Ảnh hưởng của một nhãn (RULE-RIVALS-06). */
+        RivalsEffect: {
+            /** @description Số quan sát không có nhãn nào (nhóm so sánh). */
+            control_samples: number;
+            /**
+             * Format: double
+             * @description Chênh lệch trung vị độ lệch, ví dụ −0,18 là thấp hơn kỳ thường 18 điểm phần trăm.
+             *     Rỗng khi một trong hai nhóm dưới `EFFECT_MIN_SAMPLES` quan sát.
+             */
+            effect?: number | null;
+            /** @description Quan sát theo ngày (quán nhận đá hằng ngày) hay theo tuần (quán nhận theo đợt). */
+            granularity: components["schemas"]["RivalsGranularity"];
+            /** @description Số quan sát có nhãn. */
+            samples: number;
+            /** @description Nhãn: `rain`, `heavy_rain`, `hot`, `cold` hoặc một loại yếu tố. */
+            tag: string;
+        };
+        /** @description Tỉ lệ đang dùng (RULE-RIVALS-02). */
+        RivalsEffectiveRatio: {
+            /** Format: double */
+            high?: number | null;
+            /**
+             * Format: double
+             * @description Khoảng thấp–cao, chỉ có khi dùng tỉ lệ hiệu chỉnh.
+             */
+            low?: number | null;
+            /**
+             * Format: double
+             * @description Số khách trên một túi; rỗng khi không ước tính được.
+             */
+            ratio?: number | null;
+            reason?: null | components["schemas"]["RivalsRatioReason"];
+            source?: null | components["schemas"]["RivalsRatioMode"];
+        };
+        /** @description Số liệu một quán một ngày. */
+        RivalsEntry: {
+            /** Format: int32 */
+            bags: number;
+            /**
+             * Format: int32
+             * @description Số khách thật; chỉ có ở quán mình.
+             */
+            customers?: number | null;
+            /** Format: date */
+            day: string;
+            note?: string | null;
+            /** Format: uuid */
+            shop_id: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description Số liệu một quán trong ngày. */
+        RivalsEntryInput: {
+            /**
+             * Format: int32
+             * @description Số túi đá nhận trong ngày, 0–100000. Ghi 0 khi biết quán không nhận đá hôm đó.
+             */
+            bags: number;
+            /**
+             * Format: int32
+             * @description Số khách thật, 0–100000; chỉ cho quán mình.
+             */
+            customers?: number | null;
+            /** @description Tối đa 2000 ký tự. */
+            note?: string | null;
+            /** Format: uuid */
+            shop_id: string;
+        };
+        /** @description Số khách ước tính (RULE-RIVALS-03). */
+        RivalsEstimate: {
+            /** Format: int64 */
+            customers: number;
+            /** Format: int64 */
+            high?: number | null;
+            /** Format: int64 */
+            low?: number | null;
+        };
+        /** @description Một yếu tố có khoảng ngày. */
+        RivalsFactor: {
+            /** Format: date */
+            end_day: string;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["RivalsFactorKind"];
+            name: string;
+            note?: string | null;
+            /** @description `generated` (hệ thống sinh) hoặc `manual`. */
+            origin: string;
+            /**
+             * @description Khoá của dòng hệ thống sinh (ví dụ `jp:2026-05-06`): xoá dòng này chỉ ẩn nó,
+             *     lần sinh lại không tạo lại.
+             */
+            rule_key?: string | null;
+            /**
+             * Format: uuid
+             * @description Quán áp dụng; rỗng là mọi quán.
+             */
+            shop_id?: string | null;
+            /** Format: date */
+            start_day: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        RivalsFactorInput: {
+            /**
+             * Format: date
+             * @description Không trước `start_day`, tới 2100-12-31; khoảng tối đa 366 ngày.
+             */
+            end_day: string;
+            kind: components["schemas"]["RivalsFactorKind"];
+            /** @description 1–200 ký tự. */
+            name: string;
+            note?: string | null;
+            /**
+             * Format: uuid
+             * @description Chỉ áp cho quán này; bỏ trống là mọi quán.
+             */
+            shop_id?: string | null;
+            /**
+             * Format: date
+             * @description Từ 2000-01-01.
+             */
+            start_day: string;
+        };
+        /**
+         * @description Loại yếu tố.
+         * @enum {string}
+         */
+        RivalsFactorKind: "jp_holiday" | "jp_break" | "vn_holiday" | "promotion" | "event" | "other";
+        /** @description Yếu tố rút gọn gắn vào một ngày. */
+        RivalsFactorRef: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["RivalsFactorKind"];
+            name: string;
+            /**
+             * Format: uuid
+             * @description Quán áp dụng; rỗng là mọi quán.
+             */
+            shop_id?: string | null;
+        };
+        RivalsGenerateInput: {
+            /**
+             * Format: int32
+             * @description 2016–2099.
+             */
+            year: number;
+        };
+        RivalsGenerated: {
+            /** @description Số dòng mới thêm. */
+            added: number;
+            /** @description Số dòng đã có (kể cả đã sửa hay đã ẩn), không thêm lại. */
+            existing: number;
+            /** Format: int32 */
+            year: number;
+        };
+        /**
+         * @description Đơn vị của một quan sát.
+         * @enum {string}
+         */
+        RivalsGranularity: "day" | "week";
+        /**
+         * @description Quán mới. `is_own` và `multiplier` cần quyền `rivals.manage` (chúng điều
+         *     khiển phép hiệu chỉnh).
+         */
+        RivalsNewShop: {
+            delivery?: null | components["schemas"]["RivalsDelivery"];
+            /** @description Mặc định `false`. */
+            is_own?: boolean | null;
+            /**
+             * Format: double
+             * @description 0,0001–100; mặc định 1.
+             */
+            multiplier?: number | null;
+            /** @description 1–200 ký tự; không trùng tên quán khác (không phân biệt hoa thường). */
+            name: string;
+            /** @description Tối đa 2000 ký tự. */
+            note?: string | null;
+        };
+        /** @description Giải thích một kỳ của một quán (RULE-RIVALS-07). */
+        RivalsNote: {
+            /**
+             * Format: int64
+             * @description Số túi của kỳ (tổng tuần với quán nhận theo đợt).
+             */
+            bags: number;
+            /**
+             * Format: double
+             * @description Mức thường (RULE-RIVALS-04).
+             */
+            baseline: number;
+            /**
+             * Format: double
+             * @description Độ lệch so với mức thường, ví dụ −0,25.
+             */
+            deviation: number;
+            granularity: components["schemas"]["RivalsGranularity"];
+            /**
+             * Format: double
+             * @description Độ lệch chung của các quán khác cùng kỳ; rỗng khi dưới 2 quán khác có số liệu.
+             */
+            market?: number | null;
+            /**
+             * Format: date
+             * @description Ngày, hoặc Thứ Hai đầu tuần.
+             */
+            period: string;
+            /** Format: uuid */
+            shop_id: string;
+            /**
+             * Format: double
+             * @description Phần riêng của quán: `deviation − market`.
+             */
+            specific?: number | null;
+            /** @description Nhãn thời tiết và loại yếu tố của kỳ. */
+            tags: string[];
+        };
+        /** @description Vị trí lấy thời tiết. */
+        RivalsPlace: {
+            /**
+             * Format: double
+             * @description −90..90.
+             */
+            latitude: number;
+            /**
+             * Format: double
+             * @description −180..180.
+             */
+            longitude: number;
+            /** @description Tên hiển thị, 1–200 ký tự. */
+            name: string;
+            /** @description Múi giờ IANA, ví dụ `Asia/Ho_Chi_Minh`. */
+            timezone: string;
+        };
+        /** @description Một kết quả tìm vị trí. */
+        RivalsPlaceHit: {
+            /** @description Tỉnh, vùng. */
+            admin?: string | null;
+            country?: string | null;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            name: string;
+            timezone: string;
+        };
+        /**
+         * @description Cách tính tỉ lệ người quản lý chọn.
+         * @enum {string}
+         */
+        RivalsRatioMode: "calibrated" | "manual";
+        /**
+         * @description Lý do tỉ lệ đang dùng khác cách đã chọn, hoặc không có tỉ lệ.
+         * @enum {string}
+         */
+        RivalsRatioReason: "calibration_insufficient" | "no_ratio";
+        RivalsRefreshInput: {
+            /**
+             * Format: date
+             * @description Từ 1940-01-01.
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Tới hôm nay theo giờ của vị trí (chỉ số liệu đã xảy ra); khoảng tối đa 366 ngày.
+             */
+            to: string;
+        };
+        RivalsRefreshed: {
+            /** Format: date */
+            from: string;
+            /** @description Số ngày nguồn có nhưng giữ nguyên vì đã sửa tay. */
+            kept_manual: number;
+            /** @description Số ngày còn tạm (vài ngày gần đây, nguồn còn hiệu chỉnh): làm mới lại sau để lấy số chính thức. */
+            provisional: number;
+            /** @description Số ngày đã ghi từ nguồn. */
+            stored: number;
+            /** Format: date */
+            to: string;
+        };
+        /** @description Cài đặt và tỉ lệ đang dùng. */
+        RivalsSettings: {
+            /** @description Kết quả hiệu chỉnh từ số khách thật của quán mình. */
+            calibration: components["schemas"]["RivalsCalibrated"];
+            /** @description Tỉ lệ đang dùng, và lý do khi khác cách đã chọn. */
+            effective: components["schemas"]["RivalsEffectiveRatio"];
+            /**
+             * Format: double
+             * @description Số khách trên một túi do người quản lý đặt.
+             */
+            manual_ratio?: number | null;
+            place?: null | components["schemas"]["RivalsPlace"];
+            ratio_mode: components["schemas"]["RivalsRatioMode"];
+            /** @description Nguồn thời tiết tự động đang bật trên máy chủ. */
+            weather_enabled: boolean;
+            /** Format: date-time */
+            weather_refreshed_at?: string | null;
+            weather_source?: string | null;
+        };
+        /**
+         * @description Thay đổi cài đặt: chỉ gửi trường cần đổi. `manual_ratio: null` xoá tỉ lệ tự
+         *     đặt; `place: null` bỏ vị trí. Đổi vị trí xoá thời tiết đã lấy từ nguồn của
+         *     vị trí cũ (dòng sửa tay giữ lại).
+         */
+        RivalsSettingsChange: {
+            /**
+             * Format: double
+             * @description 0,0001–1000.
+             */
+            manual_ratio?: number | null;
+            place?: null | components["schemas"]["RivalsPlace"];
+            ratio_mode?: components["schemas"]["RivalsRatioMode"];
+        };
+        /** @description Một quán được theo dõi. */
+        RivalsShop: {
+            /** @description Đã lưu trữ: không nhận số liệu mới, vẫn hiện ở các ngày đã có số liệu. */
+            archived: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Cách quán nhận đá: quyết định ước tính theo ngày hay theo tuần. */
+            delivery: components["schemas"]["RivalsDelivery"];
+            /** Format: uuid */
+            id: string;
+            /** @description Quán của chính doanh nghiệp: ghi được số khách thật, dùng để hiệu chỉnh tỉ lệ. */
+            is_own: boolean;
+            /**
+             * Format: double
+             * @description Hệ số riêng so với tỉ lệ chung.
+             */
+            multiplier: number;
+            name: string;
+            note?: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * @description Thay đổi một quán: chỉ gửi trường cần đổi (ít nhất một); `note: null` để
+         *     xoá ghi chú. `archived: true` lưu trữ quán (không xoá: số liệu cũ giữ nguyên).
+         */
+        RivalsShopChange: {
+            archived?: boolean;
+            delivery?: components["schemas"]["RivalsDelivery"];
+            is_own?: boolean;
+            /** Format: double */
+            multiplier?: number;
+            name?: string;
+            note?: string | null;
+        };
+        RivalsShopShare: {
+            /** Format: double */
+            share: number;
+            /** Format: uuid */
+            shop_id: string;
+        };
+        /** @description Thời tiết một ngày như đã lưu. */
+        RivalsWeatherDay: {
+            /** Format: date */
+            day: string;
+            /** @description `manual` (đã sửa tay) hoặc mã của nguồn đã cho số liệu. */
+            origin: string;
+            /**
+             * Format: double
+             * @description mm.
+             */
+            precip_mm?: number | null;
+            /** @description Số liệu gần đây, sẽ được lấy lại. */
+            provisional: boolean;
+            /**
+             * Format: double
+             * @description °C.
+             */
+            temp_max?: number | null;
+            /** Format: double */
+            temp_min?: number | null;
+            /**
+             * Format: int32
+             * @description Mã thời tiết WMO.
+             */
+            weather_code?: number | null;
+        };
+        /** @description Thời tiết một ngày nhập tay; trường bỏ trống là không biết. */
+        RivalsWeatherInput: {
+            /**
+             * Format: double
+             * @description mm, 0..2000.
+             */
+            precip_mm?: number | null;
+            /**
+             * Format: double
+             * @description °C, −60..70.
+             */
+            temp_max?: number | null;
+            /** Format: double */
+            temp_min?: number | null;
+        };
+        /** @description Tổng một tuần ISO của một quán (cả tuần, kể cả ngày ngoài khoảng đang xem). */
+        RivalsWeekCell: {
+            /** Format: int64 */
+            bags: number;
+            /**
+             * @description Đủ 7 ngày: tổng là tổng thật. Chưa đủ thì tổng thấp hơn thực tế, không
+             *     có ước tính, không có thị phần.
+             */
+            complete: boolean;
+            /**
+             * Format: int64
+             * @description Tổng khách thật khi cả 7 ngày có số khách (chỉ quán mình).
+             */
+            customers?: number | null;
+            /** @description Số ngày có số liệu. */
+            days: number;
+            estimate?: null | components["schemas"]["RivalsEstimate"];
+            /**
+             * Format: double
+             * @description Thị phần ước tính trong tuần (RULE-RIVALS-08), 0..1; chỉ tuần trọn.
+             */
+            share?: number | null;
+            /** Format: uuid */
+            shop_id: string;
+        };
+        RivalsWeekShare: {
+            shares: components["schemas"]["RivalsShopShare"][];
+            /** Format: date */
+            week_start: string;
+        };
+        /**
+         * Format: binary
+         * @description Tệp Excel (OpenAPI: chuỗi nhị phân).
+         */
+        RivalsXlsx: string;
         /**
          * @description Vai của người dùng doanh nghiệp tại một pháp nhân.
          * @enum {string}
@@ -2641,6 +3727,713 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Envelope_Invited"];
                 };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_analysis: {
+        parameters: {
+            query: {
+                /** @description Ngày đầu (YYYY-MM-DD). */
+                from: string;
+                /** @description Ngày cuối, tính cả ngày này; tối đa 366 ngày. */
+                to: string;
+                /** @description Chỉ phân tích quán này; bỏ trống là mọi quán. */
+                shop_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsAnalysis"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_board: {
+        parameters: {
+            query: {
+                /** @description Ngày đầu (YYYY-MM-DD). */
+                from: string;
+                /** @description Ngày cuối, tính cả ngày này. */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsBoard"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_save_day: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Ngày (YYYY-MM-DD) */
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RivalsDayInput"];
+            };
+        };
+        responses: {
+            /** @description Đã ghi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsDay"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_delete_entry: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Ngày (YYYY-MM-DD) */
+                day: string;
+                /** @description Mã quán */
+                shop_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xoá */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_export: {
+        parameters: {
+            query: {
+                /** @description Ngày đầu (YYYY-MM-DD). */
+                from: string;
+                /** @description Ngày cuối, tính cả ngày này. */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tệp Excel */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["RivalsXlsx"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_list_factors: {
+        parameters: {
+            query: {
+                /** @description Ngày đầu (YYYY-MM-DD). */
+                from: string;
+                /** @description Ngày cuối, tính cả ngày này. */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Vec_RivalsFactor"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_create_factor: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RivalsFactorInput"];
+            };
+        };
+        responses: {
+            /** @description Đã tạo */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsFactor"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_generate_factors: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RivalsGenerateInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsGenerated"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_replace_factor: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Mã yếu tố */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RivalsFactorInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsFactor"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_delete_factor: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Mã yếu tố */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xoá */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_search_places: {
+        parameters: {
+            query: {
+                /**
+                 * @description Chữ tự do 2–100 ký tự, gửi nguyên văn tới nguồn thời tiết: chỉ nhập tên
+                 *     thành phố, không nhập thông tin khác.
+                 */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Vec_RivalsPlaceHit"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_get_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsSettings"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_update_settings: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RivalsSettingsChange"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsSettings"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_list_shops: {
+        parameters: {
+            query?: {
+                /** @description `meta.next_cursor` của trang trước; bỏ trống để lấy trang đầu. */
+                cursor?: string;
+                /** @description Số dòng một trang, mặc định 50. Giá trị ngoài 1–500 được kẹp về giới hạn gần nhất. */
+                limit?: number;
+                /** @description `true`: chỉ quán đã lưu trữ. Mặc định `false`. */
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Paged_RivalsShop"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_create_shop: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RivalsNewShop"];
+            };
+        };
+        responses: {
+            /** @description Đã tạo */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsShop"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_get_shop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Mã quán */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsShop"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_update_shop: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Mã quán */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RivalsShopChange"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsShop"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_refresh_weather: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RivalsRefreshInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsRefreshed"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_set_weather: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Ngày (YYYY-MM-DD) */
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RivalsWeatherInput"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RivalsWeatherDay"];
+                };
+            };
+            /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rivals_delete_weather: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Mã ngẫu nhiên cho mỗi thao tác (8–200 ký tự: chữ, số, `_ . : -`). Gửi lại cùng mã và cùng nội dung thì nhận lại kết quả lần đầu (header `Idempotency-Replayed: true`), thao tác không chạy lần hai. Giữ 24 giờ. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Ngày (YYYY-MM-DD) */
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xoá */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Lỗi theo RFC 7807. Giao diện đọc `code` để hiển thị. */
             default: {

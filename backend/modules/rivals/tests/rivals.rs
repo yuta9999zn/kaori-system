@@ -173,6 +173,111 @@ async fn k1_someone_with_two_enterprises_only_works_in_the_current_one() {
 
 #[tokio::test]
 #[ignore = "cần Postgres"]
+async fn k1_factors_weather_and_settings_of_a_child_enterprise_stay_there() {
+    // Người quản lý cả mẹ lẫn con: RLS cho phiên ở mẹ thấy dòng của con, nên
+    // mọi câu đọc, sửa, xoá của module phải tự lọc theo pháp nhân đang làm việc.
+    let env = TestEnv::start_with(&registry(), with_weather(fixed_weather())).await;
+    let email = env
+        .user_in(&[(env.ent_a, Role::Manager), (env.ent_a_child, Role::Manager)])
+        .await;
+    let at_child = env.login(&email, env.ent_a_child).await;
+    let at_parent = env.login(&email, env.ent_a).await;
+
+    let (s, _) = env
+        .call(Method::PATCH, SETTINGS, Some(&at_child), Some(place(HANOI)))
+        .await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, v) = env
+        .call(
+            Method::POST,
+            &format!("{WEATHER}/refresh"),
+            Some(&at_child),
+            Some(json!({ "from": MONDAY, "to": "2026-06-07" })),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (s, v) = env
+        .call(
+            Method::POST,
+            FACTORS,
+            Some(&at_child),
+            Some(json!({ "kind": "event", "name": "Lễ hội của con", "start_day": MONDAY, "end_day": MONDAY })),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let child_factor = format!("{FACTORS}/{}", id_of(&v));
+    let child_weather = format!(
+        "SELECT count(*) FROM rivals_weather WHERE enterprise_id = '{}'",
+        env.ent_a_child
+    );
+    assert_eq!(env.count(&child_weather).await, 7);
+
+    // Mẹ đổi vị trí: chỉ xoá thời tiết đã lấy của mẹ.
+    let (s, _) = env
+        .call(Method::PATCH, SETTINGS, Some(&at_parent), Some(place(TOKYO)))
+        .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(env.count(&child_weather).await, 7, "thời tiết của con còn nguyên");
+
+    // Mẹ không thấy yếu tố, thời tiết, cài đặt của con.
+    let (_, v) = env
+        .call(
+            Method::GET,
+            &format!("{FACTORS}?from={MONDAY}&to={MONDAY}"),
+            Some(&at_parent),
+            None,
+        )
+        .await;
+    assert_eq!(v, json!([]), "{v}");
+    let (_, v) = env
+        .call(
+            Method::GET,
+            &format!("/api/v1/rivals/board?from={MONDAY}&to={MONDAY}"),
+            Some(&at_parent),
+            None,
+        )
+        .await;
+    assert_eq!(
+        (
+            v["days"][0]["weather"].clone(),
+            v["days"][0]["factors"].clone(),
+            v["weather_source"].clone()
+        ),
+        (Value::Null, json!([]), Value::Null),
+        "{v}"
+    );
+    let (_, v) = env.call(Method::GET, SETTINGS, Some(&at_parent), None).await;
+    assert_eq!(v["place"]["timezone"], json!("Asia/Tokyo"), "{v}");
+    let (_, v) = env.call(Method::GET, SETTINGS, Some(&at_child), None).await;
+    assert_eq!(v["place"]["timezone"], json!("Asia/Bangkok"), "{v}");
+
+    // Mẹ sửa hay xoá yếu tố, thời tiết của con: như không tồn tại.
+    let (s, _) = env
+        .call(
+            Method::PUT,
+            &child_factor,
+            Some(&at_parent),
+            Some(json!({ "kind": "event", "name": "Đổi", "start_day": MONDAY, "end_day": MONDAY })),
+        )
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = env.call(Method::DELETE, &child_factor, Some(&at_parent), None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = env
+        .call(Method::DELETE, &format!("{WEATHER}/{MONDAY}"), Some(&at_parent), None)
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    assert_eq!(env.count(&child_weather).await, 7);
+    assert_eq!(
+        env.count("SELECT count(*) FROM rivals_factors WHERE name = 'Lễ hội của con'")
+            .await,
+        1
+    );
+    env.drop().await;
+}
+
+#[tokio::test]
+#[ignore = "cần Postgres"]
 async fn k1_another_customer_can_neither_see_nor_touch_a_shop() {
     let env = TestEnv::start(&registry()).await;
     let a = env.user(env.ent_a, Role::Manager).await;
@@ -374,7 +479,7 @@ async fn a_hundred_shops_is_the_limit_and_restoring_one_counts() {
         .await
         .unwrap_or_else(|p| panic!("{p:?}"));
     sqlx::query(
-        "INSERT INTO rivals_shops (id, enterprise_id, name, archived_at, created_by)          SELECT gen_random_uuid(), $1, 'Cũ ' || g, now(),                 (SELECT created_by FROM rivals_shops WHERE enterprise_id = $1 LIMIT 1)            FROM generate_series(1, 399) g",
+        "INSERT INTO rivals_shops (id, enterprise_id, name, archived_at, created_by) SELECT gen_random_uuid(), $1, 'Cũ ' || g, now(), (SELECT created_by FROM rivals_shops WHERE enterprise_id = $1 LIMIT 1) FROM generate_series(1, 399) g",
     )
     .bind(env.ent_a)
     .execute(tx.conn())
@@ -443,10 +548,11 @@ async fn at_most_thirty_factors_overlap_on_one_day() {
         )
         .await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
+    let other = format!("{FACTORS}/{}", id_of(&v));
     let (s, v) = env
         .call(
             Method::PUT,
-            &format!("{FACTORS}/{}", id_of(&v)),
+            &other,
             Some(&op),
             Some(factor("Ngày khác".into(), "2026-07-01", "2026-07-02")),
         )
@@ -456,6 +562,36 @@ async fn at_most_thirty_factors_overlap_on_one_day() {
         (StatusCode::CONFLICT, json!("RIVALS.FACTOR_OVERLAP_LIMIT"))
     );
     assert_eq!(env.count("SELECT count(*) FROM rivals_factors").await, 31);
+
+    // Dời yếu tố tuần tự với lần thêm: ai đang giữ khoá đếm yếu tố của pháp
+    // nhân thì lần sửa phải chờ, nếu không hai lần chạy đua vượt được trần 30.
+    let mut holder = env
+        .db
+        .admin(&env.grant, "test.lock")
+        .await
+        .unwrap_or_else(|p| panic!("{p:?}"));
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('rivals_factors' || ':' || $1::text, 0))")
+        .bind(env.ent_a)
+        .execute(holder.conn())
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    let (s, v) = {
+        let mut put = Box::pin(env.call(
+            Method::PUT,
+            &other,
+            Some(&op),
+            Some(factor("Ngày khác".into(), "2026-07-02", "2026-07-03")),
+        ));
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(700), &mut put)
+                .await
+                .is_err(),
+            "lần sửa yếu tố phải chờ khoá đếm yếu tố"
+        );
+        holder.rollback().await.unwrap_or_else(|p| panic!("{p:?}"));
+        put.await
+    };
+    assert_eq!(s, StatusCode::OK, "{v}");
     env.drop().await;
 }
 
@@ -582,6 +718,7 @@ async fn bad_input_is_a_field_error_and_lists_are_paged() {
         json!({ "name": "Quán", "note": "x".repeat(2001) }),
         json!({ "name": "a\u{0007}b" }),
         json!({ "name": "abc\u{202E}gpj.exe" }),
+        json!({ "name": "R\u{200B}J" }),
         json!({ "name": "Quán", "note": "ghi\u{2066}chú" }),
     ] {
         let (s, v) = env.call(Method::POST, SHOPS, Some(&op), Some(body)).await;
@@ -1266,6 +1403,17 @@ async fn weather_is_fetched_outside_a_transaction_keeps_manual_days_and_forgets_
         (s, v["code"].clone()),
         (StatusCode::CONFLICT, json!("RIVALS.PLACE_REQUIRED"))
     );
+    // Chữ tìm gửi nguyên văn ra ngoài: chỉ nhận thứ trông như tên thành phố.
+    for q in ["a%40b.vn", "Ha%20Noi%200912345678", "Ha%E2%80%8BNoi", "H"] {
+        let (s, v) = env
+            .call(Method::GET, &format!("/api/v1/rivals/places?q={q}"), Some(&mgr), None)
+            .await;
+        assert_eq!(
+            (s, v["errors"][0]["field"].clone()),
+            (StatusCode::UNPROCESSABLE_ENTITY, json!("q")),
+            "{q}: {v}"
+        );
+    }
     let (s, v) = env
         .call(Method::GET, "/api/v1/rivals/places?q=Ha%20Noi", Some(&mgr), None)
         .await;
@@ -1342,7 +1490,7 @@ async fn weather_is_fetched_outside_a_transaction_keeps_manual_days_and_forgets_
     let (s, _) = env.call(Method::PATCH, SETTINGS, Some(&mgr), Some(same)).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(
-        env.count("SELECT count(*) FROM rivals_weather WHERE origin = 'open_meteo'")
+        env.count("SELECT count(*) FROM rivals_weather WHERE origin = 'fixed'")
             .await,
         6,
         "làm tròn không xoá thời tiết đã lấy"
@@ -1352,7 +1500,7 @@ async fn weather_is_fetched_outside_a_transaction_keeps_manual_days_and_forgets_
     let (s, _) = env.call(Method::PATCH, SETTINGS, Some(&mgr), Some(place(TOKYO))).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(
-        env.count("SELECT count(*) FROM rivals_weather WHERE origin = 'open_meteo'")
+        env.count("SELECT count(*) FROM rivals_weather WHERE origin = 'fixed'")
             .await,
         0
     );
@@ -1493,8 +1641,8 @@ impl WeatherSource for Gate {
         self.inner.places(query).await
     }
 
-    fn attribution(&self) -> &'static str {
-        self.inner.attribution()
+    fn origin(&self) -> &'static str {
+        self.inner.origin()
     }
 }
 
@@ -1526,7 +1674,15 @@ async fn weather_fetched_for_a_place_changed_meanwhile_is_not_stored() {
         gate.proceed.notify_one();
         r
     };
-    let ((s, v), (moved, _)) = tokio::join!(refresh, change);
+    // Có hạn: nếu lần làm mới hỏng trước khi gọi nguồn thì `started` không bao
+    // giờ đến, kiểm thử phải hỏng chứ không treo.
+    let Ok(((s, v), (moved, _))) = tokio::time::timeout(std::time::Duration::from_secs(30), async {
+        tokio::join!(refresh, change)
+    })
+    .await
+    else {
+        panic!("lần làm mới không gọi tới nguồn thời tiết")
+    };
     assert_eq!(moved, StatusCode::OK, "đổi vị trí không phải chờ lần lấy thời tiết");
     assert_eq!(
         (s, v["code"].clone()),
@@ -1612,6 +1768,40 @@ async fn without_a_weather_source_the_module_still_works_with_manual_weather() {
         )
         .await;
     assert_eq!(s, StatusCode::OK);
+
+    // Số liệu đã lấy từ Open-Meteo khi nguồn còn bật vẫn mang dòng ghi nguồn
+    // (CC BY 4.0) sau khi nguồn tắt.
+    let mut tx = env
+        .db
+        .admin(&env.grant, "test.seed")
+        .await
+        .unwrap_or_else(|p| panic!("{p:?}"));
+    sqlx::query(
+        "INSERT INTO rivals_weather (id, enterprise_id, day, precip_mm, origin) VALUES (gen_random_uuid(), $1, $2::date + 1, 3, $3)",
+    )
+    .bind(env.ent_a)
+    .bind(day(MONDAY))
+    .bind(kaori_infra::weather::OPEN_METEO)
+    .execute(tx.conn())
+    .await
+    .unwrap_or_else(|e| panic!("{e}"));
+    tx.commit().await.unwrap_or_else(|p| panic!("{p:?}"));
+    let (s, v) = env
+        .call(
+            Method::GET,
+            &format!("/api/v1/rivals/board?from={MONDAY}&to=2026-06-02"),
+            Some(&mgr),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(
+        v["weather_source"].as_str(),
+        kaori_infra::weather::attribution(kaori_infra::weather::OPEN_METEO),
+        "{v}"
+    );
+    let (_, v) = env.call(Method::GET, SETTINGS, Some(&mgr), None).await;
+    assert_eq!(v["weather_source"], Value::Null, "cài đặt: không nguồn nào đang bật");
     env.drop().await;
 }
 

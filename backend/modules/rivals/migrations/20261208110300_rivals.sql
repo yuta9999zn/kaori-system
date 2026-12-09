@@ -101,7 +101,8 @@ CREATE TABLE rivals_weather (
     temp_min      numeric(5, 2) CHECK (temp_min IS NULL OR temp_min BETWEEN -60 AND 70),
     precip_mm     numeric(6, 2) CHECK (precip_mm IS NULL OR precip_mm BETWEEN 0 AND 2000),
     weather_code  smallint CHECK (weather_code IS NULL OR weather_code BETWEEN 0 AND 99),
-    origin        text NOT NULL CHECK (origin IN ('open_meteo', 'manual')),
+    -- `manual` (nhập tay) hoặc mã của nguồn đã cho số liệu (WeatherSource::origin).
+    origin        text NOT NULL CHECK (origin ~ '^[a-z][a-z0-9_]{0,39}$'),
     provisional   boolean NOT NULL DEFAULT false,
     fetched_at    timestamptz NOT NULL DEFAULT now(),
     updated_at    timestamptz NOT NULL DEFAULT now(),

@@ -50,6 +50,14 @@ pub struct Adapters {
 /// Điều khoản của Open-Meteo theo mục đích dùng: API miễn phí chỉ cho mục đích phi
 /// thương mại, nên bật nguồn thì cần khoá (bí mật `weather/open_meteo_api_key`),
 /// trừ khi người vận hành khai rõ `KAORI_WEATHER_NONCOMMERCIAL=true`.
+/// Thời hạn tổng của một lần gọi nguồn thời tiết (gồm một lần thử lại). Lời gọi
+/// nằm trong request, nên thời hạn request phải dài hơn
+/// ([`WEATHER_REQUEST_TIMEOUT_MIN`]): nếu không, người dùng nhận lỗi quá hạn
+/// trong khi lời gọi vẫn chạy và khoảng nghỉ làm mới đã bị giữ.
+pub const WEATHER_DEADLINE: Duration = Duration::from_secs(20);
+/// Thời hạn request ngắn nhất khi bật nguồn thời tiết.
+pub const WEATHER_REQUEST_TIMEOUT_MIN: Duration = Duration::from_secs(25);
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WeatherConfig {
     /// Dùng API miễn phí, không đọc khoá. Production không nhận.
@@ -255,7 +263,7 @@ impl Config {
                 )?;
                 if noncommercial && env == Env::Production {
                     return Err(ConfigError(
-                        "KAORI_WEATHER_NONCOMMERCIAL=true không dùng được khi KAORI_ENV=\"production\":                          dùng gói trả phí (khoá `weather/open_meteo_api_key`)"
+                        "KAORI_WEATHER_NONCOMMERCIAL=true không dùng được khi KAORI_ENV=\"production\": dùng gói trả phí (khoá `weather/open_meteo_api_key`)"
                             .to_string(),
                     ));
                 }
@@ -290,6 +298,13 @@ impl Config {
                 )))
             }
         };
+        if weather.is_some() && request_timeout < WEATHER_REQUEST_TIMEOUT_MIN {
+            return Err(ConfigError(format!(
+                "KAORI_REQUEST_TIMEOUT_S={timeout_s:?} quá ngắn khi bật KAORI_WEATHER: lời gọi nguồn thời tiết mất tới {} giây; cần từ {} giây",
+                WEATHER_DEADLINE.as_secs(),
+                WEATHER_REQUEST_TIMEOUT_MIN.as_secs()
+            )));
+        }
         // Hàng đợi trong bộ nhớ không nối được hai tiến trình: việc `api` xếp vào sẽ không bao giờ tới `worker`.
         if adapters.queue == "memory" && role != Role::All {
             return Err(ConfigError(
@@ -428,6 +443,16 @@ mod tests {
             "máy lập trình trỏ được tới máy chủ giả"
         );
         assert!(err(&[("KAORI_WEATHER", "on")]).0.contains("KAORI_WEATHER"));
+        assert!(
+            err(&[("KAORI_WEATHER", "open-meteo"), ("KAORI_REQUEST_TIMEOUT_S", "20")])
+                .0
+                .contains("KAORI_REQUEST_TIMEOUT_S"),
+            "lời gọi nguồn phải xong trước thời hạn request"
+        );
+        assert!(
+            cfg(&[("KAORI_REQUEST_TIMEOUT_S", "20")]).is_ok(),
+            "nguồn tắt thì không ràng buộc"
+        );
         assert!(
             err(&[("KAORI_WEATHER", "open-meteo"), ("KAORI_WEATHER_NONCOMMERCIAL", "yes")])
                 .0

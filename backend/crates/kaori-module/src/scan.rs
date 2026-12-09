@@ -50,6 +50,13 @@ const FORBIDDEN_RUST: &[(&str, &str)] = &[
         "đọc biến môi trường: cấu hình có kiểu do `kaori-server` đọc",
     ),
     ("option_env!", "đọc biến môi trường lúc biên dịch"),
+    ("std::fs", "đọc ghi tệp trực tiếp: dùng cổng `ObjectStore`"),
+    ("tokio::fs", "đọc ghi tệp trực tiếp: dùng cổng `ObjectStore`"),
+    ("process::Command", "chạy tiến trình ngoài"),
+    ("#[path", "nạp mã ngoài `src` (ngoài tầm quét)"),
+    ("include!", "nạp mã ngoài tầm quét"),
+    ("include_str!", "nhúng tệp lúc biên dịch"),
+    ("include_bytes!", "nhúng tệp lúc biên dịch"),
     (
         "kaori_infra::*",
         "nhập cả `kaori_infra` bằng `*`: không thấy được thứ gì được dùng",
@@ -144,7 +151,8 @@ pub fn check_source(crate_dir: &str) -> Vec<String> {
 
 /// `Cargo.toml` của module: không phụ thuộc crate gọi mạng, không đổi tên phụ
 /// thuộc (`package =`), không lấy từ git, đường dẫn chỉ tới crate nền
-/// (`../../crates/kaori-*`), không `build =`.
+/// (`../../crates/kaori-*`), không `build =`, đích biên dịch (`[lib] path`…) không
+/// trỏ ra ngoài thư mục của module.
 fn check_manifest(path: &Path) -> Vec<String> {
     let mut bad = Vec::new();
     let Ok(text) = std::fs::read_to_string(path) else {
@@ -165,6 +173,15 @@ fn check_manifest(path: &Path) -> Vec<String> {
         }
         if section == "package" && line.starts_with("build") {
             bad.push(at("module không có build script"));
+        }
+        if matches!(section.as_str(), "lib" | "bin" | "test" | "bench" | "example") {
+            if let Some((key, value)) = line.split_once('=') {
+                let value = value.trim().trim_matches('"');
+                if key.trim() == "path" && (value.contains("..") || value.starts_with('/') || value.contains(':')) {
+                    bad.push(at("đích biên dịch trỏ ra ngoài thư mục của module (ngoài tầm quét)"));
+                }
+            }
+            continue;
         }
         if !matches!(
             section.as_str(),
@@ -399,6 +416,12 @@ fn f<'a>(x: &'a str) -> &'a str { x }
             ("let w = weather::from_config(None, None);", "from_config"),
             ("let p = sqlx::PgPool::connect(url);", "PgPool"),
             ("let s = kaori_infra::MemorySecrets::default();", "MemorySecrets"),
+            ("let _ = std::fs::read(\"/etc/passwd\");", "std::fs"),
+            ("let _ = tokio::fs::read(p).await;", "tokio::fs"),
+            ("let _ = std::process::Command::new(\"sh\");", "process::Command"),
+            ("#[path = \"../../x.rs\"] mod x;", "#[path"),
+            ("include!(\"../../x.rs\");", "include!"),
+            ("const K: &str = include_str!(\"/etc/hosts\");", "include_str!"),
         ] {
             let bad = scan(&[("Cargo.toml", MANIFEST), ("src/lib.rs", code)]);
             assert!(bad.iter().any(|b| b.contains(pat)), "{code}: {bad:?}");
@@ -420,6 +443,9 @@ other = { git = "https://example.com/other" }
 
 [build-dependencies]
 cc = "1"
+
+[lib]
+path = "../../crates/kaori-core/src/lib.rs"
 "#;
         let bad = scan(&[
             ("Cargo.toml", manifest),
@@ -433,6 +459,7 @@ cc = "1"
             "`evil` theo đường dẫn",
             "`other` lấy từ git",
             "Cargo.toml:13:",
+            "Cargo.toml:16: đích biên dịch",
             "build.rs",
         ] {
             assert!(bad.iter().any(|b| b.contains(want)), "thiếu {want}: {bad:#?}");

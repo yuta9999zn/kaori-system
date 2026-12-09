@@ -176,6 +176,28 @@ pub fn id(field: &str, value: &str) -> Result<Uuid, Problem> {
     Ok(id)
 }
 
+/// Ký tự đổi chiều chữ (Unicode bidi): làm chữ hiện khác thứ tự lưu, dùng để
+/// giả tên hay giả phần đuôi tệp. Không nhận ở chữ người dùng nhập.
+pub fn bidi_control(c: char) -> bool {
+    matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{200E}' | '\u{200F}' | '\u{061C}')
+}
+
+/// Ký tự không hiện ra (độ rộng 0, dấu nối từ, gạch nối mềm, BOM, ngắt dòng
+/// và ngắt đoạn Unicode): "RJ" và "R\u{200B}J" là hai tên khác nhau nhưng
+/// trông giống hệt. Không nhận ở tên.
+pub fn invisible(c: char) -> bool {
+    matches!(
+        c,
+        '\u{00AD}' | '\u{180E}' | '\u{200B}'..='\u{200D}' | '\u{2028}' | '\u{2029}' | '\u{2060}'..='\u{2064}' | '\u{FEFF}'
+    )
+}
+
+/// Ký tự không được có trong một tên (một dòng, để người đọc phân biệt): ký
+/// tự điều khiển, đổi chiều chữ, hay không hiện ra.
+pub fn hidden(c: char) -> bool {
+    c.is_control() || bidi_control(c) || invisible(c)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -293,5 +315,19 @@ mod tests {
             };
             assert_eq!(field_code(&p), ("run_id", MSG_INVALID));
         }
+    }
+
+    #[test]
+    fn names_refuse_characters_a_reader_cannot_see() {
+        for c in [
+            '\u{0007}', '\u{202E}', '\u{2067}', '\u{200B}', '\u{200D}', '\u{FEFF}', '\u{2028}', '\u{00AD}',
+        ] {
+            assert!(hidden(c), "U+{:04X}", u32::from(c));
+        }
+        for c in ['a', 'ă', 'ệ', 'ア', '漢', ' ', '-', '・', '🍺'] {
+            assert!(!hidden(c), "{c}");
+        }
+        assert!(bidi_control('\u{061C}') && !bidi_control('\u{200B}'));
+        assert!(invisible('\u{2060}') && !invisible('\u{202E}'));
     }
 }

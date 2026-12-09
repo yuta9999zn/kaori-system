@@ -16,7 +16,7 @@ use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use chrono::{Duration, NaiveDate, Utc};
 use kaori_auth::Auth;
-use kaori_core::Problem;
+use kaori_core::{validate, Problem};
 use kaori_db::audit::{self, Outcome};
 use kaori_http::openapi::{Envelope, Paged};
 use kaori_http::{created, data, ApiJson, ApiPath, ApiQuery, ApiResult, Data, Page, PageQuery};
@@ -104,27 +104,41 @@ fn latest_day() -> NaiveDate {
     today() + Duration::days(1)
 }
 
-/// Ký tự đổi chiều chữ (Unicode bidi): làm chữ hiện khác thứ tự lưu, dùng để
-/// giả tên (ví dụ tên quán trong tệp Excel). Không nhận ở tên và ghi chú.
-fn bidi_control(c: char) -> bool {
-    matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{200E}' | '\u{200F}' | '\u{061C}')
-}
-
 /// Tên: chuẩn hoá NFC, bỏ khoảng trắng hai đầu, 1–200 ký tự, không ký tự điều
-/// khiển hay ký tự đổi chiều chữ.
+/// khiển, đổi chiều chữ hay không hiện ra (`validate::hidden`): hai tên quán
+/// trông giống hệt trên bảng và trong tệp Excel làm người nhập ghi nhầm quán.
 fn check_name(field: &str, name: &str) -> Result<String, Problem> {
     let name: String = name.nfc().collect::<String>().trim().to_string();
     if name.is_empty() || name.chars().count() > 200 {
         return Err(field_error(field, "LENGTH", "Tên dài 1–200 ký tự."));
     }
-    if name.chars().any(|c| c.is_control() || bidi_control(c)) {
+    if name.chars().any(validate::hidden) {
         return Err(field_error(
             field,
             "CHARACTERS",
-            "Tên không được có ký tự điều khiển hay ký tự đổi chiều chữ.",
+            "Tên không được có ký tự điều khiển, ký tự đổi chiều chữ hay ký tự không hiện ra.",
         ));
     }
     Ok(name)
+}
+
+/// Chữ tìm địa điểm: gửi nguyên văn ra nguồn ngoài (ARCH mục 2), nên chỉ nhận
+/// thứ trông như tên thành phố: không ký tự ẩn, không `@`, không dãy từ 6 chữ
+/// số (thư điện tử, số điện thoại, số giấy tờ).
+fn check_place_query(query: &str) -> Result<(), Problem> {
+    let n = query.chars().count();
+    if !(2..=100).contains(&n) {
+        return Err(field_error("q", "LENGTH", "Tên thành phố 2–100 ký tự."));
+    }
+    let mut digits = 0;
+    let long_number = query.chars().any(|c| {
+        digits = if c.is_ascii_digit() { digits + 1 } else { 0 };
+        digits >= 6
+    });
+    if long_number || query.chars().any(|c| c == '@' || validate::hidden(c)) {
+        return Err(field_error("q", "CHARACTERS", "Chỉ nhập tên thành phố."));
+    }
+    Ok(())
 }
 
 /// Ghi chú: tối đa 2000 ký tự, được xuống dòng và tab; chuỗi trắng coi như không có.
@@ -133,7 +147,7 @@ fn check_note<'a>(field: &str, note: Option<&'a str>) -> Result<Option<&'a str>,
         Some(n) if n.chars().count() > 2000 => Err(field_error(field, "LENGTH", "Ghi chú tối đa 2000 ký tự.")),
         Some(n)
             if n.chars()
-                .any(|c| (c.is_control() && !matches!(c, '\n' | '\r' | '\t')) || bidi_control(c)) =>
+                .any(|c| (c.is_control() && !matches!(c, '\n' | '\r' | '\t')) || validate::bidi_control(c)) =>
         {
             Err(field_error(
                 field,
@@ -207,8 +221,12 @@ fn weather_service(state: &ModuleState) -> Result<Weather, Problem> {
     })
 }
 
+/// Ghi nguồn của nguồn thời tiết đang bật (cài đặt). Bảng, phân tích và tệp
+/// xuất ghi nguồn theo số liệu đã lưu (`report`), không theo nguồn đang bật.
 fn attribution(state: &ModuleState) -> Option<&'static str> {
-    state.service::<Weather>().map(|w| w.attribution())
+    state
+        .service::<Weather>()
+        .and_then(|w| weather::attribution(w.origin()))
 }
 
 // ---------------------------------------------------------------- Quán
@@ -721,8 +739,7 @@ async fn board(State(state): State<ModuleState>, auth: Auth, ApiQuery(q): ApiQue
     let mut tx = state.db().tenant(auth.tenant()).await?;
     let l = load(tx.conn(), auth.enterprise_id(), q.from, q.to).await?;
     tx.rollback().await?;
-    let src = attribution(&state);
-    let board = tokio::task::spawn_blocking(move || report::board(&l, src))
+    let board = tokio::task::spawn_blocking(move || report::board(&l))
         .await
         .map_err(Problem::internal)?;
     Ok(data(board))
@@ -755,8 +772,7 @@ async fn analysis(
                 .into());
         }
     }
-    let src = attribution(&state);
-    let a = tokio::task::spawn_blocking(move || report::analysis(&l, q.shop_id, src))
+    let a = tokio::task::spawn_blocking(move || report::analysis(&l, q.shop_id))
         .await
         .map_err(Problem::internal)?;
     Ok(data(a))
@@ -790,11 +806,10 @@ async fn export(
     let l = load(tx.conn(), auth.enterprise_id(), q.from, q.to).await?;
     tx.rollback().await?;
     // Dựng tệp ngoài giao dịch (không giữ kết nối trong lúc tính), rồi ghi lượt xuất.
-    let src = attribution(&state);
     let at = Utc::now();
     let bytes = tokio::task::spawn_blocking(move || {
-        let board = report::board(&l, src);
-        let analysis = report::analysis(&l, None, src);
+        let board = report::board(&l);
+        let analysis = report::analysis(&l, None);
         crate::xlsx::build(&board, &analysis, at)
     })
     .await
@@ -985,6 +1000,9 @@ async fn replace_factor(
     let name = check_factor(&b)?;
     let ent = auth.enterprise_id();
     let mut tx = state.db().tenant(auth.tenant()).await?;
+    // Cùng khoá với lần thêm và lần sinh: kiểm trần chồng ngày sau khi ghi chỉ
+    // đúng khi các lần ghi yếu tố của pháp nhân chạy tuần tự.
+    repo::lock_factor_count(tx.conn(), ent).await?;
     repo::get_factor(tx.conn(), ent, id)
         .await?
         .ok_or_else(factor_not_found)?;
@@ -1370,10 +1388,7 @@ async fn search_places(
     auth.require(&MANAGE)?;
     let source = weather_service(&state)?;
     let query: String = q.q.nfc().collect::<String>().trim().to_string();
-    let n = query.chars().count();
-    if !(2..=100).contains(&n) || query.chars().any(|c| c.is_control() || bidi_control(c)) {
-        return Err(field_error("q", "LENGTH", "Tên thành phố 2–100 ký tự.").into());
-    }
+    check_place_query(&query)?;
     let ent = auth.enterprise_id();
     let mut tx = state.db().tenant(auth.tenant()).await?;
     if let Some(wait) = repo::claim_place_search(tx.conn(), ent, PLACES_WINDOW_S, PLACES_MAX).await? {
@@ -1506,7 +1521,7 @@ async fn refresh_weather(
     }
     let (mut stored, mut kept, mut provisional) = (0, 0, 0);
     for w in &fetched {
-        if repo::store_fetched(tx.conn(), ent, w).await? {
+        if repo::store_fetched(tx.conn(), ent, source.origin(), w).await? {
             stored += 1;
             provisional += usize::from(w.provisional);
         } else {

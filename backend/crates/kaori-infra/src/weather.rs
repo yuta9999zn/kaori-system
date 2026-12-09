@@ -12,7 +12,7 @@
 //! chạy máy chủ. Điều khoản theo mục đích sử dụng, không theo môi trường chạy,
 //! nên bật nguồn này luôn cần khoá, trừ khi người vận hành khai rõ
 //! `KAORI_WEATHER_NONCOMMERCIAL=true` (thử nghiệm, phát triển). Dữ liệu theo
-//! CC BY 4.0: màn hình và tệp xuất ghi [`WeatherSource::attribution`].
+//! CC BY 4.0: màn hình và tệp xuất ghi [`attribution`] của nguồn đã cho số liệu.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -74,8 +74,25 @@ pub trait WeatherSource: Send + Sync {
     ) -> Result<Vec<DailyWeather>, Problem>;
     /// Tối đa 10 địa điểm khớp tên.
     async fn places(&self, query: &str) -> Result<Vec<PlaceHit>, Problem>;
-    /// Dòng ghi nguồn phải hiện cùng số liệu.
-    fn attribution(&self) -> &'static str;
+    /// Mã của nguồn, lưu cùng số liệu để biết số liệu đến từ đâu sau khi nguồn
+    /// đã tắt hay đã đổi; [`attribution`] cho dòng ghi nguồn của mã đó.
+    fn origin(&self) -> &'static str;
+}
+
+/// Mã nguồn của bộ nối Open-Meteo.
+pub const OPEN_METEO: &str = "open_meteo";
+/// Mã nguồn của bộ nối trong bộ nhớ [`Fixed`].
+pub const FIXED: &str = "fixed";
+
+/// Dòng ghi nguồn phải hiện cùng số liệu lấy từ nguồn `origin` (Open-Meteo:
+/// CC BY 4.0), kể cả khi nguồn đó đã tắt. `None`: mã không thuộc nguồn nào,
+/// ví dụ `manual` của dòng nhập tay.
+pub fn attribution(origin: &str) -> Option<&'static str> {
+    match origin {
+        OPEN_METEO => Some("Dữ liệu thời tiết: Open-Meteo.com (CC BY 4.0)"),
+        FIXED => Some("Dữ liệu thời tiết thử"),
+        _ => None,
+    }
 }
 
 /// Nguồn bên ngoài lỗi hay hết hạn: lỗi tạm, người gọi thử lại sau.
@@ -129,7 +146,7 @@ const ARCHIVE_LAG_DAYS: i64 = 7;
 /// Thời hạn một lần gọi và tổng thời hạn của một việc (kể cả một lần thử lại),
 /// nhỏ hơn thời hạn request của lớp cửa vào.
 const CALL_TIMEOUT: Duration = Duration::from_secs(8);
-const TOTAL_DEADLINE: Duration = Duration::from_secs(20);
+const TOTAL_DEADLINE: Duration = kaori_core::config::WEATHER_DEADLINE;
 /// Thân phản hồi tối đa: một năm số liệu theo ngày chỉ vài chục KiB.
 const MAX_BODY: usize = 2 * 1024 * 1024;
 const DAILY_FIELDS: &str = "temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code";
@@ -224,6 +241,15 @@ fn parse_daily(body: &[u8], from: NaiveDate, to: NaiveDate, provisional: bool) -
     Ok(out)
 }
 
+/// Chữ từ nguồn ngoài đưa tới giao diện: bỏ ký tự ẩn (điều khiển, đổi chiều
+/// chữ, không hiện ra), tối đa 200 ký tự.
+fn clean(s: &str) -> String {
+    s.chars()
+        .filter(|c| !kaori_core::validate::hidden(*c))
+        .take(200)
+        .collect()
+}
+
 fn parse_places(body: &[u8]) -> Result<Vec<PlaceHit>, Problem> {
     let r: GeoResponse = serde_json::from_slice(body).map_err(|e| unavailable().with_source(e))?;
     Ok(r.results
@@ -233,9 +259,9 @@ fn parse_places(body: &[u8]) -> Result<Vec<PlaceHit>, Problem> {
             let ok =
                 within(Some(h.latitude), -90.0, 90.0).is_some() && within(Some(h.longitude), -180.0, 180.0).is_some();
             ok.then(|| PlaceHit {
-                name: h.name.chars().take(200).collect(),
-                admin: h.admin1.map(|a| a.chars().take(200).collect()),
-                country: h.country.map(|a| a.chars().take(200).collect()),
+                name: clean(&h.name),
+                admin: h.admin1.as_deref().map(clean),
+                country: h.country.as_deref().map(clean),
                 latitude: h.latitude,
                 longitude: h.longitude,
                 timezone: tz,
@@ -264,7 +290,7 @@ impl OpenMeteo {
         if let Some(k) = &self.cfg.api_key {
             params.push(("apikey", k.expose().to_string()));
         }
-        let mut last = unavailable();
+        let mut last = unavailable().with_source(std::io::Error::other("hết thời hạn tổng trước lần gọi nguồn"));
         for _attempt in 0..2 {
             if Instant::now() + CALL_TIMEOUT > deadline {
                 break;
@@ -306,8 +332,9 @@ impl OpenMeteo {
                 (500..600).contains(&status),
             ));
         }
+        let too_big = || unavailable().with_source(std::io::Error::other("nguồn thời tiết trả thân quá 2 MiB"));
         if resp.content_length().is_some_and(|n| n > MAX_BODY as u64) {
-            return Err((unavailable(), false));
+            return Err((too_big(), false));
         }
         let mut resp = resp;
         let mut body = Vec::new();
@@ -317,7 +344,7 @@ impl OpenMeteo {
             .map_err(|e| (unavailable().with_source(e.without_url()), true))?
         {
             if body.len() + chunk.len() > MAX_BODY {
-                return Err((unavailable(), false));
+                return Err((too_big(), false));
             }
             body.extend_from_slice(&chunk);
         }
@@ -381,8 +408,8 @@ impl WeatherSource for OpenMeteo {
         parse_places(&body)
     }
 
-    fn attribution(&self) -> &'static str {
-        "Dữ liệu thời tiết: Open-Meteo.com (CC BY 4.0)"
+    fn origin(&self) -> &'static str {
+        OPEN_METEO
     }
 }
 
@@ -452,8 +479,8 @@ impl WeatherSource for Fixed {
         Ok(self.places.iter().take(10).cloned().collect())
     }
 
-    fn attribution(&self) -> &'static str {
-        "Dữ liệu thời tiết thử"
+    fn origin(&self) -> &'static str {
+        FIXED
     }
 }
 
@@ -497,6 +524,20 @@ mod tests {
         let v = parse_places(body.as_bytes()).unwrap_or_default();
         assert_eq!(v.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), vec!["Hà Nội"]);
         assert!(parse_places(b"{}").is_ok_and(|v| v.is_empty()), "không có kết quả");
+    }
+
+    #[test]
+    fn place_names_from_the_source_lose_hidden_characters() {
+        let body = serde_json::json!({ "results": [{
+            "name": "Hà\u{202E}Nội\u{200B}", "latitude": 21.0, "longitude": 105.8,
+            "admin1": "Hà\u{0007} Nội", "country": "Việt\u{FEFF}Nam", "timezone": "Asia/Bangkok"
+        }] })
+        .to_string();
+        let v = parse_places(body.as_bytes()).unwrap_or_default();
+        assert_eq!(
+            (v[0].name.as_str(), v[0].admin.as_deref(), v[0].country.as_deref()),
+            ("HàNội", Some("Hà Nội"), Some("ViệtNam"))
+        );
     }
 
     #[test]

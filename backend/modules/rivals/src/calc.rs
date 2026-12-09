@@ -45,6 +45,22 @@ pub fn median(v: &[f64]) -> Option<f64> {
     quantile(v, 0.5)
 }
 
+/// Trung vị như [`median`] của dãy `sorted` (đã sắp, hữu hạn) khi bỏ phần tử
+/// thứ `skip`, không cần chép hay sắp lại.
+fn median_without(sorted: &[f64], skip: Option<usize>) -> Option<f64> {
+    let n = sorted.len().checked_sub(usize::from(skip.is_some()))?;
+    if n == 0 {
+        return None;
+    }
+    let at = |j: usize| match skip {
+        Some(i) if j >= i => sorted[j + 1],
+        _ => sorted[j],
+    };
+    let pos = 0.5 * (n - 1) as f64;
+    let (lo, hi) = (pos.floor() as usize, pos.ceil() as usize);
+    Some(at(lo) + (at(hi) - at(lo)) * (pos - lo as f64))
+}
+
 /// Phân vị nội suy tuyến tính (cách của bảng tính), `q` trong 0..=1.
 pub fn quantile(v: &[f64], q: f64) -> Option<f64> {
     let mut s: Vec<f64> = v.iter().copied().filter(|x| x.is_finite()).collect();
@@ -457,12 +473,19 @@ pub fn market(obs: &[Observation]) -> HashMap<(Granularity, NaiveDate, Uuid), f6
     }
     let mut out = HashMap::new();
     for ((g, period), v) in by {
-        for (shop, _) in &v {
-            let others: Vec<f64> = v.iter().filter(|(s, _)| s != shop).map(|(_, d)| *d).collect();
-            if others.len() >= MARKET_MIN_OTHERS {
-                if let Some(m) = median(&others) {
-                    out.insert((g, period, *shop), m);
-                }
+        // Mỗi quán một quan sát một kỳ. Sắp xếp một lần mỗi kỳ, rồi lấy trung vị
+        // khi bỏ chính quán ngay trên dãy đã sắp: O(k log k) thay vì O(k² log k).
+        if v.len() <= MARKET_MIN_OTHERS {
+            continue;
+        }
+        let mut sorted: Vec<f64> = v.iter().map(|(_, d)| *d).filter(|d| d.is_finite()).collect();
+        sorted.sort_by(f64::total_cmp);
+        for (shop, d) in &v {
+            let skip = d
+                .is_finite()
+                .then(|| sorted.partition_point(|x| x.total_cmp(d).is_lt()));
+            if let Some(m) = median_without(&sorted, skip) {
+                out.insert((g, period, *shop), m);
             }
         }
     }
@@ -810,6 +833,40 @@ mod tests {
             (ma - -0.2).abs() < 1e-9,
             "trung vị của −0,1 và −0,3, không tính chính A: {ma}"
         );
+    }
+
+    #[test]
+    fn the_market_matches_the_median_of_the_other_shops_computed_one_by_one() {
+        // Số giả ngẫu nhiên cố định, có giá trị trùng nhau; 3 tới 12 quán mỗi kỳ.
+        let mut seed = 7u64;
+        let mut next = || {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            ((seed >> 33) % 9) as f64 / 4.0 - 1.0
+        };
+        let start = day("2026-06-01");
+        let mut all = Vec::new();
+        for k in 0..10 {
+            for _ in 0..(3 + k) {
+                all.push(Observation {
+                    period: start + Duration::days(k as i64),
+                    ..obs(Granularity::Day, next(), &[])
+                });
+            }
+        }
+        let m = market(&all);
+        for o in &all {
+            let others: Vec<f64> = all
+                .iter()
+                .filter(|x| x.period == o.period && x.shop != o.shop)
+                .map(|x| x.deviation)
+                .collect();
+            let want = median(&others);
+            let got = m.get(&(Granularity::Day, o.period, o.shop)).copied();
+            assert!(
+                matches!((want, got), (Some(w), Some(g)) if (w - g).abs() < 1e-12),
+                "{want:?} ≠ {got:?}"
+            );
+        }
     }
 
     #[test]

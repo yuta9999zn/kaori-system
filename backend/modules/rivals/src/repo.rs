@@ -592,7 +592,7 @@ pub struct WeatherRow {
     pub precip_mm: Option<f64>,
     /// Mã thời tiết WMO.
     pub weather_code: Option<i16>,
-    /// `open_meteo` hoặc `manual` (đã sửa tay).
+    /// `manual` (đã sửa tay) hoặc mã của nguồn đã cho số liệu.
     pub origin: String,
     /// Số liệu gần đây, sẽ được lấy lại.
     pub provisional: bool,
@@ -618,15 +618,16 @@ pub async fn weather_between(
     .map_err(map_error)
 }
 
-/// Ghi số liệu từ nguồn; dòng đã sửa tay giữ nguyên. Trả `true` khi đã ghi.
-pub async fn store_fetched(c: &mut PgConnection, ent: Uuid, w: &DailyWeather) -> Result<bool, Problem> {
+/// Ghi số liệu từ nguồn mã `origin`; dòng đã sửa tay giữ nguyên. Trả `true` khi đã ghi.
+pub async fn store_fetched(c: &mut PgConnection, ent: Uuid, origin: &str, w: &DailyWeather) -> Result<bool, Problem> {
     let n = sqlx::query(
         "INSERT INTO rivals_weather (id, enterprise_id, day, temp_max, temp_min, precip_mm, weather_code, origin, provisional, fetched_at) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'open_meteo', $8, now()) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now()) \
          ON CONFLICT (enterprise_id, day) DO UPDATE \
             SET temp_max = EXCLUDED.temp_max, temp_min = EXCLUDED.temp_min, precip_mm = EXCLUDED.precip_mm, \
-                weather_code = EXCLUDED.weather_code, provisional = EXCLUDED.provisional, fetched_at = now() \
-          WHERE rivals_weather.origin = 'open_meteo'",
+                weather_code = EXCLUDED.weather_code, origin = EXCLUDED.origin, \
+                provisional = EXCLUDED.provisional, fetched_at = now() \
+          WHERE rivals_weather.origin <> 'manual'",
     )
     .bind(Uuid::now_v7())
     .bind(ent)
@@ -635,6 +636,7 @@ pub async fn store_fetched(c: &mut PgConnection, ent: Uuid, w: &DailyWeather) ->
     .bind(w.temp_min)
     .bind(w.precip_mm)
     .bind(w.weather_code)
+    .bind(origin)
     .bind(w.provisional)
     .execute(c)
     .await
@@ -685,7 +687,7 @@ pub async fn delete_weather(c: &mut PgConnection, ent: Uuid, day: NaiveDate) -> 
 /// Đổi vị trí: số liệu lấy từ nguồn của vị trí cũ không còn đúng; dòng sửa tay giữ lại.
 pub async fn forget_fetched_weather(c: &mut PgConnection, ent: Uuid) -> Result<u64, Problem> {
     Ok(
-        sqlx::query("DELETE FROM rivals_weather WHERE enterprise_id = $1 AND origin = 'open_meteo'")
+        sqlx::query("DELETE FROM rivals_weather WHERE enterprise_id = $1 AND origin <> 'manual'")
             .bind(ent)
             .execute(c)
             .await

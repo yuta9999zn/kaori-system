@@ -305,7 +305,7 @@ fn notes_sheet(ws: &mut Worksheet, b: &Board, at: DateTime<Utc>, f: &Formats) ->
         ),
         (
             "Ước tính theo tuần",
-            "Chỉ cho tuần đủ 7 ngày có số liệu: tuần thiếu ngày cho số khách thấp giả. Quán nhận đá theo đợt không có              ước tính theo ngày: số túi một ngày của các quán này không phản ánh khách của ngày đó."
+            "Chỉ cho tuần đủ 7 ngày có số liệu: tuần thiếu ngày cho số khách thấp giả. Quán nhận đá theo đợt không có ước tính theo ngày: số túi một ngày của các quán này không phản ánh khách của ngày đó."
                 .into(),
         ),
         (

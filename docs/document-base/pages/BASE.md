@@ -2,11 +2,11 @@
 code: BASE
 title: "Nền dựng module: vào doanh nghiệp là xây được ngay"
 doc_type: plan
-version: 0.25.0
+version: 0.26.0
 status: in_review
-updated: 2026-12-08
+updated: 2026-12-09
 source: docs/source/pages/architecture/BASE.md
-hash: sha256:7f32783200f9e13ffb88b3a53ba2f1a1a402c65cb6d4e7426c87e6bb2070f307
+hash: sha256:b913fbf8427589dd2c8490a63e16613eebd24732092dd0bb531f09e5d4eac94e
 ---
 
 # Nền dựng module: vào doanh nghiệp là xây được ngay
@@ -312,7 +312,7 @@ Crate `kaori-module` cho module ba thứ: trait `Module`, sổ đăng ký `Regis
 
   Kiểm thử của testkit có một fixture cho mỗi cách qua mặt đã thử được: `OR true`, cột có đuôi trùng tên, `FOR SELECT` luôn đúng, `WITH CHECK (true)`, view, materialized view, `SECURITY DEFINER`, xoá chính sách của bảng nền.
 - `check_routes`: mọi thao tác trong đặc tả, gọi không token, phải ra 401; đường dẫn lạ trong vùng của module phải ra 404.
-- `check_source` (`kaori_module::scan`, không cần feature `testkit`): lưới bắt lỗi vô ý ở CI, không phải ranh giới bảo mật. Quét Rust của module sau khi bỏ chú thích nhưng giữ chuỗi (câu SQL trong chuỗi vẫn bị quét, `"https://…"` không làm mất phần sau), chặn `set_config`, biến `app.*`, `TenantContext::`, `AdminGrant`, `PgQueue`, kho bí mật (`SecretStore`, `EnvSecrets`, `MemorySecrets`, `secrets::`), biến môi trường (`std::env`, `env::var`, `option_env!`), mạng (`reqwest`, `std::net`, `tokio::net`, `TcpStream`, `UdpSocket`), kết nối tự mở (`::connect`, `PgPool`), tự dựng bộ nối (`OpenMeteo`, `from_config`), `use kaori_infra::*`, `search_path`. Quét SQL: `SECURITY DEFINER`, tắt RLS, đổi vai, tên đối tượng có schema đứng trước. Quét `Cargo.toml`: không crate gọi mạng, không đổi tên phụ thuộc (`package =`), không lấy từ git, đường dẫn chỉ tới `../../crates/kaori-*`, không build script; không có `build.rs`. Module gọi ra ngoài qua cổng do nền dựng, không tự mở kết nối.
+- `check_source` (`kaori_module::scan`, không cần feature `testkit`): lưới bắt lỗi vô ý ở CI, không phải ranh giới bảo mật. Quét Rust của module sau khi bỏ chú thích nhưng giữ chuỗi (câu SQL trong chuỗi vẫn bị quét, `"https://…"` không làm mất phần sau), chặn `set_config`, biến `app.*`, `TenantContext::`, `AdminGrant`, `PgQueue`, kho bí mật (`SecretStore`, `EnvSecrets`, `MemorySecrets`, `secrets::`), biến môi trường (`std::env`, `env::var`, `option_env!`), mạng (`reqwest`, `std::net`, `tokio::net`, `TcpStream`, `UdpSocket`), tệp và tiến trình (`std::fs`, `tokio::fs`, `process::Command`), nạp mã ngoài tầm quét (`#[path`, `include!`, `include_str!`, `include_bytes!`), kết nối tự mở (`::connect`, `PgPool`), tự dựng bộ nối (`OpenMeteo`, `from_config`), `use kaori_infra::*`, `search_path`. Quét SQL: `SECURITY DEFINER`, tắt RLS, đổi vai, tên đối tượng có schema đứng trước. Quét `Cargo.toml`: không crate gọi mạng, không đổi tên phụ thuộc (`package =`), không lấy từ git, đường dẫn chỉ tới `../../crates/kaori-*`, không build script, đích biên dịch (`[lib] path`…) không trỏ ra ngoài thư mục module; không có `build.rs`. Tên trong module kiểm bằng `kaori_core::validate::hidden` (ký tự điều khiển, đổi chiều chữ, không hiện ra), ghi chú bằng `validate::bidi_control`; module mẫu dùng sẵn. Module gọi ra ngoài qua cổng do nền dựng, không tự mở kết nối.
 - `TestEnv::start_with(&reg, services)` ráp ứng dụng với dịch vụ cho sẵn (bộ nối trong bộ nhớ) và kiểm dịch vụ như tiến trình thật; `download` gọi route trả tệp và trả byte cùng header.
 
 **Module mẫu `sample`** (`backend/modules/sample`): danh sách mục có tên, ghi chú, trạng thái, với `GET/POST /sample/items` và `GET/PATCH/DELETE /sample/items/{id}`; quyền `sample.read` (mọi vai) và `sample.write` (MANAGER, OPERATOR). Đây là khuôn mà `tools/new-module` (B5b) sẽ chép và đổi tên. Kiểm thử sinh sẵn của nó:

@@ -363,7 +363,20 @@ pub async fn weather_source_contract(
     today: NaiveDate,
 ) {
     assert!(from < to && to < today, "đầu vào của bộ kiểm: from < to < today");
-    assert!(!w.attribution().trim().is_empty(), "phải có dòng ghi nguồn");
+    let origin = w.origin();
+    assert!(
+        origin != "manual"
+            && (1..=40).contains(&origin.len())
+            && origin.starts_with(|c: char| c.is_ascii_lowercase())
+            && origin
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'),
+        "mã nguồn phải khớp ràng buộc của bảng: {origin}"
+    );
+    assert!(
+        crate::weather::attribution(origin).is_some_and(|a| !a.trim().is_empty()),
+        "mã nguồn {origin} phải có dòng ghi nguồn"
+    );
 
     // Mỗi ngày tối đa một dòng, chỉ trong khoảng hỏi.
     let days = match w.daily(at, from, to, today).await {
@@ -420,5 +433,11 @@ pub async fn weather_source_failure_contract(
         );
         assert!(p.retry_after_s.is_some(), "lỗi tạm phải có Retry-After");
         assert!(!p.detail.contains("http"), "chi tiết không lộ địa chỉ: {}", p.detail);
+        // Nguyên nhân chỉ vào log, nhưng log cũng không được mang khoá hay địa chỉ (K-18).
+        let chain = p.source_chain().unwrap_or_default();
+        assert!(
+            !chain.contains("apikey") && !chain.contains("://"),
+            "nguyên nhân không lộ khoá hay địa chỉ: {chain}"
+        );
     }
 }

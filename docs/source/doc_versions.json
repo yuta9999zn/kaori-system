@@ -1400,12 +1400,20 @@
     "by": "Kaori (Claude)",
     "note": "CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới)",
     "change": "CHG-0044"
+   },
+   {
+    "version": "0.26.0",
+    "status": "in_review",
+    "date": "2026-12-09",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 2 (ghi nguồn theo số liệu đã lưu, khoá PUT yếu tố, ký tự ẩn, bộ quét, thời hạn nguồn)",
+    "change": "CHG-0046"
    }
   ],
-  "version": "0.25.0",
+  "version": "0.26.0",
   "status": "in_review",
-  "updated": "2026-12-08",
-  "hash": "7f32783200f9e13ffb88b3a53ba2f1a1a402c65cb6d4e7426c87e6bb2070f307"
+  "updated": "2026-12-09",
+  "hash": "b913fbf8427589dd2c8490a63e16613eebd24732092dd0bb531f09e5d4eac94e"
  },
  "BRD": {
   "history": [
@@ -3008,12 +3016,20 @@
     "by": "Kaori (Claude)",
     "note": "PLAN-RIVALS: sửa số ca kiểm thử Postgres (21)",
     "change": "CHG-0045"
+   },
+   {
+    "version": "0.4.0",
+    "status": "in_review",
+    "date": "2026-12-09",
+    "by": "Kaori (Claude)",
+    "note": "CR-012 rivals: sửa theo lượt rà 2 (ghi nguồn theo số liệu đã lưu, khoá PUT yếu tố, ký tự ẩn, bộ quét, thời hạn nguồn)",
+    "change": "CHG-0046"
    }
   ],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "in_review",
-  "updated": "2026-12-08",
-  "hash": "6c24e22c095948d0c24f40e983578598b9c8d20b4381fa50d6751d7608f2ca55"
+  "updated": "2026-12-09",
+  "hash": "40aa76cd48222704b33e391681f0a0dda1d8ec0f83578a367c5e008146f4cdea"
  },
  "POLICY-PRIVACY": {
   "history": [

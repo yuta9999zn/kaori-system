@@ -13,7 +13,7 @@
 use axum::extract::State;
 use axum::http::StatusCode;
 use kaori_auth::Auth;
-use kaori_core::Problem;
+use kaori_core::{validate, Problem};
 use kaori_db::audit::{self, Outcome};
 use kaori_http::openapi::{Envelope, Paged};
 use kaori_http::{created, data, ApiJson, ApiPath, ApiQuery, ApiResult, Data, Page, PageQuery};
@@ -45,8 +45,14 @@ fn check_name(name: &str) -> Result<String, Problem> {
     if name.is_empty() || name.chars().count() > 200 {
         return Err(field_error("name", "LENGTH", "Tên dài 1–200 ký tự."));
     }
-    if name.chars().any(char::is_control) {
-        return Err(field_error("name", "CHARACTERS", "Tên không được có ký tự điều khiển."));
+    // Ký tự điều khiển, đổi chiều chữ hay không hiện ra: hai tên trông giống
+    // hệt mà khác nhau (`kaori_core::validate::hidden`).
+    if name.chars().any(validate::hidden) {
+        return Err(field_error(
+            "name",
+            "CHARACTERS",
+            "Tên không được có ký tự điều khiển, ký tự đổi chiều chữ hay ký tự không hiện ra.",
+        ));
     }
     Ok(name.to_string())
 }
@@ -55,11 +61,16 @@ fn check_name(name: &str) -> Result<String, Problem> {
 fn check_note(note: Option<&str>) -> Result<Option<&str>, Problem> {
     match note {
         Some(n) if n.chars().count() > 2000 => Err(field_error("note", "LENGTH", "Ghi chú tối đa 2000 ký tự.")),
-        Some(n) if n.chars().any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t')) => Err(field_error(
-            "note",
-            "CHARACTERS",
-            "Ghi chú không được có ký tự điều khiển.",
-        )),
+        Some(n)
+            if n.chars()
+                .any(|c| (c.is_control() && !matches!(c, '\n' | '\r' | '\t')) || validate::bidi_control(c)) =>
+        {
+            Err(field_error(
+                "note",
+                "CHARACTERS",
+                "Ghi chú không được có ký tự điều khiển hay ký tự đổi chiều chữ.",
+            ))
+        }
         Some(n) if n.trim().is_empty() => Ok(None),
         other => Ok(other),
     }

@@ -150,7 +150,7 @@ pub async fn migrate(owner_url: &str, mut migrator: sqlx::migrate::Migrator, ret
             }
             if !retired.contains(&v) {
                 return Err(Problem::internal_msg(format!(
-                    "migration module {v} đã chạy nhưng không module nào đăng ký nó; nếu đã gỡ module có chủ ý,                      khai số hiệu này trong RETIRED_MODULE_MIGRATIONS (kaori-server/src/modules.rs)"
+                    "migration module {v} đã chạy nhưng không module nào đăng ký nó; nếu đã gỡ module có chủ ý, khai số hiệu này trong RETIRED_MODULE_MIGRATIONS (kaori-server/src/modules.rs)"
                 )));
             }
         }

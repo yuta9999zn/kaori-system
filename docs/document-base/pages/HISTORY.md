@@ -15,6 +15,7 @@ Mỗi lần nguồn của bộ tài liệu đổi và được ghi bằng lệnh
 
 | Mã | Lúc | Người thực hiện | Nội dung | Tài liệu đổi phiên bản |
 |---|---|---|---|---|
+| CHG-0046 | 2026-12-09 09:45 | Kaori (Claude) | CR-012 rivals: sửa theo lượt rà 2 (ghi nguồn theo số liệu đã lưu, khoá PUT yếu tố, ký tự ẩn, bộ quét, thời hạn nguồn) | BASE 0.25.0→0.26.0, PLAN-RIVALS 0.3.0→0.4.0 |
 | CHG-0045 | 2026-12-08 22:07 | Kaori (Claude) | PLAN-RIVALS: sửa số ca kiểm thử Postgres (21) | PLAN-RIVALS 0.2.0→0.3.0 |
 | CHG-0044 | 2026-12-08 22:05 | Kaori (Claude) | CR-012 rivals: sửa theo lượt rà 08/12 (ModuleService niêm phong, bộ quét, giới hạn, hôm nay theo giờ vị trí, mã lỗi mới) | ARCH 0.9.0→0.10.0, BASE 0.24.0→0.25.0, BRD 0.9.0→0.10.0, ERR-LOG 0.17.0→0.18.0, FDD-RIVALS 0.1.0→0.2.0, MSG 0.4.0→0.5.0, PLAN-RIVALS 0.1.0→0.2.0, PRD-RIVALS 0.1.0→0.2.0 … (+3) |
 | CHG-0043 | 2026-12-08 20:54 | Kaori (Claude) | CR-012: module rivals (phân tích đối thủ qua số túi đá) — PLAN-RIVALS D28–D37, tài liệu phân hệ RIVALS, mã lỗi RIVALS.* và WEATHER.UNAVAILABLE, dịch vụ của module theo từng module (BASE 10), cổng WeatherSource (ARCH 2) | API-RIVALS ∅→0.1.0, ARCH 0.8.0→0.9.0, BA-REVIEW 0.6.0→0.7.0, BASE 0.23.0→0.24.0, BRD 0.8.0→0.9.0, CR 0.7.0→0.8.0, ENT-RIVALS ∅→0.1.0, ERR-LOG 0.16.0→0.17.0 … (+9) |

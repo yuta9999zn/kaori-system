@@ -95,10 +95,15 @@ impl Loaded {
             .collect()
     }
 
-    /// Ghi nguồn thời tiết khi có số liệu lấy từ nguồn.
-    fn weather_source(&self, attribution: Option<&str>) -> Option<String> {
-        let fetched = self.weather.iter().any(|w| w.origin == "open_meteo");
-        attribution.filter(|_| fetched).map(String::from)
+    /// Ghi nguồn của số liệu thời tiết lấy từ nguồn, theo mã nguồn lưu cùng
+    /// từng dòng: vẫn có khi nguồn đã tắt (D29, CC BY 4.0).
+    fn weather_source(&self) -> Option<String> {
+        let sources: BTreeSet<&'static str> = self
+            .weather
+            .iter()
+            .filter_map(|w| kaori_infra::weather::attribution(&w.origin))
+            .collect();
+        (!sources.is_empty()).then(|| sources.into_iter().collect::<Vec<_>>().join("; "))
     }
 }
 
@@ -226,7 +231,7 @@ pub struct Board {
 }
 
 /// Bảng theo ngày và theo tuần cho `from..=to`.
-pub fn board(l: &Loaded, attribution: Option<&str>) -> Board {
+pub fn board(l: &Loaded) -> Board {
     let index = FactorIndex::new(&l.factors, l.from, l.to);
     let mult = l.multipliers();
     let delivery = l.delivery();
@@ -321,7 +326,7 @@ pub fn board(l: &Loaded, attribution: Option<&str>) -> Board {
         shops: l.visible_shops(),
         days,
         weeks,
-        weather_source: l.weather_source(attribution),
+        weather_source: l.weather_source(),
     }
 }
 
@@ -462,7 +467,7 @@ fn observations(l: &Loaded) -> Vec<Observation> {
 }
 
 /// Phân tích `from..=to`, một quán hoặc mọi quán.
-pub fn analysis(l: &Loaded, shop: Option<Uuid>, attribution: Option<&str>) -> Analysis {
+pub fn analysis(l: &Loaded, shop: Option<Uuid>) -> Analysis {
     let all = observations(l);
     let market = calc::market(&all);
     let selected: Vec<Observation> = all.into_iter().filter(|o| shop.is_none_or(|s| s == o.shop)).collect();
@@ -524,7 +529,7 @@ pub fn analysis(l: &Loaded, shop: Option<Uuid>, attribution: Option<&str>) -> An
         shares,
         observations: selected.len(),
         multi_tag_observations: selected.iter().filter(|o| o.tags.len() >= 2).count(),
-        weather_source: l.weather_source(attribution),
+        weather_source: l.weather_source(),
     }
 }
 
@@ -596,7 +601,7 @@ mod tests {
         daily.extend(week_rows(b.id, monday, [2, 0, 0, 0, 0, 0, 0]));
         daily.push(row(a.id, monday + Duration::days(8), 4));
         let l = loaded(monday, monday + Duration::days(9), vec![a.clone(), b.clone()], daily);
-        let bd = board(&l, Some("nguồn"));
+        let bd = board(&l);
         assert_eq!(bd.days.len(), 10, "mọi ngày, kể cả ngày chưa có số liệu");
         assert_eq!(bd.days[0].weekday, 1);
         let est = |id: Uuid| {
@@ -653,10 +658,23 @@ mod tests {
             temp_min: None,
             precip_mm: Some(25.0),
             weather_code: None,
-            origin: "open_meteo".into(),
+            origin: kaori_infra::weather::OPEN_METEO.into(),
             provisional: false,
         }];
-        let an = analysis(&l, Some(shops[0].id), Some("nguồn"));
+        // Khuyến mãi của riêng quán B không phải nhãn của quán A.
+        l.factors = vec![Factor {
+            id: Uuid::now_v7(),
+            kind: "promotion".into(),
+            name: "Giảm giá của B".into(),
+            start_day: target,
+            end_day: target,
+            shop_id: Some(shops[1].id),
+            origin: "manual".into(),
+            rule_key: None,
+            note: None,
+            updated_at: Utc::now(),
+        }];
+        let an = analysis(&l, Some(shops[0].id));
         assert_eq!(an.notes.len(), 1);
         let n = &an.notes[0];
         assert_eq!((n.granularity, n.baseline, n.deviation), (Granularity::Day, 10.0, -0.5));
@@ -666,7 +684,11 @@ mod tests {
         );
         assert!((n.specific.unwrap_or_default() - -0.3).abs() < 1e-9);
         assert_eq!(n.tags, vec!["heavy_rain".to_string()]);
-        assert_eq!(an.weather_source.as_deref(), Some("nguồn"));
+        assert_eq!(
+            an.weather_source.as_deref(),
+            kaori_infra::weather::attribution(kaori_infra::weather::OPEN_METEO),
+            "ghi nguồn theo mã nguồn đã lưu"
+        );
     }
 
     #[test]
@@ -691,7 +713,7 @@ mod tests {
             note: None,
             updated_at: Utc::now(),
         }];
-        let an = analysis(&l, None, None);
+        let an = analysis(&l, None);
         assert_eq!(an.notes.len(), 1, "không có quan sát theo ngày cho quán nhận theo đợt");
         let n = &an.notes[0];
         assert_eq!(
@@ -714,7 +736,7 @@ mod tests {
         daily.extend(week_rows(b.id, target, [0, 0, 10, 0, 0, 0, 0]).into_iter().take(6));
         let l = loaded(target, target + Duration::days(6), vec![b], daily);
         assert!(
-            analysis(&l, None, None).notes.is_empty(),
+            analysis(&l, None).notes.is_empty(),
             "thiếu một ngày: không biết tổng thật"
         );
     }

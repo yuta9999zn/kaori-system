@@ -1331,7 +1331,7 @@ export interface components {
             data: {
                 /** Format: date */
                 day: string;
-                /** @description `open_meteo` hoặc `manual` (đã sửa tay). */
+                /** @description `manual` (đã sửa tay) hoặc mã của nguồn đã cho số liệu. */
                 origin: string;
                 /**
                  * Format: double
@@ -2356,7 +2356,7 @@ export interface components {
         RivalsWeatherDay: {
             /** Format: date */
             day: string;
-            /** @description `open_meteo` hoặc `manual` (đã sửa tay). */
+            /** @description `manual` (đã sửa tay) hoặc mã của nguồn đã cho số liệu. */
             origin: string;
             /**
              * Format: double

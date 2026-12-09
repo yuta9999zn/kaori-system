@@ -257,8 +257,22 @@ mod weather_source {
             .iter()
             .all(|t| !t.contains("end_date=2026-06-2") || t.contains("end_date=2026-06-20")));
 
+        // Lỗi của nguồn có khoá: nguyên nhân không mang khoá hay địa chỉ (K-18).
         let (base, _) = fake(|_| (500, "{}".into())).await;
-        weather_source_failure_contract(&open_meteo(&base, None), &place(), day(FROM), day(TO), day(TODAY)).await;
+        let om = open_meteo(&base, Some("khoa-tra-phi"));
+        weather_source_failure_contract(&om, &place(), day(FROM), day(TO), day(TODAY)).await;
+        // Không kết nối được: cổng vừa đóng.
+        let closed = {
+            let Ok(l) = TcpListener::bind("127.0.0.1:0").await else {
+                panic!("không mở được cổng thử")
+            };
+            let Ok(a) = l.local_addr() else {
+                panic!("không có địa chỉ")
+            };
+            format!("http://{a}")
+        };
+        let om = open_meteo(&closed, Some("khoa-tra-phi"));
+        weather_source_failure_contract(&om, &place(), day(FROM), day(TO), day(TODAY)).await;
     }
 
     #[tokio::test]
@@ -289,5 +303,27 @@ mod weather_source {
             2,
             "5xx thử lại một lần"
         );
+
+        let (base, seen) = fake(|_| (408, "{}".into())).await;
+        let p = open_meteo(&base, None).places("Ha").await.err();
+        assert_eq!(p.map(|p| p.code.clone()), Some("WEATHER.UNAVAILABLE".to_string()));
+        assert_eq!(
+            seen.lock().map(|v| v.len()).unwrap_or_default(),
+            1,
+            "408 không thử lại ngay"
+        );
+
+        let (base, seen) = fake(|_| (200, format!("{{\"results\":[],\"pad\":\"{}\"}}", "x".repeat(3 << 20)))).await;
+        let p = open_meteo(&base, None).places("Ha").await.err();
+        assert_eq!(
+            p.as_ref().map(|p| p.code.as_str()),
+            Some("WEATHER.UNAVAILABLE"),
+            "thân quá 2 MiB bị bỏ"
+        );
+        assert!(
+            p.and_then(|p| p.source_chain()).is_some_and(|c| c.contains("2 MiB")),
+            "nguyên nhân ghi lý do"
+        );
+        assert_eq!(seen.lock().map(|v| v.len()).unwrap_or_default(), 1);
     }
 }

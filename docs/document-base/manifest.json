@@ -367,11 +367,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.25.0",
+   "version": "0.26.0",
    "status": "in_review",
    "path": "pages/BASE.md",
    "source": "docs/source/pages/architecture/BASE.md",
-   "hash": "7f32783200f9e13ffb88b3a53ba2f1a1a402c65cb6d4e7426c87e6bb2070f307"
+   "hash": "b913fbf8427589dd2c8490a63e16613eebd24732092dd0bb531f09e5d4eac94e"
   },
   {
    "code": "DEPLOY-AWS",
@@ -415,11 +415,11 @@
    "doc_type": "plan",
    "section": "3",
    "parent": "",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "status": "in_review",
    "path": "pages/PLAN-RIVALS.md",
    "source": "docs/source/pages/architecture/PLAN-RIVALS.md",
-   "hash": "6c24e22c095948d0c24f40e983578598b9c8d20b4381fa50d6751d7608f2ca55"
+   "hash": "40aa76cd48222704b33e391681f0a0dda1d8ec0f83578a367c5e008146f4cdea"
   },
   {
    "code": "INV",

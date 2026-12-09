@@ -105,9 +105,17 @@ mod sealed {
 /// nhận thứ để tự dựng. Trait niêm phong: chỉ crate này cài, mỗi cổng một dòng
 /// dưới đây, nên thêm cổng mới là một thay đổi được rà ở PR.
 ///
-/// Trao kho bí mật cho module không biên dịch được:
+/// Bộ nối của cổng được phép thì trao được:
 ///
-/// ```compile_fail
+/// ```
+/// use std::sync::Arc;
+/// let w: kaori_infra::weather::Weather = Arc::new(kaori_infra::weather::Fixed::default());
+/// let _ = kaori_module::Services::builder().insert("rivals", w);
+/// ```
+///
+/// Trao kho bí mật cho module không biên dịch được (thiếu `ModuleService`):
+///
+/// ```compile_fail,E0277
 /// use std::sync::Arc;
 /// let store: Arc<dyn kaori_infra::SecretStore> = Arc::new(kaori_infra::MemorySecrets::default());
 /// let _ = kaori_module::Services::builder().insert("rivals", store);
@@ -133,11 +141,10 @@ impl Services {
         ServicesBuilder(HashMap::new())
     }
 
-    fn get<T: ModuleService>(&self, module: &str) -> Option<T> {
+    fn get<T: ModuleService>(&self, module: &'static str) -> Option<T> {
         self.0
-            .iter()
-            .find(|((m, t), _)| *m == module && *t == TypeId::of::<T>())
-            .and_then(|(_, v)| v.downcast_ref::<T>())
+            .get(&(module, TypeId::of::<T>()))
+            .and_then(|v| v.downcast_ref::<T>())
             .cloned()
     }
 }
@@ -426,8 +433,6 @@ impl Registry {
         api
     }
 
-    /// Route của các module, đã gắn state, giới hạn thân request, lớp chống gửi
-    /// trùng (K-13) và `Cache-Control: no-store`.
     /// Mỗi dịch vụ phải thuộc một module đã đăng ký và có kiểu module đó đã
     /// khai ([`Module::service_types`]). Sai là lỗi lắp ráp: tiến trình không khởi động.
     pub fn check_services(&self, services: &Services) -> Result<(), Problem> {
@@ -446,6 +451,8 @@ impl Registry {
         Ok(())
     }
 
+    /// Route của các module, đã gắn state, giới hạn thân request, lớp chống gửi
+    /// trùng (K-13) và `Cache-Control: no-store`.
     pub fn router(&self, state: ModuleState, idem: Idempotency) -> Router {
         let mut router = Router::new();
         for m in &self.modules {
